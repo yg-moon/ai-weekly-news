@@ -1,0 +1,283 @@
+[
+ {
+  "field": "korea",
+  "topic": "조희대 탄핵 추진·법관 반발",
+  "pattern": "조희대|대법원장 탄핵|법관|판사|사법부|창원지법|탄핵 추진|曺 탄핵|사법 ?독립"
+ },
+ {
+  "field": "korea",
+  "topic": "외교안보라인 개각·강금실 국정원장",
+  "pattern": "강금실|국정원장|개각|자주파|외교안보|외교·안보|물갈이|한준호"
+ },
+ {
+  "field": "korea",
+  "topic": "코스피 급락·증안펀드",
+  "pattern": "코스피|증시|반토막|사이드카|오천피|5천피|증안|시총",
+  "exclude": "자영업"
+ },
+ {
+  "field": "korea",
+  "topic": "AI 커닝 대책·리트 만점자 수사",
+  "pattern": "커닝|이진우|리트|수능|부정행위|내신|기말고사|시험지",
+  "exclude": "리트리버|머리채"
+ },
+ {
+  "field": "korea",
+  "topic": "미국 과잉생산 관세",
+  "pattern": "관세|과잉생산"
+ },
+ {
+  "field": "korea",
+  "topic": "김정은 핵 위협",
+  "pattern": "김정은|핵보유|핵물질|핵동력|선전포고|전술핵|핵 협박",
+  "exclude": "방중|단둥|북중|시진핑|루비오|중국 가나"
+ },
+ {
+  "field": "korea",
+  "topic": "김정은 방중 임박",
+  "pattern": "방중|단둥|북중"
+ },
+ {
+  "field": "korea",
+  "topic": "기준금리 3.25% 인상",
+  "pattern": "기준금리|금리"
+ },
+ {
+  "field": "korea",
+  "topic": "정년 65세 연장",
+  "pattern": "정년"
+ },
+ {
+  "field": "korea",
+  "topic": "최민희 징계·여당 내분",
+  "pattern": "최민희|명청|계파|내분|친청|정청래|두동강"
+ },
+ {
+  "field": "korea",
+  "topic": "이용철 법무장관",
+  "pattern": "이용철|공소취소|법무장관|법무부 장관"
+ },
+ {
+  "field": "korea",
+  "topic": "조작기소 특검 후보 추천",
+  "pattern": "이임성|이정훈|조작기소|조작수사|특검 후보|특검 추천"
+ },
+ {
+  "field": "korea",
+  "topic": "이 대통령 부동산 발언",
+  "pattern": "부동산|집값|핵심지",
+  "exclude": "유럽 청년|종부세|하락세"
+ },
+ {
+  "field": "korea",
+  "topic": "러 핵폭격기 울릉도 접근",
+  "pattern": "울릉도|핵폭격기|러 군용기"
+ },
+ {
+  "field": "korea",
+  "topic": "주차타워 미라 시신",
+  "pattern": "미라"
+ },
+ {
+  "field": "korea",
+  "topic": "최태원 재산분할 화해권고",
+  "pattern": "최태원|노소영"
+ },
+ {
+  "field": "korea",
+  "topic": "언론 4법",
+  "pattern": "언론 ?4법|언론통제"
+ },
+ {
+  "field": "korea",
+  "topic": "종부세 고지",
+  "pattern": "종부세"
+ },
+ {
+  "field": "korea",
+  "topic": "윤석열 위증 무죄 확정",
+  "pattern": "윤석열.*무죄|위증"
+ },
+ {
+  "field": "ai",
+  "topic": "젠슨 황 엔비디아 CEO 복귀",
+  "pattern": "huang|nvidia|megaspeed",
+  "exclude": "southeast asia|chip shipments|credit downgrade|gta|grand theft"
+ },
+ {
+  "field": "ai",
+  "topic": "엔비디아 동남아 출하 중단",
+  "pattern": "southeast asia|chip shipments"
+ },
+ {
+  "field": "ai",
+  "topic": "Anthropic Claude Ship 출시",
+  "pattern": "claude ship"
+ },
+ {
+  "field": "ai",
+  "topic": "아마존 Decart 인수",
+  "pattern": "decart"
+ },
+ {
+  "field": "ai",
+  "topic": "Anthropic 주가 공모가 하회",
+  "pattern": "below ipo|anthropic shares"
+ },
+ {
+  "field": "ai",
+  "topic": "메타 Muse 블랙프라이데이·아마존 협상",
+  "pattern": "muse"
+ },
+ {
+  "field": "ai",
+  "topic": "OpenAI ChatGPT·Codex 사용 한도 통합",
+  "pattern": "merges chat|chatgpt and codex|heavy chatgpt users"
+ },
+ {
+  "field": "ai",
+  "topic": "아모데이 '통제권 포기' 발언 해명·사보타주 부인",
+  "pattern": "amodei|sabotage|dario"
+ },
+ {
+  "field": "ai",
+  "topic": "뉴욕주 AI 장난감 금지",
+  "pattern": "toy"
+ },
+ {
+  "field": "ai",
+  "topic": "S&P 엔비디아 신용등급 하향 검토",
+  "pattern": "credit downgrade"
+ },
+ {
+  "field": "world",
+  "topic": "방글라데시 최저임금 시위·정파 충돌",
+  "pattern": "Bangladesh|Awami|Gopalganj|garment"
+ },
+ {
+  "field": "world",
+  "topic": "후티-사우디 공방",
+  "pattern": "Houthi|Ras Tanura|Riyadh|Saudi"
+ },
+ {
+  "field": "world",
+  "topic": "스페인 조기 총선",
+  "pattern": "Spanish general election|Spaniards vote|Spain.*election|Feijóo|Vox"
+ },
+ {
+  "field": "world",
+  "topic": "푸지데몬 사면",
+  "pattern": "Puigdemont"
+ },
+ {
+  "field": "world",
+  "topic": "대만 지방선거",
+  "pattern": "Taiwan"
+ },
+ {
+  "field": "world",
+  "topic": "호주 빅토리아주 선거 정권교체",
+  "pattern": "Victorian|Victoria"
+ },
+ {
+  "field": "world",
+  "topic": "이집트 기자 유조차 폭발",
+  "pattern": "Giza|tank truck|fuel tanker"
+ },
+ {
+  "field": "world",
+  "topic": "파키스탄 카라치 건물 붕괴",
+  "pattern": "Karachi"
+ },
+ {
+  "field": "world",
+  "topic": "아프가니스탄 학교 인근 폭발",
+  "pattern": "Afghanistan|Asadabad|Kunar"
+ },
+ {
+  "field": "world",
+  "topic": "ECB 총재 데코스 선출",
+  "pattern": "European Central Bank|Hernández de Cos|Lagarde"
+ },
+ {
+  "field": "world",
+  "topic": "화웨이 미국 배심 유죄",
+  "pattern": "Huawei"
+ },
+ {
+  "field": "world",
+  "topic": "미국 은행 파산",
+  "pattern": "United Fidelity|bank failure"
+ },
+ {
+  "field": "world",
+  "topic": "프랑스 경기침체 진입",
+  "pattern": "French economy|recession"
+ },
+ {
+  "field": "world",
+  "topic": "콩고 에볼라",
+  "pattern": "Ebola"
+ },
+ {
+  "field": "world",
+  "topic": "가자 공습",
+  "pattern": "Gaza|Hamas|UNRWA|MSF|Médecins"
+ },
+ {
+  "field": "world",
+  "topic": "네타냐후-아이젠코트 통합정부 논의",
+  "pattern": "Netanyahu|Eisenkot"
+ },
+ {
+  "field": "world",
+  "topic": "이란 전쟁·봉쇄",
+  "pattern": "Iran war|blockade of Iran|Kuwait|Pacific Archer"
+ },
+ {
+  "field": "world",
+  "topic": "스페이스X 위성 100만 기 승인",
+  "pattern": "SpaceX|Starmind"
+ },
+ {
+  "field": "world",
+  "topic": "미얀마 군부 공습",
+  "pattern": "Myanmar",
+  "exclude": "Rohingya|Miliband"
+ },
+ {
+  "field": "world",
+  "topic": "러-우 전쟁",
+  "pattern": "Russo-Ukrainian|Ukraine|Zaporizhzhia|Merkury|Perm"
+ },
+ {
+  "field": "world",
+  "topic": "뉴질랜드 연정 과반 상실",
+  "pattern": "New Zealand"
+ },
+ {
+  "field": "world",
+  "topic": "선저우 24호 파키스탄인 우주인",
+  "pattern": "Shenzhou"
+ },
+ {
+  "field": "world",
+  "topic": "알바니아·조지아 반정부 시위",
+  "pattern": "Albania|Tirana|Georgia|Tbilisi"
+ },
+ {
+  "field": "world",
+  "topic": "스위스 국민투표",
+  "pattern": "Swiss"
+ },
+ {
+  "field": "world",
+  "topic": "젠슨 황 복귀(해외)",
+  "pattern": "Jensen Huang|Nvidia|NVIDIA"
+ },
+ {
+  "field": "ai",
+  "topic": "OpenAI GPT-6.2 Sol 채팅 전용판",
+  "pattern": "gpt 6 2 sol|chat specific"
+ }
+]
