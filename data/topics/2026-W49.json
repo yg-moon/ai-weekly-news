@@ -1,0 +1,328 @@
+[
+ {
+  "field": "korea",
+  "topic": "조희대 탄핵 추진·법관 반발",
+  "pattern": "조희대|대법원장 탄핵|법관|판사|법원장|사법파동|曺 ?탄핵|曺탄핵|조 탄핵|재판 ?독립|탄핵 반대"
+ },
+ {
+  "field": "korea",
+  "topic": "김정은 방중·북중 정상회담",
+  "pattern": "김정은|시진핑|북중|북·중|北中|北·中|방중|중난하이|베이징 연대|핵보유 묵인",
+  "exclude": "연합사|핵협의그룹"
+ },
+ {
+  "field": "korea",
+  "topic": "2027년 예산 825조 국회 통과",
+  "pattern": "예산|825조|미래기금|미래대응기금|나라살림"
+ },
+ {
+  "field": "korea",
+  "topic": "세종 중학교 흉기난동·가석방 없는 무기형",
+  "pattern": "흉기|칼부림|흉악범|가석방|영구 격리|학교 안전|학교가 또|학교 담|학교까지|김건학|세종.*중학교|중학교.*세종|스토킹",
+  "exclude": "대전|숭실대|울산|택배기사 복장|부모|부부싸움|납치|10대 아들"
+ },
+ {
+  "field": "korea",
+  "topic": "12·3 계엄 2년·국민주권의 날",
+  "pattern": "내란 2년|계엄 2년|12·3 내란|국민주권의 ?날|내란 종식|내란 뒤 2년|그날 밤|그날 이후|내란 책임|내란 가담",
+  "exclude": "김건희"
+ },
+ {
+  "field": "korea",
+  "topic": "서울 아파트값 95주 만에 하락",
+  "pattern": "아파트값|집값.*하락|하락 전환|95주|140주|아파트 매매"
+ },
+ {
+  "field": "korea",
+  "topic": "정청래 반김민석",
+  "pattern": "정청래|김민석|반김민석|反김민석"
+ },
+ {
+  "field": "korea",
+  "topic": "한준호 행안장관 후보 의혹",
+  "pattern": "한준호"
+ },
+ {
+  "field": "korea",
+  "topic": "AI 암호 해독 공포·비트코인 폭락",
+  "pattern": "암호|비트코인|코인|양자"
+ },
+ {
+  "field": "korea",
+  "topic": "자산 불평등·가계금융복지조사",
+  "pattern": "양극화|자산 ?격차|자산 불평등|상위 10%|근로소득|쓸 돈|부자 월급"
+ },
+ {
+  "field": "korea",
+  "topic": "김건희 매관매직 징역 5년 확정",
+  "pattern": "김건희"
+ },
+ {
+  "field": "korea",
+  "topic": "윤석열 평양 무인기 2심 23년",
+  "pattern": "무인기|징역 23년"
+ },
+ {
+  "field": "korea",
+  "topic": "서울버스 통상임금 판결",
+  "pattern": "통상임금|버스 기사|버스회사|버스기사"
+ },
+ {
+  "field": "korea",
+  "topic": "조작기소 특검 출범",
+  "pattern": "이임성|조작기소|특검"
+ },
+ {
+  "field": "korea",
+  "topic": "정년 65세 연장 법안",
+  "pattern": "정년"
+ },
+ {
+  "field": "korea",
+  "topic": "한미 중러 개입 대응·연합사",
+  "pattern": "브런슨|중러|중·러|연합사|핵협의그룹|전작권"
+ },
+ {
+  "field": "korea",
+  "topic": "감사원 통계조작 감사 직원 징계",
+  "pattern": "감사원|통계 조작|통계조작"
+ },
+ {
+  "field": "korea",
+  "topic": "전기차 세액공제·배터리 구독",
+  "pattern": "전기차"
+ },
+ {
+  "field": "korea",
+  "topic": "이 대통령 청와대 관저 입주",
+  "pattern": "관저|한남동 시대|靑 복귀"
+ },
+ {
+  "field": "korea",
+  "topic": "12월 겨울 폭우",
+  "pattern": "겨울 장마|물폭탄|겨울비|강수량|폭우|엘니뇨"
+ },
+ {
+  "field": "korea",
+  "topic": "젠슨 황 청문회(국내)",
+  "pattern": "젠슨|엔비디아"
+ },
+ {
+  "field": "korea",
+  "topic": "워런 버핏 별세(국내)",
+  "pattern": "버핏|투자의 신|최고 갑부"
+ },
+ {
+  "field": "korea",
+  "topic": "남경주 제자 성폭행 혐의",
+  "pattern": "남경주"
+ },
+ {
+  "field": "korea",
+  "topic": "강금실 국보법 입장",
+  "pattern": "강금실|국보법|국가보안법"
+ },
+ {
+  "field": "korea",
+  "topic": "트럼프 300% 관세",
+  "pattern": "300% 관세|관세"
+ },
+ {
+  "field": "world",
+  "topic": "러시아 키이우 공습·독일 대사관 피해",
+  "pattern": "Russo-Ukrainian|Kyiv|Kharkiv|Ukraine|German embassy|Nechayev"
+ },
+ {
+  "field": "world",
+  "topic": "후티-사우디 공방",
+  "pattern": "Houthi|Riyadh|Asir"
+ },
+ {
+  "field": "world",
+  "topic": "이스라엘 아이젠코트 연정 구성",
+  "pattern": "Eisenkot|Israeli legislative election|Netanyahu"
+ },
+ {
+  "field": "world",
+  "topic": "호르무즈 기뢰·미 F-16 추락",
+  "pattern": "Hormuz|Iran war"
+ },
+ {
+  "field": "world",
+  "topic": "가자 공습",
+  "pattern": "Gaza"
+ },
+ {
+  "field": "world",
+  "topic": "두테르테 ICC 재판 개시",
+  "pattern": "Duterte"
+ },
+ {
+  "field": "world",
+  "topic": "사르코지 항소심 유죄",
+  "pattern": "Sarkozy"
+ },
+ {
+  "field": "world",
+  "topic": "파푸아 폭동",
+  "pattern": "Papua"
+ },
+ {
+  "field": "world",
+  "topic": "방글라데시 정파 충돌",
+  "pattern": "Awami|Bangladesh Nationalist|Murad Hasan"
+ },
+ {
+  "field": "world",
+  "topic": "수단 내전",
+  "pattern": "Sudan"
+ },
+ {
+  "field": "world",
+  "topic": "영국·캐나다 AI 사이버공격",
+  "pattern": "cyberattack|Department for Work and Pensions"
+ },
+ {
+  "field": "world",
+  "topic": "에스토니아 러시아 국경 폐쇄",
+  "pattern": "Estonia"
+ },
+ {
+  "field": "world",
+  "topic": "인도 하원 의석 확대",
+  "pattern": "Lok Sabha|132nd Amendment|550 to 850"
+ },
+ {
+  "field": "world",
+  "topic": "MLB 직장폐쇄",
+  "pattern": "Major League Baseball"
+ },
+ {
+  "field": "world",
+  "topic": "볼턴 징역 6개월",
+  "pattern": "Bolton"
+ },
+ {
+  "field": "world",
+  "topic": "김정은 방중(해외)",
+  "pattern": "Kim Jong Un|North Korea"
+ },
+ {
+  "field": "world",
+  "topic": "감비아 대선",
+  "pattern": "Gambia"
+ },
+ {
+  "field": "world",
+  "topic": "에티오피아 대통령제 개헌",
+  "pattern": "Ethiopia"
+ },
+ {
+  "field": "world",
+  "topic": "중국 푸젠 터널 화재",
+  "pattern": "Fujian|tunnel"
+ },
+ {
+  "field": "world",
+  "topic": "발루치스탄 광산 공격",
+  "pattern": "Balochistan|Rikodiq|Reko Diq"
+ },
+ {
+  "field": "world",
+  "topic": "한국 김건희·윤석열 판결(해외)",
+  "pattern": "Kim Keon Hee|Yoon Suk Yeol"
+ },
+ {
+  "field": "world",
+  "topic": "덴마크 프랑스 핵억지 참여",
+  "pattern": "Denmark"
+ },
+ {
+  "field": "ai",
+  "topic": "젠슨 황 의회 청문회",
+  "pattern": "huang|nvidia|megaspeed|gigabyte",
+  "exclude": "vera rubin"
+ },
+ {
+  "field": "ai",
+  "topic": "AI 암호 해독·양자내성 암호 전환",
+  "pattern": "cryptograph|encrypt|cybersecurity paper|cisa",
+  "exclude": "end to end encrypted chatbot"
+ },
+ {
+  "field": "ai",
+  "topic": "Anthropic 차기 모델 연기·속도 조절 촉구",
+  "pattern": "amodei|pace ai|delays its next|ai slowdown|slow the frontier"
+ },
+ {
+  "field": "ai",
+  "topic": "OpenAI Dots Plus 출시",
+  "pattern": "dots"
+ },
+ {
+  "field": "ai",
+  "topic": "Character.AI 파산 데이터 매각",
+  "pattern": "character\\.? ?ai"
+ },
+ {
+  "field": "ai",
+  "topic": "Claude 애플워치",
+  "pattern": "apple watch"
+ },
+ {
+  "field": "ai",
+  "topic": "AWS Claude 온프레미스",
+  "pattern": "on-premises"
+ },
+ {
+  "field": "ai",
+  "topic": "OpenAI Cursor 차단 철회",
+  "pattern": "cursor"
+ },
+ {
+  "field": "ai",
+  "topic": "샌더스 AI 국가비상사태",
+  "pattern": "sanders"
+ },
+ {
+  "field": "ai",
+  "topic": "구글 AI 학습 정책 철회",
+  "pattern": "google backtracks|training policy"
+ },
+ {
+  "field": "ai",
+  "topic": "OpenAI-애플 영업비밀 맞소송",
+  "pattern": "apple trade secrets|countersuit"
+ },
+ {
+  "field": "ai",
+  "topic": "아마존 Ergo 공개 모델",
+  "pattern": "ergo"
+ },
+ {
+  "field": "ai",
+  "topic": "중국 해커 AI로 FBI·CIA 공격",
+  "pattern": "fbi and cia|china linked hackers"
+ },
+ {
+  "field": "ai",
+  "topic": "Perplexity 자율 AI 해커",
+  "pattern": "autonomous ai hacker"
+ },
+ {
+  "field": "ai",
+  "topic": "OpenAI 매출 500억 달러",
+  "pattern": "annualized revenue"
+ },
+ {
+  "field": "ai",
+  "topic": "OpenAI 평가기관 제한",
+  "pattern": "apollo|evaluators"
+ },
+ {
+  "field": "ai",
+  "topic": "스페이스X 우주 칩",
+  "pattern": "spacex",
+  "exclude": "cursor"
+ }
+]

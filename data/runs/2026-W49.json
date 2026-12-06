@@ -1,0 +1,269 @@
+{
+  "week": "2026-W49",
+  "environment": "cloud",
+  "session": "243a61b2-5e3b-561f-9160-d7ca57c92a79",
+  "model": "claude-opus-5-5",
+  "started": "2026-12-07T06:07:15+09:00",
+  "published": "2026-12-07T06:26:47+09:00",
+  "cost_usd": 6.9,
+  "headlines": 1248,
+  "tokens": {
+    "input": 144,
+    "output": 70547,
+    "cache_read": 15284288,
+    "cache_write": 303775
+  },
+  "selection": {
+    "korea": [
+      {
+        "topic": "조희대 탄핵 추진·법관 반발",
+        "days": 6,
+        "outlets": 10,
+        "click": [
+          3,
+          3
+        ],
+        "rank": 1
+      },
+      {
+        "topic": "김정은 방중·북중 정상회담",
+        "days": 4,
+        "outlets": 10,
+        "click": [
+          2,
+          2
+        ],
+        "rank": 2
+      },
+      {
+        "topic": "2027년 예산 825조 국회 통과",
+        "days": 4,
+        "outlets": 10,
+        "click": [
+          0,
+          0
+        ],
+        "rank": 3
+      },
+      {
+        "topic": "세종 중학교 흉기난동·가석방 없는 무기형",
+        "days": 2,
+        "outlets": 9,
+        "click": [
+          7,
+          13
+        ],
+        "rank": 4
+      },
+      {
+        "topic": "12·3 계엄 2년·국민주권의 날",
+        "days": 3,
+        "outlets": 8,
+        "click": [
+          3,
+          5
+        ],
+        "rank": 5
+      },
+      {
+        "topic": "정청래 반김민석",
+        "days": 1,
+        "outlets": 8,
+        "click": [
+          4,
+          6
+        ],
+        "out": "발언"
+      },
+      {
+        "topic": "서울 아파트값 95주 만에 하락",
+        "days": 1,
+        "outlets": 6,
+        "click": [
+          0,
+          0
+        ],
+        "out": "경계"
+      },
+      {
+        "topic": "AI 암호 해독 공포·비트코인 폭락",
+        "days": 3,
+        "outlets": 5,
+        "click": [
+          1,
+          1
+        ],
+        "out": "중복"
+      },
+      {
+        "topic": "한미 중러 개입 대응·연합사",
+        "days": 3,
+        "outlets": 5,
+        "click": [
+          1,
+          1
+        ],
+        "out": "발언"
+      },
+      {
+        "topic": "한준호 행안장관 후보 의혹",
+        "days": 2,
+        "outlets": 3,
+        "click": [
+          5,
+          6
+        ],
+        "out": "경계"
+      },
+      {
+        "topic": "젠슨 황 청문회(국내)",
+        "days": 1,
+        "outlets": 2,
+        "click": [
+          6,
+          12
+        ],
+        "out": "중복"
+      },
+      {
+        "topic": "김건희 매관매직 징역 5년 확정",
+        "days": 1,
+        "outlets": 2,
+        "click": [
+          2,
+          2
+        ],
+        "out": "중복"
+      },
+      {
+        "topic": "윤석열 평양 무인기 2심 23년",
+        "days": 1,
+        "outlets": 1,
+        "click": [
+          1,
+          4
+        ],
+        "out": "중복"
+      }
+    ],
+    "world": [
+      {
+        "topic": "러시아 키이우 공습·독일 대사관 피해",
+        "days": 3,
+        "outlets": 6,
+        "out": "국면 없음"
+      },
+      {
+        "topic": "후티-사우디 공방",
+        "days": 3,
+        "outlets": 5,
+        "rank": 1,
+        "over": "되돌리기 어려움: 더 크게 다뤄진 러시아의 키이우 공습은 공습이 이어졌을 뿐 국면 변화가 없었고, 후티-사우디 충돌에서는 시리아 해군사령관이 숨지고 시리아군의 사우디 주둔이 처음 공식 확인됐다"
+      },
+      {
+        "topic": "호르무즈 기뢰·미 F-16 추락",
+        "days": 3,
+        "outlets": 5,
+        "rank": 2,
+        "over": "되돌리기 어려움: 러시아의 키이우 공습은 국면 변화가 없었고, 호르무즈에서는 미 전투기가 추락하고 트럼프가 이란과 합의가 필요 없다고 했다"
+      },
+      {
+        "topic": "파푸아 폭동",
+        "days": 2,
+        "outlets": 4,
+        "rank": 3,
+        "over": "되돌리기 어려움: 러시아의 키이우 공습은 국면 변화가 없었고, 파푸아 폭동으로 62명이 숨졌다"
+      },
+      {
+        "topic": "MLB 직장폐쇄",
+        "days": 2,
+        "outlets": 4,
+        "rank": 4,
+        "over": "되돌리기 어려움: 러시아의 키이우 공습은 국면 변화가 없었고, MLB 직장폐쇄는 실제로 시행됐다"
+      },
+      {
+        "topic": "수단 내전",
+        "days": 3,
+        "outlets": 3,
+        "out": "국면 없음"
+      },
+      {
+        "topic": "가자 공습",
+        "days": 2,
+        "outlets": 3,
+        "out": "국면 없음"
+      },
+      {
+        "topic": "인도 하원 의석 확대",
+        "days": 2,
+        "outlets": 3,
+        "rank": 5,
+        "over": "되돌리기 어려움·영향의 범위: 인도 상·하원이 하원 의석을 최대 850석으로 늘리고 3분의 1을 여성에 배정하는 개헌안을 통과시켰다. 더 많이 다뤄진 러시아 키이우 공습, 수단 내전, 가자 공습은 그 주에 국면 변화가 없었다"
+      },
+      {
+        "topic": "감비아 대선",
+        "days": 2,
+        "outlets": 3,
+        "out": "경계"
+      },
+      {
+        "topic": "방글라데시 정파 충돌",
+        "days": 1,
+        "outlets": 3,
+        "out": "국면 없음"
+      },
+      {
+        "topic": "이스라엘 아이젠코트 연정 구성",
+        "days": 2,
+        "outlets": 2,
+        "out": "경계"
+      }
+    ],
+    "ai": [
+      {
+        "topic": "젠슨 황 의회 청문회",
+        "days": 7,
+        "outlets": 2,
+        "rank": 1
+      },
+      {
+        "topic": "AI 암호 해독·양자내성 암호 전환",
+        "days": 4,
+        "outlets": 2,
+        "rank": 2
+      },
+      {
+        "topic": "Character.AI 파산 데이터 매각",
+        "days": 2,
+        "outlets": 2,
+        "rank": 3
+      },
+      {
+        "topic": "Claude 애플워치",
+        "days": 2,
+        "outlets": 2,
+        "out": "경계"
+      },
+      {
+        "topic": "Anthropic 차기 모델 연기·속도 조절 촉구",
+        "days": 1,
+        "outlets": 2,
+        "rank": 4,
+        "over": "되돌리기 어려움·축적 가치: Anthropic이 차기 모델 사전학습을 최소 6주 미루고 100명 넘는 인력을 안전 분야로 옮겼다. 같은 보도량인 Claude 애플워치 앱은 기능 추가다"
+      },
+      {
+        "topic": "OpenAI Dots Plus 출시",
+        "days": 1,
+        "outlets": 2,
+        "rank": 5,
+        "over": "영향의 범위: 월 20달러 Plus 구독자 전체와 유럽·영국으로 AI 에이전트를 넓혔다. Claude 애플워치 앱은 기기 하나에 기능을 더한 것이다"
+      },
+      {
+        "topic": "OpenAI Cursor 차단 철회",
+        "days": 1,
+        "outlets": 1,
+        "out": "경계"
+      }
+    ]
+  }
+}
