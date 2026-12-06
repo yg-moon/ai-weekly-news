@@ -27,6 +27,10 @@ W43(10-26)부터 분기 루틴이 매주 진행 중인 판을 낸다. 규칙은 
 
 - [ ] W46 AI 1 의 TechCrunch 링크가 404 다: `https://techcrunch.com/2026/11/13/nvidia-ceo-jensen-huangs-affair-with-alleged-chinese-spy-a-timeline/`. 같은 기사의 새 주소를 찾아 바꾸거나 출처에서 뺀다. 네이버 링크 13개는 시간 초과였고 다시 열면 열려서 넣지 않았다
 
+## The Guardian 자동 접속 차단 (2026-12-07 분기 루틴)
+
+- [ ] theguardian.com 이 스크립트 요청에 403(브라우저 UA)이나 "Client Challenge" 페이지(curl 기본 UA)를 돌려준다. 링크 점검에서 The Guardian 링크 224개가 모두 403 이었고, 분기호 원문 대조(`check-figures.mjs`)에서도 받지 못해 해외 항목 수치를 다시 확인하지 못했다. 링크 점검은 경고로만 치지만, 주간 발행의 원문 대조와 수집에도 영향이 있는지 보고 7절 차단 표에 올릴지 사용자가 정한다
+
 ## 수집 누락 (2026-W47 정기 실행)
 
 - [ ] `world` 수집이 위키 Current events 의 11-18 하루를 경고 없이 빠뜨렸다. 같은 명령을 다시 돌리자 7일이 다 받아졌다. 하루가 비면 경고하는 검사가 위키 날짜 블록 누락에는 걸리지 않는 것으로 보인다. `collect-headlines.mjs` 에서 위키 날짜 블록 수가 대상 주 날 수보다 적으면 경고하고 다시 받게 할지 정한다
