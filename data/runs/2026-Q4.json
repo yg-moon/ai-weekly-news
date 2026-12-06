@@ -1,18 +1,18 @@
 {
   "week": "2026-Q4",
   "environment": "cloud",
-  "session": "ff4db43f-4530-5832-a640-7aa62785c397",
+  "session": "936a736b-ab06-5130-aab6-ceb5e86f5be4",
   "model": "claude-opus-5-5",
   "started": "2026-10-26T07:15:14+09:00",
-  "published": "2026-11-30T07:40:15+09:00",
-  "cost_usd": 35.44,
+  "published": "2026-12-07T07:36:29+09:00",
+  "cost_usd": 40.72,
   "headlines": null,
   "tokens": {
-    "input": 749,
-    "output": 429286,
-    "cache_read": 60180641,
-    "cache_write": 1977771
+    "input": 817,
+    "output": 494155,
+    "cache_read": 68283775,
+    "cache_write": 2273490
   },
-  "minutes": 375,
-  "editions": 6
+  "minutes": 397,
+  "editions": 7
 }
