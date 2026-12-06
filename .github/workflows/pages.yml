@@ -23,12 +23,13 @@ concurrency:
   group: pages
   cancel-in-progress: false
 
+# 빌드와 배포를 두 잡으로 나눈다. GitHub 의 Pages 기본 워크플로와 같은 구성이다.
+# 한 잡에서 올린 직후 배포하면 deploy-pages 가 방금 올린 아티팩트를 못 찾는 일이 있었다
+# ("No artifacts named github-pages", 2026-11-24 두 번, 2026-12-07 한 번). 잡을 나누면
+# 배포 잡은 빌드 잡이 끝나 아티팩트가 확정된 뒤에 시작한다.
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -65,5 +66,13 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4
