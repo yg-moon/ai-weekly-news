@@ -3,7 +3,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseFront, parseYna, assertListing } from "./collect-headlines.mjs";
+import { parseFront, parseYna, assertListing, wikiGroups } from "./collect-headlines.mjs";
 
 const brick = (page, links) => `
 <div class="newspaper_brick_item _start_page">
@@ -51,4 +51,15 @@ test("응답이 200 이어도 기사 목록이 없으면 받지 못한 것으로
   const challenge = "<!doctype html><html><head><title>Client Challenge</title></head><body><noscript>JavaScript is disabled in your browser.</noscript></body></html>";
   assert.throws(() => assertListing(challenge, '<h2 class="title">', "날짜 목록"), /기사 목록이 없다/);
   assert.equal(assertListing('<h2 class="title"><a href="x">t</a></h2>', '<h2 class="title">', "날짜 목록").length > 0, true);
+});
+
+test("위키 날짜 페이지에서 사안을 못 읽으면 한 번 더 받고, 그래도 없으면 실패로 본다", () => {
+  const g = [{ group: "Armed conflicts and attacks", items: [{ title: "x".repeat(30), url: "" }] }];
+  let n = 0;
+  assert.deepEqual(wikiGroups("2026-11-18", () => (++n === 1 ? [] : g)), g);
+  assert.equal(n, 2);
+  n = 0;
+  assert.deepEqual(wikiGroups("2026-11-18", () => (++n, g)), g);
+  assert.equal(n, 1);
+  assert.throws(() => wikiGroups("2026-11-18", () => []), /사안을 읽지 못했다/);
 });

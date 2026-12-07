@@ -366,13 +366,24 @@ function collectFeeds(list, from, to) {
 
 const ai = (from, to) => collectFeeds(FEEDS, from, to);
 
+// 위키 날짜 페이지에서 사안을 하나도 못 읽으면 한 번 더 받고, 그래도 없으면 실패로 본다.
+// 2026-W47 정기 실행에서 11-18 하루가 경고 없이 비었고, 같은 명령을 다시 돌리자 받아졌다.
+// 응답은 왔지만 본문 블록이 없어 사안 0건이 조용히 넘어간 것으로 보인다.
+export function wikiGroups(day, fetchDay = wikipediaDay) {
+  const groups = fetchDay(day);
+  if (groups.length) return groups;
+  const again = fetchDay(day);
+  if (again.length) return again;
+  throw new Error("위키 날짜 페이지에서 사안을 읽지 못했다(두 번)");
+}
+
 // 해외는 날짜별 Wikipedia 만 받는다. 받기가 실패해도 경고만 내고 이어 간다.
 function world(from, to) {
   const out = [];
   for (let dt = new Date(from + "T00:00:00Z"); dt <= new Date(to + "T00:00:00Z"); dt.setUTCDate(dt.getUTCDate() + 1)) {
     const day = dt.toISOString().slice(0, 10);
     try {
-      for (const g of wikipediaDay(day)) out.push({ group: `${day} · ${g.group}`, items: g.items });
+      for (const g of wikiGroups(day)) out.push({ group: `${day} · ${g.group}`, items: g.items });
     } catch (e) {
       out.push({ group: `${day} — 수집 실패: ${e.message}`, items: [] });
       console.error(`경고: world ${day} 를 못 받았다 (${e.message}). 이 날의 사안이 후보 풀에서 빠진다.`);
