@@ -144,6 +144,15 @@ for (const path of PAGES) {
   if (over > 0) problems.push(`340px 에서 옆으로 ${over}px 넘친다: ${path || "/"}`);
   if (lines > 40) problems.push(`340px 에서 머리말이 두 줄이다: ${path || "/"}`);
 }
+// 340px 만 보면 사이 폭을 놓친다. 375~390px 에서 이름이 두 줄이 된 적이 있다(2026-12-07).
+for (const path of ["", "en/"]) for (const width of [320, 360, 375, 390, 412, 430]) {
+  const page = await open(path, width);
+  const h = await page.evaluate(() => Math.round(document.querySelector("header.site .masthead").getBoundingClientRect().height));
+  const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  await page.close();
+  if (h > 40) problems.push(`${width}px 에서 머리말이 두 줄이다: ${path || "/"}`);
+  if (over > 0) problems.push(`${width}px 에서 옆으로 ${over}px 넘친다: ${path || "/"}`);
+}
 
 // 5. 목차 버튼. 주간호를 폰에서 열어 위아래로 옮겨 가며 버튼이 보이는지 본다.
 {
@@ -185,7 +194,8 @@ for (const path of [`week/${latest("week")}/`, `quarter/${latest("quarter")}/`])
     const c = t.querySelector("[aria-current]");
     if (c !== last) return "끝 항목이 지금 읽는 항목으로 표시되지 않는다";
     const box = t.getBoundingClientRect(), r = c.getBoundingClientRect();
-    return r.top >= box.top && r.bottom <= box.bottom ? "" : "지금 읽는 항목이 목차 밖에 있다";
+    // 목차를 끝까지 내리면 끝 항목이 상자 아래 끝에 닿는다. 글꼴에 따라 0.2px 쯤 넘쳐 걸려서 1px 은 봐준다(2026-12-07).
+    return r.top >= box.top - 1 && r.bottom <= box.bottom + 1 ? "" : "지금 읽는 항목이 목차 밖에 있다";
   });
   if (hidden) problems.push(`옆 목차 ${path}: 낮은 화면에서 ${hidden}`);
   await low.close();

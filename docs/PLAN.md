@@ -19,41 +19,29 @@
 
 W43(10-26)부터 분기 루틴이 매주 진행 중인 판을 낸다. 규칙은 분기 런북 "진행 중인 판"과 DECISIONS 에 있다.
 
-- [ ] 판 하나의 비용이 분기당 약 $40 예상과 맞는지 통계의 분기호 표로 본다
+- [ ] 비용이 예상(분기당 약 $40)을 넘는다. 2026-12-07 까지 판 7개에 $40.72(판당 약 $5.8)다. W50~W53 판과 완결판까지 내면 약 $70 이 된다. 빈도를 줄일지 사용자가 정한다
 
 
 
 ## 깨진 링크 (2026-11-30 분기 루틴 점검)
 
-- [ ] W46 AI 1 의 TechCrunch 링크가 404 다: `https://techcrunch.com/2026/11/13/nvidia-ceo-jensen-huangs-affair-with-alleged-chinese-spy-a-timeline/`. 같은 기사의 새 주소를 찾아 바꾸거나 출처에서 뺀다. 네이버 링크 13개는 시간 초과였고 다시 열면 열려서 넣지 않았다
+- [ ] W46 AI 1 의 TechCrunch 링크가 404 다: `https://techcrunch.com/2026/11/13/nvidia-ceo-jensen-huangs-affair-with-alleged-chinese-spy-a-timeline/`. 기사가 TechCrunch 에서 지워졌다(API 검색에도 없다). 웹 아카이브(2026-11-19 사본)로 바꿀지, 출처에서 빼고 이 기사에만 있던 "메가스피드 칩 48억 달러" 대목을 뺄지 사용자가 정한다. 나머지 사실은 남은 출처(The Verge·NPR·TechCrunch 11-11·11-12)로 확인했다
 
-## The Guardian 자동 접속 차단 (2026-12-07 분기 루틴)
+## W50 정기 실행 확인 (2026-12-14)
 
-- [ ] theguardian.com 이 스크립트 요청에 403(브라우저 UA)이나 "Client Challenge" 페이지(curl 기본 UA)를 돌려준다. 링크 점검에서 The Guardian 링크 224개가 모두 403 이었고, 분기호 원문 대조(`check-figures.mjs`)에서도 받지 못해 해외 항목 수치를 다시 확인하지 못했다. 링크 점검은 경고로만 치지만, 주간 발행의 원문 대조와 수집에도 영향이 있는지 보고 7절 차단 표에 올릴지 사용자가 정한다
-
-## 수집 누락 (2026-W47 정기 실행)
-
-- [ ] `world` 수집이 위키 Current events 의 11-18 하루를 경고 없이 빠뜨렸다. 같은 명령을 다시 돌리자 7일이 다 받아졌다. 하루가 비면 경고하는 검사가 위키 날짜 블록 누락에는 걸리지 않는 것으로 보인다. `collect-headlines.mjs` 에서 위키 날짜 블록 수가 대상 주 날 수보다 적으면 경고하고 다시 받게 할지 정한다
-
-## PR #1 병합 뒤 확인 (2026-12-07 세션이 넘김)
-
-PR #1 은 배포 워크플로 분리, NPR 수집 제외, 한국어 줄바꿈 보정을 담는다. 배포본은 아직 그대로다.
-
-- [ ] 병합 뒤 첫 배포에서 `build`·`deploy` 두 잡이 모두 성공하는지 본다
-- [ ] 배포된 W49 를 폰 폭(360~412px)으로 열어 "혐의(일반이적 등)", "김건학(35)", "(UKMTO)는" 이 한 줄에 붙어 있는지 본다
-- [ ] 다음 정기 실행(W50, 12-14)에서 `world` 수집이 NPR 경고 없이 끝나고, 해외 보도량을 위키 인용만으로 세는지 본다
+- [ ] `world` 수집이 NPR 경고 없이 끝나고, 해외 보도량을 위키 인용만으로 세는지 본다
+- [ ] 위키 날짜 페이지에서 사안을 못 읽은 날이 있으면 경고가 나는지 본다(같은 날을 한 번 더 받고, 그래도 없으면 경고)
 
 ## 해외 두 번째 측정 (2026-12-07)
 
-- [ ] 해외 보도량이 위키 인용 하나로 줄었다. 위키는 경제·기업이 약해 W38 연준 금리 인상 같은 사안이 다시 빠질 수 있다. 날짜로 지난 날을 받을 수 있고 robots.txt 가 Claude 계열 접속을 막지 않는 소스(예: CBS News)를 실험으로 찾는다. 받기 실패를 조용히 넘기지 않게 `collect-headlines.mjs` 의 `assertListing` 을 붙인다
+- [ ] 해외 보도량이 위키 인용 하나로 줄었다. 위키는 경제·기업이 약해 W38 연준 금리 인상 같은 사안이 다시 빠질 수 있다
+- 후보 조사(2026-12-07): The Independent 일별 사이트맵(`/sitemaps/sitemap-articles-YYYY-MM-DD.xml`)이 robots.txt 에 막히지 않고, 12주 전까지 하루도 빠지지 않고 받아지며, URL 에 섹션(`news/world`·`news/business`)이 있고, W38 연준 인상을 잡는다. 예비는 CBS News 월별 사이트맵(섹션이 없고 재테크 기사가 많다). AP·Reuters·Sky·DW·Al Jazeera·ABC News 등은 robots.txt 가 Claude 계열을 막는다
+- [ ] 다음: exp5 로 W42~W49 를 위키만 / 위키+Independent world / 위키+Independent world+business 로 다시 세어, 실린 후보끼리의 순서 일치율(exp4 방식)과 경제 사안 포착을 본다. 사용자 승인 뒤 진행한다. 붙이면 `assertListing` 으로 받기 실패를 경고한다
 
 ## robots.txt 를 매체 기준으로 삼을지 (사용자 결정 대기)
 
-- [ ] NPR robots.txt 는 Claude-User·ClaudeBot·anthropic-ai 등에 `Disallow: /` 를 건다. 같은 기준을 대 보면 CNN·NYT·NBC News·The Verge·The Guardian·USA Today 도 Claude-User 를 막는다. BBC·Al Jazeera·TechCrunch·네이버는 크롤러만 막고, CBS News·Wikipedia·Hacker News 는 막지 않는다(2026-12-07). 기준으로 삼으면 지금 주요 매체 상당수가 빠진다. 표는 PR #1 본문에 있다
-
-## 화면 점검 기존 경고 (2026-12-07)
-
-- [ ] `check-layout.mjs` 가 이 클라우드 환경에서 줄바꿈 보정과 상관없이 17건을 낸다. 340px 에서 머리말이 두 줄(16쪽), W49 옆 목차가 낮은 화면에서 지금 읽는 항목을 목차 밖에 둔다(1건). 보정 전 빌드에서도 같다. 실제 화면 문제인지 환경의 글꼴 차이인지 가린다
+- [ ] 57개 호스트를 다시 쟀다(2026-12-07). Claude-User 를 이름으로 막는 곳: CNN·NYT·The Verge·NBC News·USA Today·NPR·The Guardian·Semafor. `*` 전체를 막아 Claude-User 도 걸리는 곳: 네이버(`news.naver.com`·`media.naver.com`, 수집 뼈대), MBC. 앞의 "네이버는 크롤러만 막는다"는 틀렸다. W46~W49 출처 183개 중 이름 지정 차단 매체 링크가 49개(NPR 20, The Verge 22)다
+- 수집기와 `article.mjs` 는 Chrome UA 를 보내 사이트가 Claude 로 알아보지 못한다. NPR 때 "UA 를 바꿔 받는 것은 우회"라고 적은 논리와 함께 정해야 한다
 
 ## 선정 측정과 기록
 
