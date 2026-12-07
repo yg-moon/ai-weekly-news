@@ -23,10 +23,6 @@ W43(10-26)부터 분기 루틴이 매주 진행 중인 판을 낸다. 규칙은 
 
 
 
-## 깨진 링크 (2026-11-30 분기 루틴 점검)
-
-- [ ] W46 AI 1 의 TechCrunch 링크가 404 다: `https://techcrunch.com/2026/11/13/nvidia-ceo-jensen-huangs-affair-with-alleged-chinese-spy-a-timeline/`. 기사가 TechCrunch 에서 지워졌다(API 검색에도 없다). 웹 아카이브(2026-11-19 사본)로 바꿀지, 출처에서 빼고 이 기사에만 있던 "메가스피드 칩 48억 달러" 대목을 뺄지 사용자가 정한다. 나머지 사실은 남은 출처(The Verge·NPR·TechCrunch 11-11·11-12)로 확인했다
-
 ## W50 정기 실행 확인 (2026-12-14)
 
 - [ ] `world` 수집이 NPR 경고 없이 끝나고, 해외 보도량을 위키 인용만으로 세는지 본다
@@ -36,12 +32,7 @@ W43(10-26)부터 분기 루틴이 매주 진행 중인 판을 낸다. 규칙은 
 
 - [ ] 해외 보도량이 위키 인용 하나로 줄었다. 위키는 경제·기업이 약해 W38 연준 금리 인상 같은 사안이 다시 빠질 수 있다
 - 후보 조사(2026-12-07): The Independent 일별 사이트맵(`/sitemaps/sitemap-articles-YYYY-MM-DD.xml`)이 robots.txt 에 막히지 않고, 12주 전까지 하루도 빠지지 않고 받아지며, URL 에 섹션(`news/world`·`news/business`)이 있고, W38 연준 인상을 잡는다. 예비는 CBS News 월별 사이트맵(섹션이 없고 재테크 기사가 많다). AP·Reuters·Sky·DW·Al Jazeera·ABC News 등은 robots.txt 가 Claude 계열을 막는다
-- [ ] 다음: exp5 로 W42~W49 를 위키만 / 위키+Independent world / 위키+Independent world+business 로 다시 세어, 실린 후보끼리의 순서 일치율(exp4 방식)과 경제 사안 포착을 본다. 사용자 승인 뒤 진행한다. 붙이면 `assertListing` 으로 받기 실패를 경고한다
-
-## robots.txt 를 매체 기준으로 삼을지 (사용자 결정 대기)
-
-- [ ] 57개 호스트를 다시 쟀다(2026-12-07). Claude-User 를 이름으로 막는 곳: CNN·NYT·The Verge·NBC News·USA Today·NPR·The Guardian·Semafor. `*` 전체를 막아 Claude-User 도 걸리는 곳: 네이버(`news.naver.com`·`media.naver.com`, 수집 뼈대), MBC. 앞의 "네이버는 크롤러만 막는다"는 틀렸다. W46~W49 출처 183개 중 이름 지정 차단 매체 링크가 49개(NPR 20, The Verge 22)다
-- 수집기와 `article.mjs` 는 Chrome UA 를 보내 사이트가 Claude 로 알아보지 못한다. NPR 때 "UA 를 바꿔 받는 것은 우회"라고 적은 논리와 함께 정해야 한다
+- [ ] 진행 중(사용자 승인 2026-12-07): exp5 로 W42~W49 를 위키만 / 위키+Independent world / 위키+Independent world+business 로 다시 세어, 실린 후보끼리의 순서 일치율(exp4 방식)과 경제 사안 포착을 본다. 붙이면 `assertListing` 으로 받기 실패를 경고한다
 
 ## 선정 측정과 기록
 
