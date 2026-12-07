@@ -10,9 +10,34 @@ export const keepNames = (html) => textOnly(html, (t) => t.replace(/\b([A-Z][a-z
 // "혐의⏎(일반이적 등)", "(UKMTO)⏎는", "아마존⏎·애플" 처럼 끊겼다(2026-12-07 사용자 보고).
 // 경계 양쪽 두 글자만 감싸 아무리 좁아도 넘치지 않는다. 가운뎃점 뒤는 감싸지 않는다.
 // 긴 나열("아마존·애플·구글·마이크로소프트·OpenAI")은 가운뎃점 뒤에서 끊겨야 좁은 화면에 들어간다.
-// 따옴표 경계는 브라우저가 이미 끊지 않아(W45~W49 측정) 다루지 않는다.
+// 따옴표 경계는 아래 quotes 가 따로 묶는다.
 const KO_JOIN = /[^\s(]\(|\)[^\s.,:;!?)\]]|[^\s·]·/gu;
-export const keepKorean = (html) => textOnly(html, (t) => t.replace(KO_JOIN, '<span class="nw">$&</span>'));
+export const keepKorean = (html) => textOnly(quotes(html), (t) => t.replace(KO_JOIN, '<span class="nw">$&</span>'));
+
+// 따옴표. 원고의 곧은 따옴표는 marked 가 &#39; &quot; 로 바꾼다. 여는 따옴표는 뒤 글자와, 닫는 따옴표는
+// 앞 글자와(뒤에 조사가 붙으면 조사까지) 묶는다. 폰 브라우저에서 따옴표가 줄 끝에 홀로 남았다
+// (2026-12-07 사용자 보고, W49). 데스크톱 Chromium 에서는 재현되지 않았다.
+// 문자 참조는 한 글자로 센다. 따옴표가 아닌 참조(&amp; 등)는 묶지 않는다.
+const QUOTE = new Set(["&#39;", "&quot;", "'", '"', "‘", "’", "“", "”"]);
+const quotes = (html) => html.split(/(<[^>]+>)/).map((t) => {
+  if (t.startsWith("<")) return t;
+  const u = t.match(/&#?\w+;|[\s\S]/gu) || [];
+  const word = (x) => x !== undefined && !/^\s$/.test(x) && !QUOTE.has(x) && !(x.length > 1);
+  const ranges = [];
+  u.forEach((x, i) => {
+    if (!QUOTE.has(x)) return;
+    const prev = u[i - 1], next = u[i + 1];
+    if ((prev === undefined || /^[\s(]$/.test(prev)) && word(next)) ranges.push([i, i + 1]);
+    else if (word(prev)) ranges.push([i - 1, word(next) && !/^[.,:;!?)\]]$/.test(next) ? i + 1 : i]);
+  });
+  let out = "", at = 0;
+  for (const [a, b] of ranges) {
+    if (a < at) continue;
+    out += u.slice(at, a).join("") + '<span class="nw">' + u.slice(a, b + 1).join("") + "</span>";
+    at = b + 1;
+  }
+  return out + u.slice(at).join("");
+}).join("");
 
 // 태그와 문자 참조(&#39; &quot; 등)는 통째로 건너뛴다. 참조 중간을 span 으로 자르면 화면에
 // "(ARTEX)&#39;의" 처럼 참조가 글자로 드러났다(PR #1 리뷰, 2026-12-07).

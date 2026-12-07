@@ -26,8 +26,17 @@ test("태그 안은 고치지 않는다", () => {
 });
 
 test("문자 참조는 자르지 않는다", () => {
-  assert.equal(keepKorean("'아르텍스(ARTEX)&#39;의"), `'아르텍${nw("스(")}ARTEX)&#39;의`);
-  assert.equal(keepKorean("경보를 &#39;주의&#39;(2단계)로"), `경보를 &#39;주의&#39;(2단계${nw(")로")}`);
-  assert.equal(keepKorean("&quot;(현"), "&quot;(현");
+  assert.equal(keepKorean("'아르텍스(ARTEX)&#39;의"), `${nw("'아")}르텍${nw("스(")}ARTEX${nw(")&#39;의")}`);
+  assert.equal(keepKorean("경보를 &#39;주의&#39;(2단계)로"), `경보를 ${nw("&#39;주")}${nw("의&#39;(")}2단계${nw(")로")}`);
+  assert.equal(keepKorean("&quot;(현"), `${nw("&quot;(")}현`);
   assert.equal(keepKorean("AT&amp;T·삼성"), `AT&amp;${nw("T·")}삼성`);
+});
+
+test("한국어: 여는 따옴표는 뒤 글자와, 닫는 따옴표는 앞 글자·조사와 묶는다", () => {
+  assert.equal(keepKorean("등 &#39;사법 3법&#39; 추진"), `등 ${nw("&#39;사")}법 3${nw("법&#39;")} 추진`);
+  assert.equal(keepKorean("&#39;반대&#39;를 냈다"), `${nw("&#39;반")}${nw("대&#39;를")} 냈다`);
+  assert.equal(keepKorean("그는 &quot;안 된다&quot;고 했다"), `그는 ${nw("&quot;안")} 된${nw("다&quot;고")} 했다`);
+  assert.equal(keepKorean("&#39;주의&#39;(2단계)로"), `${nw("&#39;주")}${nw("의&#39;(")}2단계${nw(")로")}`);
+  assert.equal(keepKorean("&#39;A&#39;."), `${nw("&#39;A")}&#39;.`);
+  assert.equal(keepKorean("AT&amp;T 와 &lt;b&gt;"), "AT&amp;T 와 &lt;b&gt;");
 });
