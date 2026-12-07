@@ -649,7 +649,7 @@ function tops(d) {
     const first = chunk.match(/^### \d+\.\s*(.+)$/m);
     const slug = TEXT[d.lang].groups[name];
     return first && slug
-      ? [`<span class="top group--${slug}"><b>${name}</b><span>${plainTitle(marked.parseInline(first[1]))}</span></span>`]
+      ? [`<span class="top group--${slug}"><b>${name}</b><span>${d.lang === "ko" ? keepKorean(plainTitle(marked.parseInline(first[1]))) : plainTitle(marked.parseInline(first[1]))}</span></span>`]
       : [];
   });
   return lines.length ? `<span class="tops">${lines.join("")}</span>` : "";
