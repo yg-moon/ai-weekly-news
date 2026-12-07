@@ -14,4 +14,6 @@ export const keepNames = (html) => textOnly(html, (t) => t.replace(/\b([A-Z][a-z
 const KO_JOIN = /[^\s(]\(|\)[^\s.,:;!?)\]]|[^\s·]·/gu;
 export const keepKorean = (html) => textOnly(html, (t) => t.replace(KO_JOIN, '<span class="nw">$&</span>'));
 
-const textOnly = (html, fix) => html.split(/(<[^>]+>)/).map((t) => (t.startsWith("<") ? t : fix(t))).join("");
+// 태그와 문자 참조(&#39; &quot; 등)는 통째로 건너뛴다. 참조 중간을 span 으로 자르면 화면에
+// "(ARTEX)&#39;의" 처럼 참조가 글자로 드러났다(PR #1 리뷰, 2026-12-07).
+const textOnly = (html, fix) => html.split(/(<[^>]+>|&#?\w+;)/).map((t) => (/^[<&]/.test(t) ? t : fix(t))).join("");

@@ -24,3 +24,10 @@ test("태그 안은 고치지 않는다", () => {
   assert.equal(keepKorean(html), html);
   assert.equal(keepNames('<p data-x="Lee Jae-myung">Lee Jae-myung</p>'), `<p data-x="Lee Jae-myung">Lee ${nw("Jae-myung")}</p>`);
 });
+
+test("문자 참조는 자르지 않는다", () => {
+  assert.equal(keepKorean("'아르텍스(ARTEX)&#39;의"), `'아르텍${nw("스(")}ARTEX)&#39;의`);
+  assert.equal(keepKorean("경보를 &#39;주의&#39;(2단계)로"), `경보를 &#39;주의&#39;(2단계${nw(")로")}`);
+  assert.equal(keepKorean("&quot;(현"), "&quot;(현");
+  assert.equal(keepKorean("AT&amp;T·삼성"), `AT&amp;${nw("T·")}삼성`);
+});
