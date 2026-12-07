@@ -13,6 +13,7 @@
 // - 옆 목차: 데스크톱에서 주간호·분기호의 목차가 옆으로 넘쳐 좌우 스크롤이 생기는지,
 //   낮은 화면에서 끝 항목을 읽을 때 지금 읽는 항목이 목차 안에 보이는지, 높은 화면에서 맨 아래까지 내리면
 //   끝 항목이 지금 읽는 항목인지
+// - 어절 안 줄바꿈: 한국어 주간호·분기호에서 여는 괄호 앞, 닫는 괄호와 조사 사이, 가운뎃점 앞에서 줄이 바뀌는지
 // 걸린 것이 있으면 종료 코드 1 로 끝난다.
 
 import { createServer } from "node:http";
@@ -199,6 +200,35 @@ for (const path of [`week/${latest("week")}/`, `quarter/${latest("quarter")}/`])
   });
   if (stuck) problems.push(`옆 목차 ${path}: 높은 화면에서 맨 아래까지 내려도 끝 항목이 지금 읽는 항목으로 표시되지 않는다`);
   await tall.close();
+}
+
+// 7. 한국어 어절 안 줄바꿈. 여는 괄호 앞, 닫는 괄호와 조사 사이, 가운뎃점 앞에서 줄이 바뀌면 안 된다.
+// "혐의⏎(일반이적 등)" 처럼 끊겼다(2026-12-07). 막는 처리는 linebreak.mjs 에 있다.
+for (const path of [`week/${latest("week")}/`, `quarter/${latest("quarter")}/`]) {
+  for (const width of [340, 360, 390, 412, 768]) {
+    const page = await open(path, width);
+    const breaks = await page.evaluate(() => {
+      const out = [], r = document.createRange();
+      const top = (n, i) => { r.setStart(n, i); r.setEnd(n, i + 1); return r.getClientRects()[0]?.top; };
+      const tw = document.createTreeWalker(document.querySelector("main") || document.body, NodeFilter.SHOW_TEXT);
+      const nodes = []; for (let n; (n = tw.nextNode());) if (n.textContent) nodes.push(n);
+      // 텍스트 노드가 span 경계에서 갈리므로 글자를 한 줄로 이어 놓고 이웃 글자를 본다.
+      // 화면에서 한 덩어리로 흐르는 글끼리만 본다. CSS 로 블록이 된 span 도 경계다.
+      const block = (n) => { let e = n.parentElement; while (e && getComputedStyle(e).display.startsWith("inline")) e = e.parentElement; return e; };
+      const chars = nodes.flatMap((n) => [...n.textContent].map((c, i) => ({ c, n, i, b: block(n) })));
+      for (let k = 1; k < chars.length; k++) {
+        const a = chars[k - 1], b = chars[k];
+        if (a.b !== b.b || /\s/.test(a.c) || /\s/.test(b.c)) continue;
+        const bad = b.c === "(" || b.c === "·" || (a.c === ")" && !/[.,:;!?)\]]/.test(b.c));
+        if (!bad) continue;
+        const ta = top(a.n, a.i), tb = top(b.n, b.i);
+        if (ta !== undefined && tb !== undefined && tb > ta + 2) out.push(chars.slice(Math.max(0, k - 6), k).map((x) => x.c).join("") + "⏎" + chars.slice(k, k + 6).map((x) => x.c).join(""));
+      }
+      return out;
+    });
+    await page.close();
+    for (const b of breaks) problems.push(`어절 안 줄바꿈 ${path} ${width}px: ${b}`);
+  }
 }
 
 await browser.close();

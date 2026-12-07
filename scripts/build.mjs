@@ -9,6 +9,7 @@ import { marked } from "marked";
 import { OUTLETS_EN } from "./outlets-en.mjs";
 import { checkContent, checkSite } from "./build-checks.mjs";
 import { itemsOf, findItems, positions } from "./search.mjs";
+import { keepNames, keepKorean } from "./linebreak.mjs";
 import { VERSION_FILE, hashSite, kst, headCommit, pickUpdated, fetchLive } from "./site-version.mjs";
 
 // 취소선을 쓰지 않는다. GFM 은 한 문단의 물결표 두 개 사이를 취소선으로 바꾸는데,
@@ -614,7 +615,8 @@ function renderDoc(d, years) {
   // 되돌아가는 곳은 그 발행물이 속한 분기 목록이고, 연간호는 그 해의 연간 목록이다.
   const p = placeOf(d);
   const T = TEXT[d.lang];
-  const main = fallbackLinks(keepNames(structure(marked.parse(d.body), T), d.lang), d.lang);
+  // 줄바꿈 보정은 linebreak.mjs 에 있다. 영문판은 이름의 붙임표, 한국어판은 어절 안 문장부호 경계를 붙인다.
+  const main = fallbackLinks((d.lang === "en" ? keepNames : keepKorean)(structure(marked.parse(d.body), T)), d.lang);
   // 목차를 둔다.
   const nav = toc(main, T);
   const body = `
@@ -633,12 +635,6 @@ ${pager(d)}${nav ? tocButton(T) : ""}`;
     path: `${d.kind}/${d.id}/`,
   });
 }
-
-// 영문판에서 대문자로 시작하는 하이픈 낱말을 줄 끝에서 자르지 않는다. 한국 이름의
-// 붙임표에서 줄이 바뀌면 "Lee Jae-" 와 "myung" 이 갈린다. 태그 밖 글자만 고친다.
-const keepNames = (html, lang) =>
-  lang !== "en" ? html : html.split(/(<[^>]+>)/).map((t) =>
-    t.startsWith("<") ? t : t.replace(/\b([A-Z][a-z]+-[a-z]+)\b/g, '<span class="nw">$1</span>')).join("");
 
 // 분기호·연간호의 근거 링크는 같은 언어판의 발행물을 가리킨다. 영문판에 아직 없는 발행물은
 // 한국어판으로 보낸다. 번역이 생기면 다음 빌드부터 영문판으로 간다.
