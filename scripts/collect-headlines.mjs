@@ -6,8 +6,7 @@
 //
 // domestic  네이버 뉴스 랭킹 — 날짜별·언론사별 많이 본 기사
 // front     10개 일간지 A1면 — 대상 주 화요일 ~ 다음 주 월요일 신문. 신문 없는 날은 연합 주요뉴스로 메운다
-// world     Wikipedia Portal:Current events(날짜별, 인용 URL 포함) + NPR world·business 날짜 아카이브
-//           (Up First 뉴스레터 제외)
+// world     Wikipedia Portal:Current events(날짜별, 인용 URL 포함)
 // tech      Hacker News 프런트 페이지 — 날짜별 기술 화제
 // ai        AI 연구소·기업 뉴스룸 1차 출처
 // aimedia   TechCrunch·The Verge 날짜별 AI 기사 — AI 의 보도량을 센다
@@ -234,36 +233,17 @@ const FEEDS = [
   ["Hugging Face", "https://huggingface.co/blog/feed.xml", "rss"],
 ];
 
-// 해외 보조. NPR 날짜 아카이브는 지난 날짜도 받아진다. world 는 위키가 적게 인용한 사안의 보도량을,
-// business 는 위키가 거의 담지 않는 미국 경제·통화정책을 메운다(W38 연준 금리 인상이 후보에서 빠졌다,
-// experiments/exp2-measure-gaps). world 는 막힌 The Guardian 날짜 목록을 대신한다(experiments/exp4-guardian-block).
-// 쪽은 그 날짜부터 거슬러 15건이라 앞 날짜 기사가 섞인다. 기사 주소의 날짜(/YYYY/MM/DD/)로
-// 그날 것만 남긴다. 주소에 시각이 없어 KST 로 옮기지 못하고 NPR 날짜(미국)를 그대로 쓴다.
-// 아침 뉴스레터 Up First 는 뺀다. 제목 하나에 사안 둘을 담아("A. And, B") 매일 자동으로 잡힌다.
-const NPR_SKIP_URL = /\/up-first-newsletter/;
-
-export function parseNpr(html, day) {
-  const want = day.replace(/-/g, "/");
-  const items = [];
-  for (const m of html.matchAll(/<h2 class="title"><a href="(https:\/\/www\.npr\.org\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/g)) {
-    const d = m[1].match(/\/(\d{4}\/\d\d\/\d\d)\//);
-    if (!d || d[1] !== want || NPR_SKIP_URL.test(m[1])) continue;
-    if (!items.some((i) => i.url === m[1])) items.push({ title: clean(m[2]), url: m[1] });
-  }
-  return items;
-}
+// 해외 보조였던 NPR world·business 날짜 아카이브는 2026-12-07 부터 수집하지 않는다. 2026-W49 정기 실행에서
+// 7일 모두 Akamai "Access Denied" 가 왔고, NPR robots.txt 가 Claude 계열 접속(Claude-User 등)을 막는다.
+// 그 전에는 The Guardian 날짜 목록을 썼고 2026-11-09 부터 막혔다(experiments/exp4-guardian-block).
+// 지난 호의 NPR 묶음은 count-topics.mjs 가 그대로 센다.
 
 // 응답이 200 이어도 기사 목록이 없으면 받지 못한 것으로 본다. 봇 확인 페이지가 200 으로 와서
-// The Guardian 이 0건으로 조용히 빠진 적이 있다(2026-11-09).
+// The Guardian 이 0건으로 조용히 빠진 적이 있다(2026-11-09). 지금은 쓰는 소스가 없고, 위키 밖의
+// 날짜 목록 소스를 다시 붙일 때 쓴다(docs/PLAN.md "해외 두 번째 측정").
 export function assertListing(html, marker, name) {
   if (!html.includes(marker)) throw new Error(`${name} 응답에 기사 목록이 없다. 봇 확인 페이지일 수 있다`);
   return html;
-}
-
-function nprDay(section, day) {
-  const [yy, mm, dd] = day.split("-").map(Number);
-  const html = assertListing(get(`https://www.npr.org/sections/${section}/archive?date=${mm}-${dd}-${yy}`), '<h2 class="title">', `NPR ${section}`);
-  return parseNpr(html, day);
 }
 
 // ---------- AI 테크 매체 ----------
@@ -386,12 +366,9 @@ function collectFeeds(list, from, to) {
 
 const ai = (from, to) => collectFeeds(FEEDS, from, to);
 
-// 해외는 날짜별 Wikipedia 를 뼈대로 하고 NPR world·business 날짜 아카이브를 덧붙인다.
-// NPR 은 날짜마다 한 묶음이라 며칠에 걸쳐 다뤘는지 셀 수 있다. 기사 수는 점수로 쓰지 않는다.
-// 받기가 실패해도 경고만 내고 이어 간다.
+// 해외는 날짜별 Wikipedia 만 받는다. 받기가 실패해도 경고만 내고 이어 간다.
 function world(from, to) {
   const out = [];
-  const npr = [];
   for (let dt = new Date(from + "T00:00:00Z"); dt <= new Date(to + "T00:00:00Z"); dt.setUTCDate(dt.getUTCDate() + 1)) {
     const day = dt.toISOString().slice(0, 10);
     try {
@@ -400,17 +377,8 @@ function world(from, to) {
       out.push({ group: `${day} — 수집 실패: ${e.message}`, items: [] });
       console.error(`경고: world ${day} 를 못 받았다 (${e.message}). 이 날의 사안이 후보 풀에서 빠진다.`);
     }
-    const items = [];
-    for (const section of ["world", "business"]) {
-      try {
-        for (const i of nprDay(section, day)) if (!items.some((x) => x.url === i.url)) items.push(i);
-      } catch (e) {
-        console.error(`경고: world NPR ${section} ${day} 를 못 받았다 (${e.message}). 이 날의 보도량이 빠진다.`);
-      }
-    }
-    if (items.length) npr.push({ group: `${day} · NPR`, items });
   }
-  return out.concat(npr);
+  return out;
 }
 
 // ---------- 실행 ----------

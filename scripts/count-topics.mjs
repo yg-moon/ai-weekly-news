@@ -15,6 +15,7 @@
 // world  outlets = (날짜, 매체) 쌍의 수 — 해외 보도량 그 자체다. Wikipedia 항목은 인용 URL 의
 //        도메인마다, Guardian·NPR 은 기사 수와 관계없이 하루 1곳이다. 위키가 인용한 Guardian·NPR 도
 //        같은 날이면 한 쌍이다. days = 걸린 날 수. media = 서로 다른 매체 수, articles = 걸린 항목 수(참고).
+//        Guardian(~2026-11-08)·NPR(~2026-W48) 묶음은 지금 수집하지 않는다. 지난 호를 다시 셀 때만 들어온다.
 // ai     days·outlets = aimedia 에 걸린 날 수·매체 수. articles = 기사 수(참고).
 // --detail 은 사안마다 걸린 제목을 stderr 로 낸다(F 1면, Y 연합, C 클릭, W 위키, G Guardian, N NPR, A 매체).
 // 오탐은 정의의 exclude 나 --exclude(모든 사안에 적용)로 뺀다.
