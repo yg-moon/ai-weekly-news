@@ -37,6 +37,12 @@ test("한국어: 여는 따옴표는 뒤 글자와, 닫는 따옴표는 앞 글�
   assert.equal(keepKorean("&#39;반대&#39;를 냈다"), `${nw("&#39;반")}${nw("대&#39;를")} 냈다`);
   assert.equal(keepKorean("그는 &quot;안 된다&quot;고 했다"), `그는 ${nw("&quot;안")} 된${nw("다&quot;고")} 했다`);
   assert.equal(keepKorean("&#39;주의&#39;(2단계)로"), `${nw("&#39;주")}${nw("의&#39;(")}2단계${nw(")로")}`);
-  assert.equal(keepKorean("&#39;A&#39;."), `${nw("&#39;A")}&#39;.`);
+  assert.equal(keepKorean("&#39;A&#39;."), `${nw("&#39;A&#39;")}.`);
   assert.equal(keepKorean("AT&amp;T 와 &lt;b&gt;"), "AT&amp;T 와 &lt;b&gt;");
+});
+
+test("한국어: 이어 붙은 따옴표와 한 글자 따옴표", () => {
+  assert.equal(keepKorean("&#39;내란&#39;&quot;이라고"), `${nw("&#39;내")}${nw("란&#39;&quot;이")}라고`);
+  assert.equal(keepKorean("장관은 &quot;&#39;이재명"), `장관은 ${nw("&quot;&#39;이")}재명`);
+  assert.equal(keepKorean("&quot;덫&quot;이 됐다"), `${nw("&quot;덫&quot;이")} 됐다`);
 });

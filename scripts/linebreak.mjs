@@ -23,16 +23,25 @@ const quotes = (html) => html.split(/(<[^>]+>)/).map((t) => {
   if (t.startsWith("<")) return t;
   const u = t.match(/&#?\w+;|[\s\S]/gu) || [];
   const word = (x) => x !== undefined && !/^\s$/.test(x) && !QUOTE.has(x) && !(x.length > 1);
+  // 이어 붙은 따옴표("'이재명, '내란'"이라고)는 한 덩어리로 본다. 겹치는 묶음은 하나로 합친다("덫"이).
   const ranges = [];
-  u.forEach((x, i) => {
-    if (!QUOTE.has(x)) return;
-    const prev = u[i - 1], next = u[i + 1];
-    if ((prev === undefined || /^[\s(]$/.test(prev)) && word(next)) ranges.push([i, i + 1]);
-    else if (word(prev)) ranges.push([i - 1, word(next) && !/^[.,:;!?)\]]$/.test(next) ? i + 1 : i]);
-  });
+  for (let s = 0; s < u.length; s++) {
+    if (!QUOTE.has(u[s])) continue;
+    let e = s;
+    while (QUOTE.has(u[e + 1])) e++;
+    const prev = u[s - 1], next = u[e + 1];
+    if ((prev === undefined || /^[\s(]$/.test(prev)) && word(next)) ranges.push([s, e + 1]);
+    else if (word(prev)) ranges.push([s - 1, word(next) && !/^[.,:;!?)\]]$/.test(next) ? e + 1 : e]);
+    s = e;
+  }
+  const merged = [];
+  for (const r of ranges) {
+    const last = merged.at(-1);
+    if (last && r[0] <= last[1]) last[1] = Math.max(last[1], r[1]);
+    else merged.push([...r]);
+  }
   let out = "", at = 0;
-  for (const [a, b] of ranges) {
-    if (a < at) continue;
+  for (const [a, b] of merged) {
     out += u.slice(at, a).join("") + '<span class="nw">' + u.slice(a, b + 1).join("") + "</span>";
     at = b + 1;
   }

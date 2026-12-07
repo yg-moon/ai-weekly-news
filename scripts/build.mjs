@@ -554,7 +554,7 @@ function toc(html, T) {
     const g = chunk.match(/^<section class="group group--(\w+)"><h2><span class="rule"><\/span>([^<]*)/);
     if (!g) return [];
     const items = [...chunk.matchAll(/<article class="item" id="([^"]+)"><div class="item-head"><span class="num">(\d+)<\/span><h3>([\s\S]*?)<\/h3>/g)]
-      .map(([, id, num, title]) => `<li><a href="#${id}"><span class="tn">${num}</span><span class="tt">${plainTitle(title)}</span></a></li>`);
+      .map(([, id, num, title]) => `<li><a href="#${id}"><span class="tn">${num}</span><span class="tt">${T === TEXT.ko ? keepKorean(plainTitle(title)) : plainTitle(title)}</span></a></li>`);
     return items.length ? [`<div class="toc-group group--${g[1]}"><p class="toc-name">${g[2].trim()}</p><ol>${items.join("")}</ol></div>`] : [];
   });
   return groups.length ? `<nav class="toc" id="toc" aria-label="${T.toc}">${groups.join("")}<p class="toc-hint">${T.tocHint}</p></nav>` : "";
