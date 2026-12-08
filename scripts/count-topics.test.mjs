@@ -172,3 +172,28 @@ test("해외: NPR 묶음은 하루 1곳, 위키가 같은 날 인용한 NPR 과 
   assert.deepEqual(result.world[0], { topic: "연준 인상", days: 2, outlets: 3, media: 2, articles: 5 });
   assert.match(formatDetail(hits), /  N 0916 npr\.org The Fed raises/);
 });
+
+test("해외: Independent 묶음은 하루 1곳, 위키가 같은 날 인용한 Independent 와 한 쌍이다", () => {
+  const text = head("world") + `
+### 2026-09-17 · Business and economy
+- The Federal Reserve raises its benchmark interest rate by a quarter point. (The Independent)
+  https://www.independent.co.uk/news/world/americas/fed-x-b1.html
+
+### 2026-09-17 · The Independent
+- fed interest rate decision announcement trump
+  https://www.independent.co.uk/news/world/americas/us-politics/fed-interest-rate-decision-announcement-trump-b3051444.html
+- trump federal reserve raise rant
+  https://www.independent.co.uk/news/world/americas/us-politics/trump-federal-reserve-raise-rant-b3051522.html
+
+### 2026-09-18 · The Independent
+- wall street federal reserve tokyo asian japan
+  https://www.independent.co.uk/news/wall-street-federal-reserve-tokyo-asian-japan-b3052240.html
+`;
+  const its = parseHeadlines(text, "world");
+  assert.deepEqual(its.filter((i) => i.kind === "independent").map((i) => `${i.day} ${i.outlet}`), ["2026-09-17 independent.co.uk", "2026-09-17 independent.co.uk", "2026-09-18 independent.co.uk"]);
+  const defs = parseDefs(JSON.stringify([{ field: "world", topic: "연준 인상", pattern: "\\bfed\\b|federal reserve" }]));
+  const { result, hits } = countTopics(its, defs);
+  // 9/17 independent.co.uk(위키 인용 + 목록 2건), 9/18 independent.co.uk
+  assert.deepEqual(result.world[0], { topic: "연준 인상", days: 2, outlets: 2, media: 1, articles: 4 });
+  assert.match(formatDetail(hits), /  I 0917 independent\.co\.uk fed interest rate/);
+});

@@ -34,9 +34,13 @@ W43(10-26)부터 분기 루틴이 매주 진행 중인 판을 낸다. 규칙은 
 
 ## 해외 두 번째 측정 (2026-12-07)
 
-- [ ] 해외 보도량이 위키 인용 하나로 줄었다. 위키는 경제·기업이 약해 W38 연준 금리 인상 같은 사안이 다시 빠질 수 있다
+- [x] 해외 보도량이 위키 인용 하나로 줄었다. 위키는 경제·기업이 약해 W38 연준 금리 인상 같은 사안이 다시 빠질 수 있다
 - 후보 조사(2026-12-07): The Independent 일별 사이트맵(`/sitemaps/sitemap-articles-YYYY-MM-DD.xml`)이 robots.txt 에 막히지 않고, 12주 전까지 하루도 빠지지 않고 받아지며, URL 에 섹션(`news/world`·`news/business`)이 있고, W38 연준 인상을 잡는다. 예비는 CBS News 월별 사이트맵(섹션이 없고 재테크 기사가 많다). AP·Reuters·Sky·DW·Al Jazeera·ABC News 등은 robots.txt 가 Claude 계열을 막는다
-- [ ] 진행 중(사용자 승인 2026-12-07): exp5 로 W42~W49 를 위키만 / 위키+Independent world / 위키+Independent world+business 로 다시 세어, 실린 후보끼리의 순서 일치율(exp4 방식)과 경제 사안 포착을 본다. 붙이면 `assertListing` 으로 받기 실패를 경고한다
+- [x] exp5 로 W42~W49 를 위키만 / 위키+Independent world / 위키+Independent world+business 로 다시 세어, 실린 후보끼리의 순서 일치율(exp4 방식)과 경제 사안 포착을 봤다. world+business 가 가장 잘 맞았다(`experiments/exp5-independent`)
+- [ ] 구현했고 병합을 기다린다(2026-12-08, 브랜치 `claude/world-independent`). Independent `news/world`·`news/business`·AP 통신 기사를 하루 1곳으로 세고, 받기 실패는 `assertListing` 으로 경고한다. `DECISIONS.md` 수집 절 문구는 사용자 승인을 기다린다
+- [ ] W50 정기 실행에서 Independent 가 붙은 해외 보도량을 본다
+  - 이어지는 전쟁(이란, 가자, 우크라이나)이 매주 6~7일 잡혀 국면 없는 사안이 위로 올라오는지 본다
+  - 넓은 정규식에 영국 경제 기사(영국은행, 영국 예산)가 걸리는지 본다
 
 ## 선정 측정과 기록
 
