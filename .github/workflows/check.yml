@@ -1,0 +1,38 @@
+name: Check pull request
+
+# PR 마다 배포 전 점검을 돈다. 테스트, 빌드, 화면 점검(scripts/check-layout.mjs)을 하고,
+# 주요 페이지 스크린샷을 산출물(screenshots)로 남겨 병합 전에 사람이 본다.
+# 2026-12-08 홈 목록이 깨진 채 main 에 바로 배포된 사고 뒤에 넣었다.
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      # 한국어 글꼴이 없으면 글자 폭이 달라 화면 점검이 다른 결과를 낸다. 폰 기본 글꼴과 같은 Noto CJK 를 쓴다.
+      - name: Install browser and fonts
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q fonts-noto-cjk
+          npm install --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - run: node scripts/check-layout.mjs --shots screenshots
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: screenshots
+          if-no-files-found: ignore
