@@ -222,8 +222,9 @@ html[lang="en"] .why .lbl { text-transform:uppercase; }
 .top { display:flex; align-items:baseline; gap:.6rem; min-width:0; font-size:.85rem; line-height:1.6; color:var(--dim); }
 .top b { flex:none; width:1.6rem; font-size:.78rem; color:var(--accent); }
 html[lang="en"] .top b { width:2.9rem; }
-/* 두 줄을 넘으면 말줄임표로 자른다. 전체 제목은 본문에 있다. */
-.top span, .toc .tt {
+/* 두 줄을 넘으면 말줄임표로 자른다. 전체 제목은 본문에 있다. 자식 선택자로 쓴다. 제목 안의 줄바꿈
+   보정 span(.nw)까지 잡으면 글자 묶음마다 블록이 되어 목록이 깨졌다(2026-12-08 사고). */
+.top > span, .toc .tt {
   min-width:0; overflow:hidden; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2;
 }
 .archive .counts { width:100%; color:var(--muted); font-size:.78rem; }
