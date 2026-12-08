@@ -14,7 +14,8 @@
 //   낮은 화면에서 끝 항목을 읽을 때 지금 읽는 항목이 목차 안에 보이는지, 높은 화면에서 맨 아래까지 내리면
 //   끝 항목이 지금 읽는 항목인지
 // - 어절 안 줄바꿈: 한국어 주간호·분기호에서 여는 괄호 앞, 닫는 괄호와 조사 사이, 가운뎃점 앞에서 줄이 바뀌는지
-// 걸린 것이 있으면 종료 코드 1 로 끝난다.
+// - 보정 span·말줄임: 줄바꿈 보정 span(.nw)이 inline 인지, 줄 수를 자르는 글이 그 줄 수 안에 드는지
+// 걸린 것이 있으면 종료 코드 1 로 끝난다. --shots <폴더> 를 주면 주요 페이지 스크린샷을 남긴다.
 
 import { createServer } from "node:http";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
@@ -238,6 +239,41 @@ for (const path of [`week/${latest("week")}/`, `quarter/${latest("quarter")}/`])
     });
     await page.close();
     for (const b of breaks) problems.push(`어절 안 줄바꿈 ${path} ${width}px: ${b}`);
+  }
+}
+
+// 8. 보정 span 과 말줄임. 줄바꿈 보정 span(.nw)은 글 사이에 끼는 inline 이어야 한다. 다른 규칙이
+// 이 span 을 잡아 블록으로 만들면 글자 묶음마다 줄이 갈린다(2026-12-08 사고: .top span 이 .nw 를 잡아
+// 홈 목록이 깨졌다). 줄 수를 자르는 요소(-webkit-line-clamp)는 정한 줄 수 안에 들어가야 한다.
+for (const path of PAGES) for (const width of [390, 1280]) {
+  const page = await open(path, width);
+  const found = await page.evaluate(() => {
+    const out = [];
+    const nw = [...document.querySelectorAll(".nw")].filter((e) => getComputedStyle(e).display !== "inline");
+    if (nw.length) out.push(`줄바꿈 보정 span 이 inline 이 아니다 ${nw.length}곳 (${getComputedStyle(nw[0]).display}: "${nw[0].textContent}")`);
+    for (const e of document.querySelectorAll("body *")) {
+      const cs = getComputedStyle(e), n = parseInt(cs.webkitLineClamp);
+      if (!n || !e.getClientRects().length) continue;
+      const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.2;
+      const h = e.getBoundingClientRect().height;
+      if (h > n * lh + 2) { out.push(`${n}줄로 자르는 글이 ${Math.round(h / lh)}줄이다: "${e.textContent.trim().slice(0, 30)}"`); break; }
+    }
+    return out;
+  });
+  await page.close();
+  for (const f of found) problems.push(`${path || "/"} ${width}px: ${f}`);
+}
+
+// --shots <폴더> 면 주요 페이지를 폰·데스크톱 폭으로 찍어 둔다. PR 점검이 산출물로 올려 사람이 본다.
+const shotsAt = process.argv.indexOf("--shots");
+if (shotsAt > 0) {
+  const dir = process.argv[shotsAt + 1];
+  const { mkdirSync } = await import("node:fs");
+  mkdirSync(dir, { recursive: true });
+  for (const path of ["", `week/${latest("week")}/`, `quarter/${latest("quarter")}/`, "en/"]) for (const width of [390, 1280]) {
+    const page = await open(path, width);
+    await page.screenshot({ path: join(dir, `${(path || "home").replace(/\/$/, "").replace(/\//g, "_")}-${width}.png`), fullPage: false });
+    await page.close();
   }
 }
 
