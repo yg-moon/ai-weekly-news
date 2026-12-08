@@ -6,7 +6,7 @@
 //
 // domestic  네이버 뉴스 랭킹 — 날짜별·언론사별 많이 본 기사
 // front     10개 일간지 A1면 — 대상 주 화요일 ~ 다음 주 월요일 신문. 신문 없는 날은 연합 주요뉴스로 메운다
-// world     Wikipedia Portal:Current events(날짜별, 인용 URL 포함)
+// world     Wikipedia Portal:Current events(날짜별, 인용 URL 포함)와 The Independent 일별 사이트맵(해외·경제)
 // tech      Hacker News 프런트 페이지 — 날짜별 기술 화제
 // ai        AI 연구소·기업 뉴스룸 1차 출처
 // aimedia   TechCrunch·The Verge 날짜별 AI 기사 — AI 의 보도량을 센다
@@ -30,14 +30,15 @@ const WEEKDAYS = ["일","월","화","수","목","금","토"];
 
 // ---------- 공통 ----------
 
-function get(url, { binary = false, min = 3000 } = {}) {
+function get(url, { binary = false, min = 3000, compressed = false } = {}) {
   // Node 의 fetch 는 일부 호스트에서 403 을 받는다. curl 로 받는다.
+  // compressed 는 묻지 않아도 gzip 으로 보내는 호스트(The Independent)를 풀어 받는다.
   let last;
   for (let i = 0; i < 3; i++) {
     try {
       const buf = execFileSync(
         "curl",
-        ["-sSL", "-m", "25", "-A", UA, "-H", "Accept-Language: ko-KR,ko;q=0.9,en;q=0.8", url],
+        ["-sSL", ...(compressed ? ["--compressed"] : []), "-m", "25", "-A", UA, "-H", "Accept-Language: ko-KR,ko;q=0.9,en;q=0.8", url],
         { maxBuffer: 64 * 1024 * 1024 }
       );
       if (buf.length < min) throw new Error(`응답이 짧다 (${buf.length}B)`);
@@ -236,11 +237,10 @@ const FEEDS = [
 // 해외 보조였던 NPR world·business 날짜 아카이브는 2026-12-07 부터 수집하지 않는다. 2026-W49 정기 실행에서
 // 7일 모두 Akamai "Access Denied" 가 왔고, NPR robots.txt 가 Claude 계열 접속(Claude-User 등)을 막는다.
 // 그 전에는 The Guardian 날짜 목록을 썼고 2026-11-09 부터 막혔다(experiments/exp4-guardian-block).
-// 지난 호의 NPR 묶음은 count-topics.mjs 가 그대로 센다.
+// 지난 호의 NPR 묶음은 count-topics.mjs 가 그대로 센다. 지금 보조는 The Independent 다(아래 world).
 
 // 응답이 200 이어도 기사 목록이 없으면 받지 못한 것으로 본다. 봇 확인 페이지가 200 으로 와서
-// The Guardian 이 0건으로 조용히 빠진 적이 있다(2026-11-09). 지금은 쓰는 소스가 없고, 위키 밖의
-// 날짜 목록 소스를 다시 붙일 때 쓴다(docs/PLAN.md "해외 두 번째 측정").
+// The Guardian 이 0건으로 조용히 빠진 적이 있다(2026-11-09).
 export function assertListing(html, marker, name) {
   if (!html.includes(marker)) throw new Error(`${name} 응답에 기사 목록이 없다. 봇 확인 페이지일 수 있다`);
   return html;
@@ -377,9 +377,44 @@ export function wikiGroups(day, fetchDay = wikipediaDay) {
   throw new Error("위키 날짜 페이지에서 사안을 읽지 못했다(두 번)");
 }
 
-// 해외는 날짜별 Wikipedia 만 받는다. 받기가 실패해도 경고만 내고 이어 간다.
+// The Independent 일별 사이트맵에서 해외·경제 기사를 꺼낸다. 제목이 없어 URL 의 단어열을 쓴다(The Verge 와 같다).
+// news/world, news/business, 섹션 없는 news/<slug>(AP 통신 기사)만 둔다. news/uk 와 bulletin 은 영국 국내·연성 기사가 많다.
+// 날짜는 lastmod 를 KST 로 바꾼 날이다. lastmod 는 파일 날짜(UTC)와 거의 늘 같아 발행 시각으로 쓴다(experiments/exp5-independent).
+export function parseIndependent(xml) {
+  const out = [];
+  for (const m of xml.matchAll(/<loc>https:\/\/www\.independent\.co\.uk\/([^<]+)<\/loc>\s*<lastmod>([^<]+)<\/lastmod>/g)) {
+    const path = m[1];
+    if (!/^news\/(world\/|business\/|[^/]+\.html$)/.test(path)) continue;
+    if (isNaN(new Date(m[2]))) continue;
+    const slug = path.split("/").pop().replace(/\.html$/, "").replace(/-b\d+$/, "");
+    out.push({ title: slug.replace(/-/g, " "), url: `https://www.independent.co.uk/${path}`, day: kstDay(m[2]) });
+  }
+  return out;
+}
+
+// 사이트맵은 UTC 하루 1파일이다. KST 하루는 UTC 전날 15시에 시작하므로 월요일 전날 파일부터 받는다.
+// 하루를 못 받으면 경고만 내고 이어 간다. 그날 Independent 몫만 빠진다.
+function independent(from, to) {
+  const out = [];
+  const start = new Date(from + "T00:00:00Z");
+  start.setUTCDate(start.getUTCDate() - 1);
+  for (let dt = start; dt <= new Date(to + "T00:00:00Z"); dt.setUTCDate(dt.getUTCDate() + 1)) {
+    const file = dt.toISOString().slice(0, 10);
+    try {
+      const xml = assertListing(get(`https://www.independent.co.uk/sitemaps/sitemap-articles-${file}.xml`, { compressed: true }), "<urlset", "Independent");
+      for (const i of parseIndependent(xml)) if (i.day >= from && i.day <= to) out.push(i);
+    } catch (e) {
+      console.error(`경고: world Independent ${file}(UTC) 를 못 받았다 (${e.message}). 보도량 세기에서 그날 몫이 빠진다.`);
+    }
+  }
+  return out;
+}
+
+// 해외는 날짜별 Wikipedia 와 The Independent 를 받는다. 받기가 실패해도 경고만 내고 이어 간다.
+// Independent 는 날마다 "<날짜> · The Independent" 묶음 하나로 내고, count-topics 가 하루 1곳으로 센다.
 function world(from, to) {
   const out = [];
+  const ind = independent(from, to);
   for (let dt = new Date(from + "T00:00:00Z"); dt <= new Date(to + "T00:00:00Z"); dt.setUTCDate(dt.getUTCDate() + 1)) {
     const day = dt.toISOString().slice(0, 10);
     try {
@@ -388,6 +423,8 @@ function world(from, to) {
       out.push({ group: `${day} — 수집 실패: ${e.message}`, items: [] });
       console.error(`경고: world ${day} 를 못 받았다 (${e.message}). 이 날의 사안이 후보 풀에서 빠진다.`);
     }
+    const items = ind.filter((i) => i.day === day);
+    if (items.length) out.push({ group: `${day} · The Independent`, items });
   }
   return out;
 }

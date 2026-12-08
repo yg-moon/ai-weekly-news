@@ -3,7 +3,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseFront, parseYna, assertListing, wikiGroups } from "./collect-headlines.mjs";
+import { parseFront, parseYna, assertListing, wikiGroups, parseIndependent } from "./collect-headlines.mjs";
 
 const brick = (page, links) => `
 <div class="newspaper_brick_item _start_page">
@@ -62,4 +62,39 @@ test("위키 날짜 페이지에서 사안을 못 읽으면 한 번 더 받고, 
   assert.deepEqual(wikiGroups("2026-11-18", () => (++n, g)), g);
   assert.equal(n, 1);
   assert.throws(() => wikiGroups("2026-11-18", () => []), /사안을 읽지 못했다/);
+});
+
+test("Independent 사이트맵에서 해외·경제·통신 기사만 꺼내고 날짜는 KST 로 센다", () => {
+  // 2026-09-16 일별 사이트맵에서 줄였다.
+  const url = (path, lastmod) => `    <url>
+        <loc>https://www.independent.co.uk/${path}</loc>
+        <lastmod>${lastmod}</lastmod>
+    </url>`;
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${url("news/world/americas/us-politics/fed-interest-rate-decision-announcement-trump-b3051444.html", "2026-09-16T18:30:00+00:00")}
+${url("news/business/bank-of-england-interest-rates-decision-inflation-b3051730.html", "2026-09-16T09:00:00+00:00")}
+${url("news/fed-asian-wall-street-hong-kong-brent-crude-b3050923.html", "2026-09-16T02:10:00+00:00")}
+${url("news/uk/home-news/cosmetic-procedures-body-dysmorphia-bdd-ocd-b3051359.html", "2026-09-16T23:27:41+00:00")}
+${url("bulletin/news/federal-reserve-interest-rate-decision-fed-b3051459.html", "2026-09-16T18:00:00+00:00")}
+${url("sport/football/arsenal-b3051000.html", "2026-09-16T12:00:00+00:00")}
+</urlset>`;
+  assert.deepEqual(parseIndependent(xml), [
+    {
+      title: "fed interest rate decision announcement trump",
+      url: "https://www.independent.co.uk/news/world/americas/us-politics/fed-interest-rate-decision-announcement-trump-b3051444.html",
+      day: "2026-09-17",
+    },
+    {
+      title: "bank of england interest rates decision inflation",
+      url: "https://www.independent.co.uk/news/business/bank-of-england-interest-rates-decision-inflation-b3051730.html",
+      day: "2026-09-16",
+    },
+    {
+      title: "fed asian wall street hong kong brent crude",
+      url: "https://www.independent.co.uk/news/fed-asian-wall-street-hong-kong-brent-crude-b3050923.html",
+      day: "2026-09-16",
+    },
+  ]);
+  assert.deepEqual(parseIndependent("<!doctype html><title>Client Challenge</title>"), []);
 });
