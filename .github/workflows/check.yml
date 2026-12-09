@@ -1,7 +1,7 @@
 name: Check pull request
 
 # PR 마다 배포 전 점검을 돈다. 테스트, 빌드, 화면 점검(scripts/check-layout.mjs)을 하고,
-# 주요 페이지 스크린샷을 산출물(screenshots)로 남겨 병합 전에 사람이 본다.
+# 주요 페이지 스크린샷과 기준 브랜치 대비 달라진 화면의 전후 그림을 산출물(screenshots)로 남긴다.
 # 2026-12-08 홈 목록이 깨진 채 main 에 바로 배포된 사고 뒤에 넣었다.
 on:
   pull_request:
@@ -15,6 +15,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -30,9 +32,14 @@ jobs:
           npm install --no-save playwright@1.63.0
           npx playwright install --with-deps chromium
       - run: node scripts/check-layout.mjs --shots screenshots
+      # 기준 브랜치와 화면을 견줘 달라진 페이지만 전후 그림으로 남긴다. 병합 전에 이 그림을 본다.
+      - if: always()
+        run: node scripts/screens.mjs --base origin/${{ github.base_ref }} --out visual-diff
       - if: always()
         uses: actions/upload-artifact@v4
         with:
           name: screenshots
-          path: screenshots
+          path: |
+            screenshots
+            visual-diff
           if-no-files-found: ignore

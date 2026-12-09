@@ -7,7 +7,7 @@ import { createHash } from "node:crypto";
 import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { checkContent, dateProblems, checkSelectedFill, checkThemeContrast, checkStickyHover, missingRuns, badSelections } from "./build-checks.mjs";
+import { checkContent, dateProblems, checkSelectedFill, checkThemeContrast, checkStickyHover, missingRuns, badSelections, badScreens } from "./build-checks.mjs";
 
 const GROUPS = { 국내: "korea", 해외: "world", AI: "ai" };
 const KINDS = { week: { groups: GROUPS }, quarter: { groups: GROUPS }, year: { groups: GROUPS } };
@@ -297,4 +297,13 @@ test("W41 부터 선정 기록의 형식과 1면 우선 순서를 본다", () =>
 
   // W40 이전은 형식이 달라도 보지 않는다.
   assert.deepEqual(badSelections([{ week: "2026-W40", selection: { korea: five, world: swap(five, 1, 2), ai: [] } }]), []);
+});
+
+test("발행 전 화면 확인 기록: 규칙이 생긴 뒤 발행한 실행에만 묻고, 깨진 화면을 봤으면 막는다", () => {
+  const ok = { seen: ["home-390", "week_2026-W50-390"], ok: true, note: "" };
+  assert.deepEqual(badScreens([{ week: "2026-W49", published: "2026-12-07T07:00:00+09:00" }]), []);
+  assert.deepEqual(badScreens([{ week: "2026-W50", published: "2026-12-14T07:00:00+09:00", screens: ok }]), []);
+  assert.deepEqual(badScreens([{ week: "2026-W50", published: "2026-12-14T07:00:00+09:00" }]), ["2026-W50: screens 가 없다"]);
+  assert.match(badScreens([{ week: "2026-W50", published: "2026-12-14T07:00:00+09:00", screens: { ...ok, ok: false, note: "홈 목록이 깨졌다" } }])[0], /ok 가 true 가 아니다 \(홈 목록이 깨졌다\)/);
+  assert.match(badScreens([{ week: "2026-Q4", published: "2026-12-14T08:00:00+09:00", screens: { seen: [], ok: true } }])[0], /seen/);
 });
