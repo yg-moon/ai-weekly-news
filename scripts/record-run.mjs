@@ -17,6 +17,7 @@
 // 읽은 헤드라인은 2절이 /tmp/<WEEK>/ 에 받아 둔 여섯 목록의 항목 수다. 이 세션이 시작되기
 // 전에 만들어진 목록은 다른 주차의 것일 수 있어 세지 않는다.
 // 선정 기록은 4절이 /tmp/<WEEK>/selection.json 에 적은 것을 selection 으로 담는다(주간호만).
+// 화면 확인은 14절이 /tmp/<ID>/screens.json 에 적은 것을 screens 로 담는다. --add 면 이번 판의 확인이다.
 
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join, dirname, basename } from "node:path";
@@ -136,6 +137,20 @@ if (!quarterly && existsSync(selFile)) {
   }
 }
 
+// ---------- 화면 확인 ----------
+
+// 14절(분기 런북 8절)이 발행 전에 본 그림과 판정을 /tmp/<ID>/screens.json 에 적는다.
+// {"seen": ["home-390", "week_2026-W50-390"], "ok": true, "note": ""}. 없으면 넣지 않고, 빌드가 막는다.
+let screens;
+const scrFile = `/tmp/${week}/screens.json`;
+if (existsSync(scrFile)) {
+  try {
+    screens = JSON.parse(readFileSync(scrFile, "utf8"));
+  } catch (e) {
+    fail(`${scrFile} 를 읽을 수 없다 (${e.message})`);
+  }
+}
+
 // ---------- 쓰기 ----------
 
 // 발행물의 시각과 같이 KST 로 적는다.
@@ -155,6 +170,7 @@ const run = {
   headlines,
   tokens,
   ...(selection ? { selection } : {}),
+  ...(screens ? { screens } : {}),
 };
 
 // --add 는 진행 중 분기호를 다시 쓴 판이다(분기 런북 8절). 지난 기록에 이번 판의 비용·시간·토큰을

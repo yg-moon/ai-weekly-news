@@ -393,7 +393,13 @@ W=content/week/<WEEK>.md
 
 **영문판을 만든다.** 기계 검사를 통과한 한국어 원고를 [`TRANSLATION_EN.md`](TRANSLATION_EN.md) 대로 옮겨 `content/en/week/<WEEK>.md` 에 쓰고, `node scripts/en-fill.mjs week <WEEK>` 로 마무리한다. 두 언어판은 한 커밋으로 함께 발행한다. 빌드가 두 원고를 맞춰 보므로 어긋난 채로는 배포되지 않는다.
 
-**발행 전에 화면을 눈으로 본다.** 영문판까지 빌드한 뒤 `node scripts/screens.mjs` 로 주요 페이지를 찍고, 홈과 새 주간호의 폰 폭(390px) 그림 두 장을 연다. 배치가 깨졌거나 글이 겹치거나 빈 곳이 있으면 발행하지 않고 원인을 찾는다. 기계 검사가 정해 둔 것만 잡으므로, 예상하지 못한 깨짐은 이 단계에서 잡는다.
+**발행 전에 화면을 눈으로 본다.** 영문판까지 빌드한 뒤 `node scripts/screens.mjs` 로 주요 페이지를 찍고, 홈과 새 주간호의 폰 폭(390px) 그림 두 장(`screens/home-390.png`, `screens/week_<WEEK>-390.png`)을 연다. 배치가 깨졌거나 글이 겹치거나 빈 곳이 있으면 발행하지 않고 원인을 찾는다. 기계 검사가 정해 둔 것만 잡으므로, 예상하지 못한 깨짐은 이 단계에서 잡는다.
+
+- 본 그림과 판정을 `/tmp/<WEEK>/screens.json` 에 적는다. 실행 기록이 `screens` 로 담는다. 없거나 `ok` 가 `true` 가 아니면 빌드가 배포를 막는다.
+
+```json
+{"seen": ["home-390", "week_<WEEK>-390"], "ok": true, "note": ""}
+```
 
 **실행 기록을 남긴다.** 푸시 직전에 이 세션의 대화 기록으로 비용·시간·모델과 읽은 헤드라인 수를 계산하고, 4절의 선정 기록과 함께 `data/runs/<WEEK>.json` 에 쓴다. 4절의 사안 정의 `data/topics/<WEEK>.json` 과 함께 발행물과 같은 커밋에 넣는다.
 

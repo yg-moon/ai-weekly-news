@@ -252,6 +252,24 @@ export function missingRuns(ids, runs) {
   return [...new Set(ids)].filter((id) => !have.has(id)).sort();
 }
 
+// 발행 전 화면 확인 기록이 없는 실행. 런북은 발행 전에 홈과 새 호를 폰 폭으로 찍어 눈으로 보고,
+// 본 그림과 판정을 /tmp/<ID>/screens.json 에 적게 한다(2026-12-08 홈 목록 사고 뒤). record-run 이 screens 로
+// 담는다. 이 규칙이 생긴 뒤 발행한 실행부터 본다. ok 가 true 가 아니면 깨진 화면을 본 것이니 배포하지 않는다.
+export const SCREENS_FROM = "2026-12-10T00:00:00+09:00";
+export function badScreens(runs) {
+  return runs
+    .filter((r) => typeof r.published === "string" && new Date(r.published) >= new Date(SCREENS_FROM))
+    .flatMap((r) => {
+      const s = r.screens;
+      if (!s) return [`${r.week}: screens 가 없다`];
+      const bad = [];
+      if (!Array.isArray(s.seen) || !s.seen.length || !s.seen.every((x) => typeof x === "string" && x)) bad.push("seen 이 본 그림 이름 목록이 아니다");
+      if (s.ok !== true) bad.push(`ok 가 true 가 아니다${s.note ? ` (${s.note})` : ""}`);
+      if (s.note !== undefined && typeof s.note !== "string") bad.push("note 가 글이 아니다");
+      return bad.map((b) => `${r.week}: ${b}`);
+    });
+}
+
 // 선정 기록이 없거나 모자란 주간호. 런북 4절이 분야마다 실린 5개(rank 1~5)와 뺀 후보(out)를
 // 보도량(국내는 click 포함)과 함께 적게 한다. 선정 기록은 2026-10-08 에 정했으므로 그 뒤 첫 호인 2026-W41 부터 본다.
 const SELECTION_FROM = "2026-W41";
@@ -320,6 +338,8 @@ export function checkSite({ SETS, TEXT, KINDS, SITE, CSS, runs, statViews }) {
   if (noRun.length) errors.push(`실행 기록이 없는 발행물: ${noRun.join(", ")}. node scripts/record-run.mjs <호> 로 남긴다.`);
   const noSel = badSelections(runs);
   if (noSel.length) errors.push(`선정 기록이 모자란 주간호:\n  ${noSel.join("\n  ")}\n  /tmp/<WEEK>/selection.json 을 적고 node scripts/record-run.mjs <WEEK> 로 다시 남긴다.`);
+  const noScreens = badScreens(runs);
+  if (noScreens.length) errors.push(`발행 전 화면 확인 기록이 맞지 않다:\n  ${noScreens.join("\n  ")}\n  node scripts/screens.mjs 로 찍은 그림을 보고 /tmp/<ID>/screens.json 을 적은 뒤 node scripts/record-run.mjs <ID> 로 다시 남긴다.`);
 
   // 기간별 통계가 기록을 빠뜨리거나 겹치지 않는지 본다. 분기 페이지의 표(주간호 표와
   // 분기호·연간호 표)를 모두 합치면 기록 전체와 한 번씩 맞아야 한다.
