@@ -382,6 +382,8 @@ figure.chart svg { display:block; width:100%; height:auto; overflow:visible; }
     left:calc(50% - 20.5rem - 2.5rem - 15rem - .5rem); margin:0; background:none; border:none; padding:0 .5rem;
   }
   .toc li { font-size:.8rem; }
+  /* 항목마다 두 줄 높이를 준다. 한 줄·두 줄이 섞여 줄 간격이 들쭉날쭉했다(2026-12-10). 세 줄부터는 위에서 자른다. */
+  .toc .tt { min-height:3em; }
   .toc-hint { display:none; }
   .toc a[aria-current] { color:var(--text); font-weight:700; }
 }
