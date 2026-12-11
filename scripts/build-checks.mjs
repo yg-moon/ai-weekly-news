@@ -270,6 +270,91 @@ export function badScreens(runs) {
     });
 }
 
+// 분기호 순위 표가 없거나 규칙에 맞지 않는 실행. 분기 런북 3절이 분야마다 후보 사안을 근거(refs)와 함께
+// /tmp/<Y>-Q<분기>/ranking.json 에 적게 하고, record-run 이 ranking 으로 담는다. 점수는 근거로 다시 센다.
+// 그 주 1번이 5점, 5번이 1점이고 한 주는 가장 높은 항목 하나만 센다. 점수 순서에서 두 칸 넘게 옮기거나,
+// 옮겼는데 이유(over)가 없거나, 그 분기 주간호의 분야별 1·2번 항목이 표에 없으면 막는다. 2026-12-11 검토에서
+// 몇 주 떨어져 다시 실린 사안(Q3 GPT-5.6, Q4 방글라데시 임금 시위)이 후보에서 빠진 것을 찾았다. 표가 남지 않아
+// 놓친 것인지 판단한 것인지 알 수 없었다. 이 규칙이 생긴 뒤 발행한 분기호 실행부터 본다. 기록은 마지막 판의 것이다.
+export const RANKING_FROM = "2026-12-12T00:00:00+09:00";
+const FIELDS = ["korea", "world", "ai"];
+const REF = /^(\d{4}-W\d{2})#(korea|world|ai)-([1-5])$/;
+// 분기호·주간호 본문에서 분야마다 항목 목록을 읽는다. 구획 순서는 국내·해외·AI 로 고정이다.
+const itemsOf = (body) =>
+  body.split(/^## /m).slice(1).map((sec) => sec.split(/^### /m).slice(1));
+const weekRefsOf = (item) =>
+  [...(item.match(/^- \*\*근거\*\*:(.*)$/m)?.[1] ?? "").matchAll(/week\/(\d{4}-W\d{2})\/#(korea|world|ai)-(\d)/g)].map((m) => `${m[1]}#${m[2]}-${m[3]}`);
+export function rankScore(refs) {
+  const best = {};
+  for (const r of refs) {
+    const [, w, , n] = r.match(REF);
+    best[w] = Math.min(best[w] ?? 9, Number(n));
+  }
+  return Object.values(best).reduce((a, n) => a + 6 - n, 0);
+}
+export function badRankings(runs, quarters, weeks, placeOf) {
+  return runs
+    .filter((r) => /^\d{4}-Q[1-4]$/.test(r.week) && typeof r.published === "string" && new Date(r.published) >= new Date(RANKING_FROM))
+    .flatMap((r) => {
+      const t = r.ranking;
+      if (!t) return [`${r.week}: ranking 이 없다`];
+      const doc = quarters.find((d) => d.id === r.week);
+      const items = doc ? itemsOf(doc.body) : [];
+      const here = placeOf({ kind: "quarter", id: r.week });
+      const inQuarter = weeks.filter((w) => {
+        const p = placeOf(w);
+        return p.year === here.year && p.q === here.q && (!doc?.meta.through || w.id <= doc.meta.through);
+      });
+      const out = [];
+      const used = new Set();
+      for (const [fi, f] of FIELDS.entries()) {
+        const list = t[f];
+        const where = `${r.week}: ${f}`;
+        if (!Array.isArray(list) || !list.length) { out.push(`${where} 가 비었다`); continue; }
+        const shape = list.flatMap((e) => {
+          const name = typeof e?.topic === "string" ? e.topic : JSON.stringify(e);
+          const bad = [];
+          if (typeof e?.topic !== "string" || !e.topic) bad.push("topic");
+          if (!Array.isArray(e?.refs) || !e.refs.length || !e.refs.every((x) => typeof x === "string" && REF.test(x))) bad.push("refs(2026-W45#world-3 꼴)");
+          const isRank = [1, 2, 3, 4, 5].includes(e?.rank), isOut = typeof e?.out === "string" && e.out !== "";
+          if (isRank === isOut || (e?.rank !== undefined && !isRank) || (e?.out !== undefined && !isOut)) bad.push("rank 1~5 와 out 중 하나");
+          if (!bad.length && new Set(e.refs.map((x) => x.split("#")[0])).size > 1 && !(typeof e.line === "string" && e.line)) bad.push("여러 주에 걸친 사안의 한 문장(line)");
+          return bad.length ? [`${where} "${name}" 에 ${bad.join(", ")} 가 맞지 않다`] : [];
+        });
+        const ranks = list.map((e) => e?.rank).filter((n) => n !== undefined);
+        const lack = [1, 2, 3, 4, 5].filter((n) => ranks.filter((x) => x === n).length !== 1);
+        if (lack.length) shape.push(`${where} 에 rank ${lack.join(",")} 가 하나씩 있지 않다`);
+        if (shape.length) { out.push(...shape); continue; }
+        for (const e of list) for (const x of e.refs) used.add(x);
+        // 실린 자리의 근거가 분기호 본문의 그 번호 항목 근거와 같아야 표가 본문을 설명한다.
+        for (const e of list.filter((e) => e.rank)) {
+          const body = items[fi]?.[e.rank - 1];
+          const have = body ? weekRefsOf(body).sort().join(" ") : null;
+          if (have !== [...e.refs].sort().join(" ")) out.push(`${where} rank ${e.rank} "${e.topic}" 의 refs 가 분기호 ${f}-${e.rank} 의 근거와 다르다`);
+        }
+        const scored = list.map((e) => ({ e, s: rankScore(e.refs) }));
+        for (const { e, s } of scored) {
+          const hi = 1 + scored.filter((x) => x.s > s).length;
+          const lo = scored.filter((x) => x.s >= s).length;
+          const at = `${where} "${e.topic}"(${s}점, 점수 ${hi === lo ? `${hi}위` : `${hi}~${lo}위`})`;
+          if (e.out) {
+            if (lo + 2 < 6) out.push(`${at} 를 뺐다. 점수 순서에서 두 칸 넘게 내릴 수 없다`);
+          } else if (e.rank < hi - 2 || e.rank > lo + 2) out.push(`${at} 를 ${e.rank}위에 뒀다. 점수 순서에서 두 칸까지만 옮긴다`);
+          else if ((e.rank < hi || e.rank > lo) && !(typeof e.over === "string" && e.over.trim())) out.push(`${at} 를 ${e.rank}위에 뒀는데 over 에 기준과 이유가 없다`);
+        }
+      }
+      if (out.length) return out;
+      // 몇 주 떨어져 다시 실린 사안을 놓치지 않게, 분야마다 1·2번 항목은 모두 표에 있어야 한다.
+      for (const w of inQuarter)
+        for (const [fi, f] of FIELDS.entries())
+          for (const n of [1, 2])
+            if (itemsOf(w.body)[fi]?.[n - 1] && !used.has(`${w.id}#${f}-${n}`))
+              out.push(`${r.week}: ${w.id}#${f}-${n} 가 순위 표에 없다. 어느 사안의 refs 에 넣거나 out 으로 뺀 이유를 적는다`);
+      return out;
+    })
+    .sort();
+}
+
 // 선정 기록이 없거나 모자란 주간호. 런북 4절이 분야마다 실린 5개(rank 1~5)와 뺀 후보(out)를
 // 보도량(국내는 click 포함)과 함께 적게 한다. 선정 기록은 2026-10-08 에 정했으므로 그 뒤 첫 호인 2026-W41 부터 본다.
 const SELECTION_FROM = "2026-W41";
@@ -329,7 +414,7 @@ export function badSelections(runs) {
 }
 
 // 만든 사이트 검사. SITE 에 페이지를 다 쓴 뒤에 부른다.
-export function checkSite({ SETS, TEXT, KINDS, SITE, CSS, runs, statViews }) {
+export function checkSite({ SETS, TEXT, KINDS, SITE, CSS, runs, statViews, placeOf }) {
   const KIND_NAMES = Object.keys(KINDS);
   const LANG_NAMES = Object.keys(TEXT);
   const errors = [];
@@ -338,6 +423,8 @@ export function checkSite({ SETS, TEXT, KINDS, SITE, CSS, runs, statViews }) {
   if (noRun.length) errors.push(`실행 기록이 없는 발행물: ${noRun.join(", ")}. node scripts/record-run.mjs <호> 로 남긴다.`);
   const noSel = badSelections(runs);
   if (noSel.length) errors.push(`선정 기록이 모자란 주간호:\n  ${noSel.join("\n  ")}\n  /tmp/<WEEK>/selection.json 을 적고 node scripts/record-run.mjs <WEEK> 로 다시 남긴다.`);
+  const noRank = badRankings(runs, SETS.ko.quarter ?? [], SETS.ko.week ?? [], placeOf);
+  if (noRank.length) errors.push(`분기호 순위 표가 맞지 않다:\n  ${noRank.join("\n  ")}\n  분기 런북 3절대로 /tmp/<Y>-Q<분기>/ranking.json 을 고치고 node scripts/record-run.mjs <Y>-Q<분기> 로 다시 남긴다.`);
   const noScreens = badScreens(runs);
   if (noScreens.length) errors.push(`발행 전 화면 확인 기록이 맞지 않다:\n  ${noScreens.join("\n  ")}\n  node scripts/screens.mjs 로 찍은 그림을 보고 /tmp/<ID>/screens.json 을 적은 뒤 node scripts/record-run.mjs <ID> 로 다시 남긴다.`);
 

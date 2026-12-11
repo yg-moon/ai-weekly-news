@@ -17,6 +17,7 @@
 // 읽은 헤드라인은 2절이 /tmp/<WEEK>/ 에 받아 둔 여섯 목록의 항목 수다. 이 세션이 시작되기
 // 전에 만들어진 목록은 다른 주차의 것일 수 있어 세지 않는다.
 // 선정 기록은 4절이 /tmp/<WEEK>/selection.json 에 적은 것을 selection 으로 담는다(주간호만).
+// 분기호 순위 표는 분기 런북 3절이 /tmp/<Y>-Q<분기>/ranking.json 에 적은 것을 ranking 으로 담는다.
 // 화면 확인은 14절이 /tmp/<ID>/screens.json 에 적은 것을 screens 로 담는다. --add 면 이번 판의 확인이다.
 
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, existsSync } from "node:fs";
@@ -137,6 +138,20 @@ if (!quarterly && existsSync(selFile)) {
   }
 }
 
+// ---------- 분기호 순위 표 ----------
+
+// 분기 런북 3절이 적은 분야별 후보와 순위. 없으면 넣지 않고, 빌드가 막는다(2026-12-11 뒤 분기호).
+// --add 면 이번 판의 표다. 지난 판의 표는 이번 판으로 바뀐다.
+let ranking;
+const rankFile = `/tmp/${week}/ranking.json`;
+if (/-Q/.test(week) && existsSync(rankFile)) {
+  try {
+    ranking = JSON.parse(readFileSync(rankFile, "utf8"));
+  } catch (e) {
+    fail(`${rankFile} 를 읽을 수 없다 (${e.message})`);
+  }
+}
+
 // ---------- 화면 확인 ----------
 
 // 14절(분기 런북 8절)이 발행 전에 본 그림과 판정을 /tmp/<ID>/screens.json 에 적는다.
@@ -170,6 +185,7 @@ const run = {
   headlines,
   tokens,
   ...(selection ? { selection } : {}),
+  ...(ranking ? { ranking } : {}),
   ...(screens ? { screens } : {}),
 };
 

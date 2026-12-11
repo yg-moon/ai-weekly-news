@@ -7,7 +7,7 @@ import { createHash } from "node:crypto";
 import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { checkContent, dateProblems, checkSelectedFill, checkThemeContrast, checkStickyHover, missingRuns, badSelections, badScreens } from "./build-checks.mjs";
+import { checkContent, dateProblems, checkSelectedFill, checkThemeContrast, checkStickyHover, missingRuns, badSelections, badScreens, badRankings, rankScore } from "./build-checks.mjs";
 
 const GROUPS = { 국내: "korea", 해외: "world", AI: "ai" };
 const KINDS = { week: { groups: GROUPS }, quarter: { groups: GROUPS }, year: { groups: GROUPS } };
@@ -306,4 +306,53 @@ test("발행 전 화면 확인 기록: 규칙이 생긴 뒤 발행한 실행에�
   assert.deepEqual(badScreens([{ week: "2026-W50", published: "2026-12-14T07:00:00+09:00" }]), ["2026-W50: screens 가 없다"]);
   assert.match(badScreens([{ week: "2026-W50", published: "2026-12-14T07:00:00+09:00", screens: { ...ok, ok: false, note: "홈 목록이 깨졌다" } }])[0], /ok 가 true 가 아니다 \(홈 목록이 깨졌다\)/);
   assert.match(badScreens([{ week: "2026-Q4", published: "2026-12-14T08:00:00+09:00", screens: { seen: [], ok: true } }])[0], /seen/);
+});
+
+test("분기호 순위 표: 근거로 점수를 다시 세어 두 칸 한도·이유·분야별 1·2번 항목을 본다", () => {
+  const F = ["korea", "world", "ai"], NAME = ["국내", "해외", "AI"];
+  const week = (id) => ({ kind: "week", id, meta: {}, body: NAME.map((g) => `## ${g}\n\n${[1, 2, 3, 4, 5].map((n) => `### ${n}. 항목\n`).join("\n")}`).join("\n") });
+  const weeks = ["2026-W40", "2026-W41", "2026-W42", "2026-W43"].map(week);
+  // 분야마다 같은 후보: A 15점, B 8점, C 4점, D·E 3점. order 는 분기호에 실린 순서다.
+  const plan = { A: ["W40-1", "W41-1", "W42-1"], B: ["W40-2", "W41-2"], C: ["W42-2"], D: ["W40-3"], E: ["W41-3"] };
+  const refs = (f, t) => plan[t].map((x) => `2026-${x.split("-")[0]}#${f}-${x.split("-")[1]}`);
+  const quarter = (order, through) => ({ kind: "quarter", id: "2026-Q4", meta: { through },
+    body: F.map((f, fi) => `## ${NAME[fi]}\n\n${order.map((t, i) => `### ${i + 1}. ${t}\n\n- **근거**: ${refs(f, t).map((r) => `[x](../../week/${r.replace("#", "/#")})`).join(" / ")}\n`).join("\n")}`).join("\n") });
+  const table = (order, more = {}) => Object.fromEntries(F.map((f) => [f, [
+    ...order.map((t, i) => ({ topic: t, line: "누가 무엇을 해서 무엇이 이어졌다", refs: refs(f, t), rank: i + 1, ...(more[t] ?? {}) })),
+    ...(f === "world" ? more.extra ?? [] : []),
+  ]]));
+  const ABCDE = ["A", "B", "C", "D", "E"];
+  const check = ({ order = ABCDE, ranking = table(order), through = "2026-W42", published = "2026-12-14T08:00:00+09:00" } = {}) =>
+    badRankings([{ week: "2026-Q4", published, ...(ranking ? { ranking } : {}) }], [quarter(order, through)], weeks, placeOf);
+
+  assert.equal(rankScore(["2026-W40#korea-1", "2026-W40#world-2", "2026-W41#ai-5"]), 6);
+  assert.deepEqual(check(), []);
+  assert.deepEqual(check({ ranking: null, published: "2026-12-07T08:00:00+09:00" }), []);
+  assert.deepEqual(check({ ranking: null }), ["2026-Q4: ranking 이 없다"]);
+  assert.deepEqual(badRankings([{ week: "2026-W50", published: "2026-12-14T07:00:00+09:00" }], [], weeks, placeOf), []);
+  // 표의 근거가 분기호 본문의 그 번호 항목과 다르다.
+  const wrong = table(ABCDE);
+  wrong.ai[4].refs = ["2026-W41#ai-4"];
+  assert.match(check({ ranking: wrong }).join("\n"), /ai rank 5 "E" 의 refs 가 분기호 ai-5 의 근거와 다르다/);
+  // 점수 3위 C 와 4~5위 D 를 바꾸면 둘 다 기준과 이유(over)가 있어야 한다.
+  const swapped = ["A", "B", "D", "C", "E"];
+  assert.deepEqual(check({ order: swapped }), [
+    '2026-Q4: ai "C"(4점, 점수 3위) 를 4위에 뒀는데 over 에 기준과 이유가 없다',
+    '2026-Q4: ai "D"(3점, 점수 4~5위) 를 3위에 뒀는데 over 에 기준과 이유가 없다',
+    '2026-Q4: korea "C"(4점, 점수 3위) 를 4위에 뒀는데 over 에 기준과 이유가 없다',
+    '2026-Q4: korea "D"(3점, 점수 4~5위) 를 3위에 뒀는데 over 에 기준과 이유가 없다',
+    '2026-Q4: world "C"(4점, 점수 3위) 를 4위에 뒀는데 over 에 기준과 이유가 없다',
+    '2026-Q4: world "D"(3점, 점수 4~5위) 를 3위에 뒀는데 over 에 기준과 이유가 없다',
+  ]);
+  assert.deepEqual(check({ order: swapped, ranking: table(swapped, { C: { over: "축적 가치" }, D: { over: "되돌리기 어려움" } }) }), []);
+  // 점수 1위를 5위로 내리면 두 칸을 넘는다.
+  const sunk = ["B", "C", "D", "E", "A"];
+  assert.match(check({ order: sunk, ranking: table(sunk, { A: { over: "x" }, B: { over: "x" }, C: { over: "x" }, D: { over: "x" }, E: { over: "x" } }) }).join("\n"), /korea "A"\(15점, 점수 1위\) 를 5위에 뒀다. 점수 순서에서 두 칸까지만 옮긴다/);
+  // 점수 3위 안의 사안은 뺄 수 없다. 점수가 낮은 후보는 이유를 적고 뺀다. 여러 주에 걸친 후보는 한 문장이 있어야 한다.
+  const extra = (e) => table(ABCDE, { extra: [e] });
+  assert.match(check({ ranking: extra({ topic: "G", line: "x", refs: ["2026-W40#world-4", "2026-W41#world-4", "2026-W42#world-3"], out: "판단" }) }).join("\n"), /world "G"\(7점, 점수 3위\) 를 뺐다/);
+  assert.deepEqual(check({ ranking: extra({ topic: "H", refs: ["2026-W42#world-4"], out: "한 주짜리" }) }), []);
+  assert.match(check({ ranking: extra({ topic: "I", refs: ["2026-W40#world-4", "2026-W41#world-4"], out: "x" }) }).join("\n"), /한 문장\(line\)/);
+  // 기준 주까지의 주간호에서 분야마다 1·2번 항목이 표에 없으면 막는다. 기준 주 뒤의 주간호는 보지 않는다.
+  assert.deepEqual(check({ through: "2026-W43" }), ["korea-1", "korea-2", "world-1", "world-2", "ai-1", "ai-2"].map((x) => `2026-Q4: 2026-W43#${x} 가 순위 표에 없다. 어느 사안의 refs 에 넣거나 out 으로 뺀 이유를 적는다`).sort());
 });
