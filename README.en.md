@@ -42,14 +42,6 @@ The past week's news in five stories each: Korea, World, and AI. Weekly briefing
 - [`experiments/`](experiments/): experiments behind the decisions
 - [`AGENTS.md`](AGENTS.md), `docs/RUNBOOK_*.md`: rules and publishing procedures the agent follows
 
-### Run locally
-
-```sh
-npm ci
-npm test       # unit tests
-npm run build  # builds and checks the site into site/
-```
-
 ## Repository
 
 ```

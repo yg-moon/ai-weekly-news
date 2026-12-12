@@ -41,14 +41,6 @@
 - [`experiments/`](experiments/): 결정의 근거가 된 실험
 - [`AGENTS.md`](AGENTS.md), `docs/RUNBOOK_*.md`: 에이전트가 따르는 규칙과 발행 절차
 
-### 로컬 실행
-
-```sh
-npm ci
-npm test       # 단위 테스트
-npm run build  # site/ 에 사이트를 만들고 검사한다
-```
-
 ## 저장소 구성
 
 ```
