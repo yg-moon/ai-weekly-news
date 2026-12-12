@@ -25,6 +25,29 @@ The past week's news in five stories each: Korea, World, and AI. Weekly briefing
 - Cost and time, and the outlets cited, are published on the site's Stats page.
 - English editions are translations of the Korean originals. Project documents in `docs/` are written in Korean.
 
+## Design
+
+- **An agent publishes by following the docs.** A person designs the procedures and quality standards as documents. Every Monday a Claude Code routine reads them and runs everything from collection to deployment. The routine prompt only points to the docs, so changing the procedure means editing the docs.
+- **Code measures, AI judges.** Scripts collect headlines and count how widely each story was covered. The AI ranks the stories from those counts and writes the items. When the AI first found candidates through search, it missed the biggest story of the week twice in a row.
+- **The build blocks what no person reviews.** Deployment stops when evidence links, date formats, English–Korean consistency, or the quarterly ranking rules don't check out. Every change goes through a pull request, merged after tests, a build, and a screenshot comparison of the pages it changes.
+- **Decisions are recorded with their reasons.** Each decision lists its reasons and the options rejected. Contested ones are measured in an experiment first. When a foreign outlet blocked collection, for example, candidate replacements were compared by how well they reproduced the past seven weeks' rankings.
+- **It stays small.** A static site whose only build dependency is a Markdown converter. A weekly briefing reads about 1,300 headlines and takes 15–40 minutes and $6–9 to publish.
+
+### Where to start
+
+- [`docs/INTENT.md`](docs/INTENT.md): purpose and quality standards
+- [`docs/DECISIONS.md`](docs/DECISIONS.md): design decisions and rejected options
+- [`experiments/`](experiments/): experiments behind the decisions
+- [`AGENTS.md`](AGENTS.md), `docs/RUNBOOK_*.md`: rules and publishing procedures the agent follows
+
+### Run locally
+
+```sh
+npm ci
+npm test       # unit tests
+npm run build  # builds and checks the site into site/
+```
+
 ## Repository
 
 - `content/`: manuscripts of every publication (`content/en/` for English)
@@ -32,6 +55,7 @@ The past week's news in five stories each: Korea, World, and AI. Weekly briefing
 - `static/`: static files such as images
 - `scripts/`: site build and test scripts
 - `data/`: run records
+- `experiments/`: experiments behind design decisions (Korean)
 
 ## License
 
