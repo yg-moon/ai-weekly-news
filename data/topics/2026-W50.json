@@ -1,0 +1,296 @@
+[
+ {
+  "field": "korea",
+  "topic": "조희대 대법원장 탄핵소추안 가결",
+  "pattern": "조희대|대법원장 탄핵|曺 ?탄핵|曺 권한|조 탄핵|사법수장|탄핵심판|삼권분립|판사들|탄핵 반대|탄핵 규탄|탄핵규탄|탄핵 역풍|시국선언|부당 탄핵|부당한 탄핵|탄핵 분노|탄핵반대|민주주의를 짓밟|탄핵 열차|탄핵 초읽기|대법원장 탄핵|판심|법원행정처장"
+ },
+ {
+  "field": "korea",
+  "topic": "한준호 행안장관 후보 의혹·청문회",
+  "pattern": "한준호|韓 “학력"
+ },
+ {
+  "field": "korea",
+  "topic": "LG에너지솔루션 해킹·공장 셧다운",
+  "pattern": "LG엔솔|해킹 한 번|셧다운|대해킹|사이버 테러|사이버 공격|보안 인력|사이버공격"
+ },
+ {
+  "field": "korea",
+  "topic": "촉법소년 13세 미만 하향",
+  "pattern": "촉법소년"
+ },
+ {
+  "field": "korea",
+  "topic": "국민소득 4만5000달러·명목GDP",
+  "pattern": "국민소득|명목GDP"
+ },
+ {
+  "field": "korea",
+  "topic": "이 대통령 지지율 최저",
+  "pattern": "지지율",
+  "exclude": "한준호"
+ },
+ {
+  "field": "korea",
+  "topic": "대미투자 1호 추가 송금 요구",
+  "pattern": "대미투자"
+ },
+ {
+  "field": "korea",
+  "topic": "장래인구추계 50년 뒤 절반 노인",
+  "pattern": "인구 절반|국민 절반 노인|인구 정점|인구추계"
+ },
+ {
+  "field": "korea",
+  "topic": "일본 비핵3원칙 수정(국내)",
+  "pattern": "비핵|핵 반입|核반입|핵무기 반입"
+ },
+ {
+  "field": "korea",
+  "topic": "이스라엘 정권 교체(국내)",
+  "pattern": "네타냐후|아이젠코트|이스라엘 정권"
+ },
+ {
+  "field": "korea",
+  "topic": "수능 결과·만점자",
+  "pattern": "수능"
+ },
+ {
+  "field": "korea",
+  "topic": "요양병원 간병비 건보 적용",
+  "pattern": "간병비"
+ },
+ {
+  "field": "korea",
+  "topic": "미 국방수권법 전작권",
+  "pattern": "국방수권법|전작권 합의해도"
+ },
+ {
+  "field": "korea",
+  "topic": "철도 총파업 철회",
+  "pattern": "철도 노사|총파업|철도 파업"
+ },
+ {
+  "field": "korea",
+  "topic": "AI 암호 쇼크(국내)",
+  "pattern": "암호체계|양자내성|비트코인"
+ },
+ {
+  "field": "korea",
+  "topic": "겨울 장마·폭설",
+  "pattern": "겨울 장마|겨울장마|겨울비|폭설|눈폭탄|대설|엘니뇨|겨울 폭우"
+ },
+ {
+  "field": "korea",
+  "topic": "이재용 자녀 진로",
+  "pattern": "이원주|이지호"
+ },
+ {
+  "field": "korea",
+  "topic": "이삭토스트 알바생",
+  "pattern": "토스트|이삭"
+ },
+ {
+  "field": "korea",
+  "topic": "대전 강도살인 지성오",
+  "pattern": "지성오|대전 강도살인|대전 30대 여성"
+ },
+ {
+  "field": "korea",
+  "topic": "강유정 교통법규 위반",
+  "pattern": "강유정"
+ },
+ {
+  "field": "korea",
+  "topic": "코스피 급락",
+  "pattern": "코스피"
+ },
+ {
+  "field": "korea",
+  "topic": "자산 격차(가계금융)",
+  "pattern": "순자산"
+ },
+ {
+  "field": "world",
+  "topic": "이스라엘 아이젠코트 총리 인준",
+  "pattern": "Eisenkot|Isenkot|Netanyahu|Israeli legislative election",
+  "exclude": "garfield|saada|israel houthi"
+ },
+ {
+  "field": "world",
+  "topic": "세르비아 탄약공장 폭발",
+  "pattern": "Bari[čc]|Prva Iskra|serbia explosion|belgrade today|serbia russia aleksandar vucic"
+ },
+ {
+  "field": "world",
+  "topic": "러-우크라 자포리자 버스 공격·종전 협상",
+  "pattern": "Russo-Ukrainian|Zaporizhzhia|Kyiv|zelensky|putin|ukraine",
+  "exclude": "Eisenkot|stockholm international|g20 wold|cia chief|ratcliffe|nato russia ukraine british|germany ukraine russia spy|denmark ukraine|russia terrorism|middle east sudan tom fletcher|trump ukraine nato iran"
+ },
+ {
+  "field": "world",
+  "topic": "호르무즈 해협·이란 전쟁",
+  "pattern": "Hormuz|Iran war|irgc",
+  "exclude": "jd vance donald trump|Eisenkot"
+ },
+ {
+  "field": "world",
+  "topic": "후티-사우디 공방",
+  "pattern": "Houthi|Riyadh|Kingdom Centre|Faisaliah"
+ },
+ {
+  "field": "world",
+  "topic": "호주 연쇄 사이버공격",
+  "pattern": "Australian cyberattacks|australia post|Bunnings|Woolworths"
+ },
+ {
+  "field": "world",
+  "topic": "독일 AfD 첫 주총리",
+  "pattern": "AfD|Siegmund|Saxony-Anhalt|saxony anhalt",
+  "exclude": "lafd"
+ },
+ {
+  "field": "world",
+  "topic": "벨기에 총리 사임",
+  "pattern": "De Wever|Belgian prime minister"
+ },
+ {
+  "field": "world",
+  "topic": "방글라데시 정치 폭력",
+  "pattern": "Bangladesh political violence|Awami|Jubodal"
+ },
+ {
+  "field": "world",
+  "topic": "가자 공습",
+  "pattern": "Gaza",
+  "exclude": "Eisenkot|Isenkot|denmark ukraine"
+ },
+ {
+  "field": "world",
+  "topic": "뉴욕 지하철 중국인 폭행 사망",
+  "pattern": "liang jie cai|subway beating|nyc subway|liang violence"
+ },
+ {
+  "field": "world",
+  "topic": "젠슨 황·엔비디아(해외)",
+  "pattern": "nvidia|jensen huang|megaspeed"
+ },
+ {
+  "field": "world",
+  "topic": "소말리아 바이도아 충돌",
+  "pattern": "Somali|somalia|Baidoa"
+ },
+ {
+  "field": "world",
+  "topic": "콜롬비아 드론 공격",
+  "pattern": "Colombian conflict|Espriella"
+ },
+ {
+  "field": "world",
+  "topic": "에볼라",
+  "pattern": "Ebola"
+ },
+ {
+  "field": "world",
+  "topic": "밀워키 이슬람센터 총격",
+  "pattern": "Milwaukee Islamic|milwaukee sharia|wisconsin shooting"
+ },
+ {
+  "field": "world",
+  "topic": "한국 대법원장 탄핵(해외)",
+  "pattern": "Cho Hee-dae"
+ },
+ {
+  "field": "world",
+  "topic": "엘니뇨 재해",
+  "pattern": "El Ni[ñn]o|el nino"
+ },
+ {
+  "field": "ai",
+  "topic": "AI 암호 해독 제한(Anthropic·NSA)",
+  "pattern": "cryptograph|encryption|nsa",
+  "exclude": "QIZ"
+ },
+ {
+  "field": "ai",
+  "topic": "젠슨 황·엔비디아 칩 유출 파문",
+  "pattern": "nvidia|huang|megaspeed",
+  "exclude": "anthropic data center|enron"
+ },
+ {
+  "field": "ai",
+  "topic": "OpenAI GPT-6.3 Astra 출시",
+  "pattern": "astra"
+ },
+ {
+  "field": "ai",
+  "topic": "구글 Gemini minis 출시",
+  "pattern": "minis"
+ },
+ {
+  "field": "ai",
+  "topic": "NYT, 스페이스X Grok 저작권 소송",
+  "pattern": "grok|nyt sues|new york times sues"
+ },
+ {
+  "field": "ai",
+  "topic": "테슬라-스페이스X 합병 무산",
+  "pattern": "tesla.*spacex|spacex.*merger"
+ },
+ {
+  "field": "ai",
+  "topic": "마이크로소프트 AI 입법 촉구",
+  "pattern": "ai laws|microsoft calls"
+ },
+ {
+  "field": "ai",
+  "topic": "스페이스X 데이터센터 방음벽",
+  "pattern": "wall"
+ },
+ {
+  "field": "ai",
+  "topic": "ChatGPT 폭력 대화·총격 소송",
+  "pattern": "violent|school shooting"
+ },
+ {
+  "field": "ai",
+  "topic": "구글 엔지니어 사직",
+  "pattern": "resigns"
+ },
+ {
+  "field": "ai",
+  "topic": "Nano Banana 3",
+  "pattern": "nano banana"
+ },
+ {
+  "field": "ai",
+  "topic": "OpenAI 매출 둔화",
+  "pattern": "revenue slowdown"
+ },
+ {
+  "field": "ai",
+  "topic": "홀리 데이터센터 모라토리엄 법안",
+  "pattern": "moratorium"
+ },
+ {
+  "field": "ai",
+  "topic": "전 OpenAI·Anthropic 안전 인력 입법 호소",
+  "pattern": "rein in|safety insiders"
+ },
+ {
+  "field": "ai",
+  "topic": "뉴욕 호컬 AI 개혁",
+  "pattern": "hochul"
+ },
+ {
+  "field": "world",
+  "topic": "미 연준 금리 인상",
+  "pattern": "federal reserve|interest rates|\\bfed\\b",
+  "exclude": "bank of japan|burberry|university of michigan"
+ },
+ {
+  "field": "korea",
+  "topic": "미 연준 금리 인상(국내)",
+  "pattern": "Fed|기준금리|연준"
+ }
+]
