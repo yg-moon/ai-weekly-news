@@ -230,13 +230,14 @@ node scripts/record-run.mjs <Y>-Q<분기>
 
 ```bash
 npm ci && npm run build
+git switch -c claude/publish-<Y>-Q<분기>
 git add content/quarter/<Y>-Q<분기>.md content/en/quarter/<Y>-Q<분기>.md data/runs/
 git commit -m "Publish <Y>-Q<분기>"
-git push origin main
+git push -u origin claude/publish-<Y>-Q<분기>
 ```
 
-- 이 저장소는 `main` 에 직접 발행한다.
-- 푸시 뒤 CI 성공을 확인한다. 실패하면 로그를 읽고 원인을 남긴다.
+- PR 을 열고, 점검 통과를 기다려 스스로 병합한다. 대비 경로까지 주간 런북 14절과 같다. 진행 중인 판도 같다.
+- 병합 뒤 배포 CI 성공을 확인한다. 실패하면 로그를 읽고 원인을 남긴다.
 
 **배포된 페이지를 받아 본다.** CI 성공은 빌드가 끝났다는 뜻이지 페이지가 제대로 나왔다는 뜻이 아니다.
 
