@@ -84,10 +84,13 @@ node scripts/record-run.mjs <Y>
 
 ```bash
 npm ci && npm run build
+git switch -c claude/publish-<Y>-annual
 git add content/year/<Y>.md content/en/year/<Y>.md data/runs/
 git commit -m "Publish <Y> annual"
-git push origin main
+git push -u origin claude/publish-<Y>-annual
 ```
+
+PR 을 열고, 점검 통과를 기다려 스스로 병합한다. 대비 경로까지 주간 런북 14절과 같다.
 
 **배포된 페이지를 받아 본다.**
 
