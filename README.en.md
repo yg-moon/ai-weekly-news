@@ -15,13 +15,14 @@ The past week's news in five stories each: Korea, World, and AI. Weekly briefing
 ## Principles
 
 - **Read every headline of the week.** Each briefing starts from the full headline lists of major outlets and headline sources.
-- **Rank by coverage.** How many days and how many outlets carried a story measures how big it was.
+- **Rank by coverage.** How many days and how many outlets carried a story measures how big it was. Korean news is counted on the front pages of ten dailies, so stories editors put first rank above stories that drew clicks.
 - **Check against the original articles.** Figures, dates, and quotes are written only after checking the source article.
 - **Write only what was known that week.** Each weekly briefing stays a record of its own week.
 
 ## How it is made
 
-- AI collects and summarizes the news, following procedures designed by a person. Every item links to its sources.
+- A person plans and runs the project: ideas, design decisions, quality checks, documents, and improvements to the agent workflow. AI does the concrete execution and research within that, such as collecting and summarizing. That is why most commits carry the agent's name.
+- Every item links to its sources.
 - Cost and time, and the outlets cited, are published on the site's Stats page.
 - English editions are translations of the Korean originals. Project documents in `docs/` are written in Korean.
 
