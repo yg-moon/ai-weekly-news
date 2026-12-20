@@ -87,4 +87,4 @@
 
 해외 수집에 The Independent 를 `news/world`·`news/business`·AP 통신 기사와 함께 하루 1곳으로 붙인다. 응답에 기사 목록(`<urlset`)이 없으면 실패로 보고 경고한다. 넓은 정규식은 영국 경제 기사를 `exclude` 로 뺀다.
 
-버린 것: CBS News(섹션이 없고 재테크 기사가 연준 날을 부풀린다), Euronews·SCMP·Straits Times·Gulf News(지역 시각이 강하다), `news/world` 만 붙이기(W38 연준과 W47 증시 급락을 놓친다), robots.txt 가 Claude 계열을 막는 매체(받으면 우회가 된다).
+버린 것: CBS News(섹션이 없고 재테크 기사가 연준 날을 부풀린다), Euronews·SCMP·Straits Times·Gulf News(지역 시각이 강하다), `news/world` 만 붙이기(W38 연준과 W47 증시 급락을 놓친다), robots.txt 가 Claude 계열을 막는 매체(막지 않는 The Independent 가 있었다).
