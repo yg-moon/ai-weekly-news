@@ -15,14 +15,13 @@ The past week's news in five stories each: Korea, World, and AI. Weekly briefing
 ## Principles
 
 - **Read every headline of the week.** Each briefing starts from the full headline lists of major outlets and headline sources.
-- **Rank by coverage.** How many days and how many outlets carried a story measures how big it was. Korean news is counted on the front pages of ten dailies, so stories editors put first rank above stories that drew clicks.
+- **Rank by coverage.** How many days and how many outlets carried a story measures how big it was. Korean news is counted on the front pages of ten dailies rather than by clicks.
 - **Check against the original articles.** Figures, dates, and quotes are written only after checking the source article.
 - **Write only what was known that week.** Each weekly briefing stays a record of its own week.
 
 ## How it is made
 
-- A person plans and runs the project: ideas, design decisions, quality checks, documents, and improvements to the agent workflow. AI does the concrete execution and research within that, such as collecting and summarizing. That is why most commits carry the agent's name.
-- Every item links to its sources.
+- A person plans the project, sets its design and quality standards, checks the results, and keeps refining the procedures. AI collects and summarizes the news by those procedures. Every item links to its sources.
 - Cost and time, and the outlets cited, are published on the site's Stats page.
 - English editions are translations of the Korean originals. Project documents in `docs/` are written in Korean.
 
@@ -30,7 +29,7 @@ The past week's news in five stories each: Korea, World, and AI. Weekly briefing
 
 ![Publishing pipeline](docs/images/pipeline.en.png)
 
-- **An agent publishes by following the docs.** A person designs the procedures and quality standards as documents. Every Monday a Claude Code routine reads them and runs everything from collection to deployment. The routine prompt only points to the docs, so changing the procedure means editing the docs.
+- **An agent publishes by following the docs.** A person designs the procedures and quality standards as documents. Every Monday a Claude Code routine reads them and runs everything from collection to deployment. The routine prompt only points to the docs, so changing the procedure means editing the docs. The agent does the execution, so most commits carry its name.
 - **Code measures, AI judges.** Scripts collect headlines and count how widely each story was covered. The AI ranks the stories from those counts and writes the items. When the AI first found candidates through search, it missed the biggest story of the week twice in a row.
 - **The build blocks what no person reviews.** Deployment stops when evidence links, date formats, English–Korean consistency, or the quarterly ranking rules don't check out. Every change goes through a pull request, merged after tests, a build, and a screenshot comparison of the pages it changes.
 - **Decisions are recorded with their reasons.** Each decision lists its reasons and the options rejected. Contested ones are measured in an experiment first. When a foreign outlet blocked collection, for example, candidate replacements were compared by how well they reproduced the past seven weeks' rankings.
