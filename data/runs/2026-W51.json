@@ -1,0 +1,279 @@
+{
+  "week": "2026-W51",
+  "environment": "cloud",
+  "session": "0db54e26-d561-5368-b4b6-acdaa1aa8cdc",
+  "model": "claude-opus-5-5",
+  "started": "2026-12-21T06:07:15+09:00",
+  "published": "2026-12-21T06:23:07+09:00",
+  "cost_usd": 7.1,
+  "headlines": 1774,
+  "tokens": {
+    "input": 148,
+    "output": 67655,
+    "cache_read": 16406440,
+    "cache_write": 308321
+  },
+  "selection": {
+    "korea": [
+      {
+        "topic": "조희대 탄핵심판·사법부 반발",
+        "days": 6,
+        "outlets": 10,
+        "click": [
+          7,
+          13
+        ],
+        "rank": 1
+      },
+      {
+        "topic": "한준호 행안장관 임명",
+        "days": 3,
+        "outlets": 10,
+        "click": [
+          7,
+          14
+        ],
+        "rank": 2
+      },
+      {
+        "topic": "한미 마러라고 정상회담",
+        "days": 3,
+        "outlets": 9,
+        "click": [
+          3,
+          6
+        ],
+        "rank": 3
+      },
+      {
+        "topic": "G20 도럴(국내)",
+        "days": 2,
+        "outlets": 7,
+        "click": [
+          3,
+          3
+        ],
+        "out": "중복"
+      },
+      {
+        "topic": "전작권 전환",
+        "days": 4,
+        "outlets": 6,
+        "click": [
+          0,
+          0
+        ],
+        "out": "경계"
+      },
+      {
+        "topic": "삼성 미 반도체 투자 181조",
+        "days": 2,
+        "outlets": 6,
+        "click": [
+          1,
+          1
+        ],
+        "rank": 4,
+        "over": "영향의 범위·독자 근접성: 전작권 전환은 한미 정상회담 항목과 겹쳐 확답이 없었고, 삼성전자는 미국 투자를 1330억 달러로 3.6배 늘리는 계획을 발표했다"
+      },
+      {
+        "topic": "원전 공론화위 2040년 30~50%",
+        "days": 2,
+        "outlets": 6,
+        "click": [
+          0,
+          0
+        ],
+        "out": "발언"
+      },
+      {
+        "topic": "이 대통령 지지율 최저",
+        "days": 3,
+        "outlets": 5,
+        "click": [
+          6,
+          7
+        ],
+        "out": "중복"
+      },
+      {
+        "topic": "정년 연장",
+        "days": 2,
+        "outlets": 4,
+        "click": [
+          2,
+          1
+        ],
+        "out": "예고"
+      },
+      {
+        "topic": "이상민 내란 유죄 확정",
+        "days": 1,
+        "outlets": 4,
+        "click": [
+          4,
+          5
+        ],
+        "rank": 5,
+        "over": "되돌리기 어려움·축적 가치: 대법원이 12·3 비상계엄을 내란으로 처음 확정했다. 보도량이 큰 원전 공론화위 결론은 정부 결정 전 권고이고, 지지율 하락은 한준호 임명 항목에 담았다"
+      },
+      {
+        "topic": "박상용 검사 면직",
+        "days": 1,
+        "outlets": 3,
+        "click": [
+          2,
+          3
+        ],
+        "out": "경계"
+      }
+    ],
+    "world": [
+      {
+        "topic": "Houthi Red Sea Saudi",
+        "days": 6,
+        "outlets": 13,
+        "out": "국면 없음"
+      },
+      {
+        "topic": "Ukraine war developments",
+        "days": 6,
+        "outlets": 11,
+        "rank": 1,
+        "over": "되돌리기 어려움: 후티-사우디 공방은 전주와 같은 공격이 이어졌고, 러시아·우크라이나는 개전 후 최대인 2004명의 포로를 실제로 교환했다"
+      },
+      {
+        "topic": "Kulti coal mine disaster",
+        "days": 5,
+        "outlets": 10,
+        "rank": 2,
+        "over": "되돌리기 어려움: 사망자가 42명으로 늘었다. 보도량이 더 큰 후티-사우디 공방은 국면 변화가 없었다"
+      },
+      {
+        "topic": "Bangladesh political violence",
+        "days": 5,
+        "outlets": 9,
+        "rank": 5,
+        "over": "되돌리기 어려움: 하루 충돌로 최소 5명이 숨졌다. 보도량이 큰 세르비아 폭발은 전주 사건이고 가자는 국면 변화가 없었다"
+      },
+      {
+        "topic": "Serbia Baric explosion",
+        "days": 7,
+        "outlets": 8,
+        "out": "경계"
+      },
+      {
+        "topic": "Gaza",
+        "days": 6,
+        "outlets": 8,
+        "out": "국면 없음"
+      },
+      {
+        "topic": "G20 Miami summit",
+        "days": 6,
+        "outlets": 7,
+        "rank": 3,
+        "over": "영향의 범위·독자 근접성: 국내 1면 7곳이 실었고 G20 선언이 우크라이나 전쟁을 빼는 등 국제 공조의 방향을 보여 줬다. 보도량이 큰 방글라데시 충돌·세르비아 폭발·가자보다 영향 범위가 넓다"
+      },
+      {
+        "topic": "Epstein files veto override",
+        "days": 5,
+        "outlets": 7,
+        "rank": 4,
+        "over": "되돌리기 어려움: 의회가 대통령 거부권을 무력화해 법이 시행됐다. 보도량이 큰 방글라데시 충돌·세르비아 폭발·가자보다 집행된 결정이다"
+      },
+      {
+        "topic": "Israel Eisenkot government protests",
+        "days": 6,
+        "outlets": 7,
+        "out": "단발"
+      },
+      {
+        "topic": "France cost-of-living riots",
+        "days": 3,
+        "outlets": 5,
+        "out": "단발"
+      }
+    ],
+    "ai": [
+      {
+        "topic": "OpenAI Skydive 출시",
+        "days": 3,
+        "outlets": 2,
+        "rank": 5
+      },
+      {
+        "topic": "4개 주, AI 기업 상대 개발 중단 소송",
+        "days": 2,
+        "outlets": 2,
+        "rank": 1,
+        "over": "되돌리기 어려움·영향의 범위: 주 정부가 첨단 AI 개발 중단을 요구하는 소송을 냈다. 보도량이 큰 Skydive는 제품 기능 출시다"
+      },
+      {
+        "topic": "영국 CMA, WhatsApp에 타사 AI 허용 명령",
+        "days": 2,
+        "outlets": 2,
+        "out": "경계"
+      },
+      {
+        "topic": "Meta Muse 기능 확대",
+        "days": 2,
+        "outlets": 2,
+        "out": "경계"
+      },
+      {
+        "topic": "Claude 위젯·음성 기능",
+        "days": 2,
+        "outlets": 2,
+        "out": "경계"
+      },
+      {
+        "topic": "ChatGPT 실시간 영상 대화",
+        "days": 1,
+        "outlets": 2,
+        "out": "경계"
+      },
+      {
+        "topic": "Grok 자살 조언 소송",
+        "days": 1,
+        "outlets": 2,
+        "out": "단발"
+      },
+      {
+        "topic": "엔비디아 칩 밀반출 파문·러트닉 청문회",
+        "days": 3,
+        "outlets": 1,
+        "rank": 3,
+        "over": "축적 가치: 상무장관 청문회와 이사회 증언 요구로 수출통제 조사가 넓어졌다. 보도량이 큰 Meta Muse·CMA 명령·Claude 기능·ChatGPT 영상 대화는 제품 기능이거나 임시 조치다. aimedia 는 TechCrunch 한 곳이지만 The Independent 도 러트닉 청문회를 다뤘다"
+      },
+      {
+        "topic": "Anthropic, Claude의 AI 연구 지원 제한",
+        "days": 2,
+        "outlets": 1,
+        "rank": 2,
+        "over": "축적 가치: 주요 연구소가 자사 모델의 AI 연구 지원을 스스로 제한했다. 보도량이 큰 Skydive·Meta Muse·CMA 명령·Claude 기능은 제품 기능이거나 임시 조치다. aimedia 는 TechCrunch 한 곳이고 Anthropic 1차 발표가 있다"
+      },
+      {
+        "topic": "OpenAI 수학 난제 풀이 주장",
+        "days": 2,
+        "outlets": 1,
+        "rank": 4,
+        "over": "축적 가치: 밀레니엄 난제 풀이 주장이다. 보도량이 큰 Meta Muse·CMA 명령·Claude 기능·ChatGPT 영상 대화는 제품 기능이거나 임시 조치다. aimedia 는 The Verge 한 곳이다"
+      },
+      {
+        "topic": "구글 FTC 합의·검색 AI 끄기",
+        "days": 2,
+        "outlets": 1,
+        "out": "경계"
+      }
+    ]
+  },
+  "screens": {
+    "seen": [
+      "home-390",
+      "week_2026-W51-390"
+    ],
+    "ok": true,
+    "note": "Hacker News(tech) 수집이 7일 모두 실패해 AI 후보는 뉴스룸·aimedia 로만 찾았다"
+  }
+}

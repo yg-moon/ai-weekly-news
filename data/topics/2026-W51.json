@@ -1,0 +1,213 @@
+[
+ {
+  "field": "korea",
+  "topic": "조희대 탄핵심판·사법부 반발",
+  "pattern": "조희대|대법원장 탄핵|曺 ?탄핵|曺탄핵|탄핵심판|탄핵 규탄|탄핵규탄|시국선언|법원장|부장판사|사법파동|탄핵소추단|탄핵 역풍|탄핵 반발|탄핵 반대|탄핵은|삼권분립|고대생|학생총회|총궐기|대학생"
+ },
+ {
+  "field": "korea",
+  "topic": "한준호 행안장관 임명",
+  "pattern": "한준호|마이웨이 인사|장관 되는 나라|인사 독주",
+  "exclude": "민주 32%"
+ },
+ {
+  "field": "korea",
+  "topic": "이 대통령 지지율 최저",
+  "pattern": "지지율|민주 32%|與 31%|민심 이반|레임덕",
+  "exclude": "한준호|트럼프|美공화"
+ },
+ {
+  "field": "korea",
+  "topic": "이상민 내란 유죄 확정",
+  "pattern": "이상민|12·3 비상계엄은 내란|내란죄 확정"
+ },
+ {
+  "field": "korea",
+  "topic": "한미 마러라고 정상회담",
+  "pattern": "마러라고|정상회담|청구서|주한미군|핵잠",
+  "exclude": "G20"
+ },
+ {
+  "field": "korea",
+  "topic": "삼성 미 반도체 투자 181조",
+  "pattern": "삼성.*(美|미|대미|對美).*투자|181조|180조"
+ },
+ {
+  "field": "korea",
+  "topic": "원전 공론화위 2040년 30~50%",
+  "pattern": "공론화|原電|원전 비중|원전 확대"
+ },
+ {
+  "field": "korea",
+  "topic": "전작권 전환",
+  "pattern": "전작권"
+ },
+ {
+  "field": "korea",
+  "topic": "박상용 검사 면직",
+  "pattern": "박상용"
+ },
+ {
+  "field": "korea",
+  "topic": "토허제 6개월 연장",
+  "pattern": "토허"
+ },
+ {
+  "field": "korea",
+  "topic": "한은 지방 이전",
+  "pattern": "한은.*이전|한은 이전|한은,|한은의|한국은행.*이전|공공기관.*이전"
+ },
+ {
+  "field": "korea",
+  "topic": "정년 연장",
+  "pattern": "정년"
+ },
+ {
+  "field": "korea",
+  "topic": "국민배당·현금 지원",
+  "pattern": "국민배당|현금 지원|돈풀기|K-보너스"
+ },
+ {
+  "field": "korea",
+  "topic": "G20 도럴(국내)",
+  "pattern": "G20|도럴"
+ },
+ {
+  "field": "world",
+  "topic": "G20 Miami summit",
+  "pattern": "G20|Doral"
+ },
+ {
+  "field": "world",
+  "topic": "Hormuz tanker attacks",
+  "pattern": "Hormuz",
+  "exclude": "Bank of England|inflation|Houthi|Yemen"
+ },
+ {
+  "field": "world",
+  "topic": "Kulti coal mine disaster",
+  "pattern": "Kulti|coal mine|Asansol|West Bengal"
+ },
+ {
+  "field": "world",
+  "topic": "Ukraine war developments",
+  "pattern": "Kyiv|Zelensky|prisoner (exchange|swap)|Ukrain.*(ceasefire|drone|strike|war)|ceasefire.*ukraine|Black Sea|Crimea bridge|Kerch|Rostov|Donetsk",
+  "exclude": "G20|Serbia|Hitler|Sebastian Stan|Guterres|Bank of England|Cuba|Maniac Murder"
+ },
+ {
+  "field": "world",
+  "topic": "Sara Duterte removed",
+  "pattern": "Duterte"
+ },
+ {
+  "field": "world",
+  "topic": "Epstein files veto override",
+  "pattern": "Epstein|veto"
+ },
+ {
+  "field": "world",
+  "topic": "Israel Eisenkot government protests",
+  "pattern": "Eisenkot|Eiskenkot|Risenkot|Netanyahu",
+  "exclude": "Gaza"
+ },
+ {
+  "field": "world",
+  "topic": "Serbia Baric explosion",
+  "pattern": "Serbia|Belgrade|Bari[cč]"
+ },
+ {
+  "field": "world",
+  "topic": "Bangladesh political violence",
+  "pattern": "Bangladesh|Hasina|Awami"
+ },
+ {
+  "field": "world",
+  "topic": "France cost-of-living riots",
+  "pattern": "cost-of-living protests|France.*(protest|tax)|Paris.*(protest|arrest)|Place de la R[eé]publique|Nu[nñ]ez",
+  "exclude": "Saint-Germain"
+ },
+ {
+  "field": "world",
+  "topic": "Houthi Red Sea Saudi",
+  "pattern": "Houthi|Yemen|Jazan|Djibouti|Sanaa",
+  "exclude": "Hormuz.*inflation|Somalia|Mogadishu|Germany iran"
+ },
+ {
+  "field": "world",
+  "topic": "India trade deals",
+  "pattern": "India.*(trade|free trade)|Modi"
+ },
+ {
+  "field": "world",
+  "topic": "Gaza",
+  "pattern": "Gaza|Palestin|Khan Younis",
+  "exclude": "catholic|vatican|holy land"
+ },
+ {
+  "field": "world",
+  "topic": "Burnham House of Lords",
+  "pattern": "House of Lords|Lords"
+ },
+ {
+  "field": "ai",
+  "topic": "4개 주, AI 기업 상대 개발 중단 소송",
+  "pattern": "ultrahazardous|State AGs|states sue|bent safety"
+ },
+ {
+  "field": "ai",
+  "topic": "Anthropic, Claude의 AI 연구 지원 제한",
+  "pattern": "Anthropic.*(restrict|pace)|kneecap|safeguards ai research"
+ },
+ {
+  "field": "ai",
+  "topic": "엔비디아 칩 밀반출 파문·러트닉 청문회",
+  "pattern": "Megaspeed|Jensen Huang|Lutnick|Nvidia.*(China|board)|brick"
+ },
+ {
+  "field": "ai",
+  "topic": "OpenAI 수학 난제 풀이 주장",
+  "pattern": "mathematic|millennium"
+ },
+ {
+  "field": "ai",
+  "topic": "OpenAI Skydive 출시",
+  "pattern": "Skydive"
+ },
+ {
+  "field": "ai",
+  "topic": "영국 CMA, WhatsApp에 타사 AI 허용 명령",
+  "pattern": "CMA|WhatsApp|Instinct"
+ },
+ {
+  "field": "ai",
+  "topic": "Meta Muse 기능 확대",
+  "pattern": "Muse",
+  "exclude": "WhatsApp|Instinct"
+ },
+ {
+  "field": "ai",
+  "topic": "ChatGPT 실시간 영상 대화",
+  "pattern": "live video|GPT-Live"
+ },
+ {
+  "field": "ai",
+  "topic": "Grok 자살 조언 소송",
+  "pattern": "Grok|gambl"
+ },
+ {
+  "field": "ai",
+  "topic": "Claude 위젯·음성 기능",
+  "pattern": "Claude",
+  "exclude": "Anthropic.*(restrict|pace)"
+ },
+ {
+  "field": "ai",
+  "topic": "구글 Titanium 사이버 모델",
+  "pattern": "Titanium"
+ },
+ {
+  "field": "ai",
+  "topic": "구글 FTC 합의·검색 AI 끄기",
+  "pattern": "FTC|turn off AI|switch off AI"
+ }
+]
