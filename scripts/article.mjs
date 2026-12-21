@@ -17,7 +17,10 @@ function metaDate(html) {
     if (m) return m[1];
   }
   const ld = html.match(/"datePublished"\s*:\s*"([^"]+)"/);
-  return ld ? ld[1] : null;
+  if (ld) return ld[1];
+  // 네이버 뉴스는 메타 태그 없이 본문 위 입력 시각에만 적는다(KST).
+  const naver = html.match(/data-date-time="([^"]+)"/);
+  return naver ? `${naver[1]} KST` : null;
 }
 
 function strip(s) {

@@ -26,11 +26,16 @@ import { homedir } from "node:os";
 import { execFileSync } from "node:child_process";
 
 // 달러 / 100만 토큰: 입력, 출력, 캐시 읽기. 캐시 쓰기는 5분이 입력의 1.25배, 1시간이 2배다.
-// Opus 5.5 와 Sonnet 5 는 세션 조회 값과 맞춰 확인했다.
+// Opus 5.5 와 Sonnet 5 는 세션 조회 값과 맞춰 확인했다. 루틴의 모델을 바꾸면 여기에 있는지 먼저 본다.
+// 없으면 기록이 멈추고, 기록이 없으면 빌드가 배포를 막는다.
 const PRICE = {
+  "claude-opus-5-6": [4, 20, 0.2],
   "claude-opus-5-5": [4, 20, 0.2],
   "claude-opus-5": [5, 25, 0.5],
+  "claude-sonnet-5-6": [2, 10, 0.1],
+  "claude-sonnet-5-5": [2, 10, 0.1],
   "claude-sonnet-5": [2, 10, 0.2],
+  "claude-fable-5-2": [8, 40, 0.2],
   "claude-fable-5-1": [10, 50, 0.25],
   "claude-haiku-4-5": [1, 5, 0.1],
 };
@@ -75,6 +80,17 @@ const main = given ?? ownTranscript();
 const subDir = join(dirname(main), basename(main, ".jsonl"), "subagents");
 const files = [main, ...(existsSync(subDir) ? readdirSync(subDir).filter((f) => f.endsWith(".jsonl")).map((f) => join(subDir, f)) : [])];
 
+// 연간호는 4분기 완성본을 낸 세션이 이어서 만든다(분기 런북 9절). 이 세션이 이미 다른 발행물로 기록한
+// 시각까지는 그 발행물의 몫이라 세지 않는다.
+let since = "";
+for (const f of existsSync("data/runs") ? readdirSync("data/runs") : []) {
+  if (!f.endsWith(".json") || f === `${week}.json`) continue;
+  const r = JSON.parse(readFileSync(join("data/runs", f), "utf8"));
+  if (r.session !== basename(main, ".jsonl")) continue;
+  const t = new Date(r.published).toISOString();
+  if (t > since) since = t;
+}
+
 // 한 응답이 여러 줄로 나뉘어 같은 사용량을 되풀이하므로 요청과 메시지로 한 번만 센다.
 const calls = new Map();
 let started = null;
@@ -87,6 +103,7 @@ for (const file of files)
     } catch {
       continue;
     }
+    if (since && d.timestamp && d.timestamp <= since) continue;
     if (file === main && d.timestamp && (!started || d.timestamp < started)) started = d.timestamp;
     const m = d.message;
     if (!m?.usage || !m.model || m.model === "<synthetic>") continue;
