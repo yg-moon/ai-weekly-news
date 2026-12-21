@@ -277,6 +277,9 @@ export function badScreens(runs) {
 // 몇 주 떨어져 다시 실린 사안(Q3 GPT-5.6, Q4 방글라데시 임금 시위)이 후보에서 빠진 것을 찾았다. 표가 남지 않아
 // 놓친 것인지 판단한 것인지 알 수 없었다. 이 규칙이 생긴 뒤 발행한 분기호 실행부터 본다. 기록은 마지막 판의 것이다.
 export const RANKING_FROM = "2026-12-12T00:00:00+09:00";
+// 진행 중인 판은 지난 판의 표(previous, record-run --add 가 담는다)와도 견준다. 매주 처음부터 묶고 판단하던 때는
+// 새 소식이 없는 사안의 묶음과 순서가 판마다 뒤집혔다(2026-12-21 점검). 이 규칙이 생긴 뒤의 판부터 본다.
+export const PREVIOUS_FROM = "2026-12-21T00:00:00+09:00";
 const FIELDS = ["korea", "world", "ai"];
 const REF = /^(\d{4}-W\d{2})#(korea|world|ai)-([1-5])$/;
 // 분기호·주간호 본문에서 분야마다 항목 목록을 읽는다. 구획 순서는 국내·해외·AI 로 고정이다.
@@ -291,6 +294,35 @@ export function rankScore(refs) {
     best[w] = Math.min(best[w] ?? 9, Number(n));
   }
   return Object.values(best).reduce((a, n) => a + 6 - n, 0);
+}
+// 지난 판과 달라졌는데 이유(change)가 없는 사안. 지난 표에 있던 근거를 나누거나 합쳤거나, 근거가 그대로인 두 사안의
+// 순서를 뒤집은 것을 찾는다. 새 근거가 붙은 사안은 다시 판단한 것이니 순서를 보지 않는다.
+export function changedTopics(table, previous) {
+  const all = (t) => FIELDS.flatMap((f) => (t[f] ?? []).map((e) => ({ f, e })));
+  const prior = all(previous);
+  const owner = new Map(prior.flatMap((p) => p.e.refs.map((r) => [r, p])));
+  const why = (e) => typeof e.change === "string" && e.change.trim() !== "";
+  const out = [];
+  const kept = new Map();
+  const seen = new Set();
+  for (const { f, e } of all(table)) {
+    const from = [...new Set(e.refs.map((r) => owner.get(r)).filter(Boolean))];
+    from.forEach((p) => seen.add(p));
+    const lost = from.flatMap((p) => p.e.refs.filter((r) => !e.refs.includes(r)));
+    if ((from.length > 1 || lost.length) && !why(e))
+      out.push(`${f} "${e.topic}" 의 묶음이 지난 판(${from.map((p) => `"${p.e.topic}"`).join(", ")})과 다른데 change 에 이유가 없다`);
+    if (from.length === 1 && !lost.length && from[0].f === f && from[0].e.refs.length === e.refs.length) kept.set(e, from[0].e);
+  }
+  for (const p of prior) if (!seen.has(p)) out.push(`${p.f} 지난 판의 "${p.e.topic}" 가 표에 없다. 뺐으면 out 으로 남긴다`);
+  const at = (e) => e.rank ?? 6;
+  for (const f of FIELDS) {
+    const same = (table[f] ?? []).filter((e) => kept.has(e));
+    for (const [i, a] of same.entries())
+      for (const b of same.slice(i + 1))
+        if ((at(a) - at(b)) * (at(kept.get(a)) - at(kept.get(b))) < 0 && !why(a) && !why(b))
+          out.push(`${f} "${a.topic}" 와 "${b.topic}" 는 새 근거가 없는데 지난 판과 순서가 뒤집혔다. 어느 한쪽의 change 에 이유를 적는다`);
+  }
+  return out;
 }
 export function badRankings(runs, quarters, weeks, placeOf) {
   return runs
@@ -319,6 +351,8 @@ export function badRankings(runs, quarters, weeks, placeOf) {
           const isRank = [1, 2, 3, 4, 5].includes(e?.rank), isOut = typeof e?.out === "string" && e.out !== "";
           if (isRank === isOut || (e?.rank !== undefined && !isRank) || (e?.out !== undefined && !isOut)) bad.push("rank 1~5 와 out 중 하나");
           if (!bad.length && new Set(e.refs.map((x) => x.split("#")[0])).size > 1 && !(typeof e.line === "string" && e.line)) bad.push("여러 주에 걸친 사안의 한 문장(line)");
+          // 근거로 건 주간호가 이미 원문을 확인하고 썼다. 원문이 지금 안 열린다고 사안을 빼지 않는다(2026-12-21).
+          if (isOut && /원문[^.]*(불가|못|않|안 열)/.test(e.out)) bad.push("out(원문이 안 열리는 것은 빼는 이유가 아니다)");
           return bad.length ? [`${where} "${name}" 에 ${bad.join(", ")} 가 맞지 않다`] : [];
         });
         const ranks = list.map((e) => e?.rank).filter((n) => n !== undefined);
@@ -344,6 +378,8 @@ export function badRankings(runs, quarters, weeks, placeOf) {
         }
       }
       if (out.length) return out;
+      if (doc?.meta.through && (r.editions ?? 1) > 1 && new Date(r.published) >= new Date(PREVIOUS_FROM))
+        out.push(...(r.previous ? changedTopics(t, r.previous).map((x) => `${r.week}: ${x}`) : [`${r.week}: previous(지난 판의 순위 표)가 없다. record-run 을 --add 로 돌린다`]));
       // 몇 주 떨어져 다시 실린 사안을 놓치지 않게, 분야마다 1·2번 항목은 모두 표에 있어야 한다.
       for (const w of inQuarter)
         for (const [fi, f] of FIELDS.entries())
@@ -424,9 +460,9 @@ export function checkSite({ SETS, TEXT, KINDS, SITE, CSS, runs, statViews, place
   const noSel = badSelections(runs);
   if (noSel.length) errors.push(`선정 기록이 모자란 주간호:\n  ${noSel.join("\n  ")}\n  /tmp/<WEEK>/selection.json 을 적고 node scripts/record-run.mjs <WEEK> 로 다시 남긴다.`);
   const noRank = badRankings(runs, SETS.ko.quarter ?? [], SETS.ko.week ?? [], placeOf);
-  if (noRank.length) errors.push(`분기호 순위 표가 맞지 않다:\n  ${noRank.join("\n  ")}\n  분기 런북 3절대로 /tmp/<Y>-Q<분기>/ranking.json 을 고치고 node scripts/record-run.mjs <Y>-Q<분기> 로 다시 남긴다.`);
+  if (noRank.length) errors.push(`분기호 순위 표가 맞지 않다:\n  ${noRank.join("\n  ")}\n  분기 런북 3절대로 /tmp/<Y>-Q<분기>/ranking.json 을 고치고 처음과 같은 record-run 명령으로 다시 남긴다.`);
   const noScreens = badScreens(runs);
-  if (noScreens.length) errors.push(`발행 전 화면 확인 기록이 맞지 않다:\n  ${noScreens.join("\n  ")}\n  node scripts/screens.mjs 로 찍은 그림을 보고 /tmp/<ID>/screens.json 을 적은 뒤 node scripts/record-run.mjs <ID> 로 다시 남긴다.`);
+  if (noScreens.length) errors.push(`발행 전 화면 확인 기록이 맞지 않다:\n  ${noScreens.join("\n  ")}\n  node scripts/screens.mjs 로 찍은 그림을 보고 /tmp/<ID>/screens.json 을 적은 뒤 처음과 같은 record-run 명령으로 다시 남긴다.`);
 
   // 기간별 통계가 기록을 빠뜨리거나 겹치지 않는지 본다. 분기 페이지의 표(주간호 표와
   // 분기호·연간호 표)를 모두 합치면 기록 전체와 한 번씩 맞아야 한다.
