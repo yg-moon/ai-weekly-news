@@ -26,8 +26,9 @@ import { homedir } from "node:os";
 import { execFileSync } from "node:child_process";
 
 // 달러 / 100만 토큰: 입력, 출력, 캐시 읽기. 캐시 쓰기는 5분이 입력의 1.25배, 1시간이 2배다.
-// Opus 5.5 와 Sonnet 5 는 세션 조회 값과 맞춰 확인했다. 루틴의 모델을 바꾸면 여기에 있는지 먼저 본다.
-// 없으면 기록이 멈추고, 기록이 없으면 빌드가 배포를 막는다.
+// Opus 5.5 와 Sonnet 5 는 세션 조회 값과 맞춰 확인했다. 같은 계열은 최신 모델을 앞에 둔다.
+// 여기에 없는 새 모델은 같은 계열 맨 앞의 정가로 세고 경고한다. 기록이 멈추면 빌드가 배포를 막기 때문이다.
+// 그때는 price_as 에 어느 모델의 정가로 셌는지 남는다. 정가를 확인해 표에 더하고 다시 기록한다.
 const PRICE = {
   "claude-opus-5-6": [4, 20, 0.2],
   "claude-opus-5-5": [4, 20, 0.2],
@@ -114,9 +115,18 @@ if (!calls.size) fail(`${main} 에 사용량이 없다. 대화 기록 형식이 
 
 const tokens = { input: 0, output: 0, cache_read: 0, cache_write: 0 };
 const costBy = {};
+const priceAs = {};
+function priceOf(model) {
+  if (PRICE[model]) return PRICE[model];
+  const family = model.match(/^claude-[a-z]+-/)?.[0];
+  const near = family && Object.keys(PRICE).find((m) => m.startsWith(family));
+  if (!near) fail(`${model} 의 정가가 PRICE 에 없고 같은 계열도 없다`);
+  if (!priceAs[model]) console.error(`경고: ${model} 의 정가가 PRICE 에 없어 ${near} 의 정가로 센다. 정가를 확인해 표에 더한다.`);
+  priceAs[model] = near;
+  return PRICE[near];
+}
 for (const { model, u } of calls.values()) {
-  const p = PRICE[model];
-  if (!p) fail(`${model} 의 정가가 PRICE 에 없다`);
+  const p = priceOf(model);
   const w = u.cache_creation ?? { ephemeral_5m_input_tokens: u.cache_creation_input_tokens ?? 0 };
   const w5 = w.ephemeral_5m_input_tokens ?? 0;
   const w1 = w.ephemeral_1h_input_tokens ?? 0;
@@ -202,6 +212,7 @@ const run = {
   cost_usd: Math.round(Object.values(costBy).reduce((a, b) => a + b, 0) * 100) / 100,
   headlines,
   tokens,
+  ...(Object.keys(priceAs).length ? { price_as: priceAs } : {}),
   ...(selection ? { selection } : {}),
   ...(ranking ? { ranking } : {}),
   ...(screens ? { screens } : {}),
