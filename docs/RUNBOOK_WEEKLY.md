@@ -47,11 +47,11 @@ read MON SUN < <(node -e 'const [y,w]=process.argv[1].split("-W").map(Number),j=
 
 대상 주의 헤드라인을 날짜별로 통째로 받아서 읽는 것부터 시작한다.
 
-**분야별로 파일에 받아 둔다.** 인자를 안 주면 여섯 소스를 다 받지만, 빈도를 뽑을 때 다시 받게 되어 같은 요청을 두 번 보낸다. 주차별 폴더에 받아 같은 기기의 다른 세션과 겹치지 않게 한다.
+**분야별로 파일에 받아 둔다.** 인자를 안 주면 모든 소스를 다 받지만, 빈도를 뽑을 때 다시 받게 되어 같은 요청을 두 번 보낸다. 주차별 폴더에 받아 같은 기기의 다른 세션과 겹치지 않게 한다.
 
 ```bash
 mkdir -p /tmp/<WEEK>
-for s in domestic front world tech ai aimedia; do
+for s in domestic front world tech ai aimedia cnn; do
   node scripts/collect-headlines.mjs <대상주 월요일> <대상주 일요일> $s > /tmp/<WEEK>/$s.md
 done
 ```
@@ -61,6 +61,8 @@ done
 | 국내 | 네이버 뉴스 랭킹(`domestic`) + 10개 일간지 1면(`front`) | 날짜별·주요 언론사 15곳별 많이 본 기사 5건씩, 날짜별·신문별 A1면 기사 |
 | 해외 | Wikipedia Portal:Current events + The Independent 일별 사이트맵 | 날짜별로 분류·정리된 국제 사안과 인용 기사 URL, 날짜별 해외·경제 기사 |
 | AI | 연구소·기업 뉴스룸 7곳(`ai`) + TechCrunch·The Verge AI 기사(`aimedia`) + Hacker News 프런트(`tech`) | 1차 발표, 날짜·매체별 보도, 기술 화제 |
+
+`cnn` 은 후보와 보도량에 쓰지 않는다. 고른 해외 사안의 CNN 원문을 찾는 목록이다(8절).
 
 **1면은 대상 주 화요일 신문부터 다음 주 월요일 신문까지 받는다.** 월요일 신문은 앞 주 토·일 사건을 싣기 때문이다. 창 끝에 휴간이 걸리면 수집기가 휴간 뒤 첫 발행일까지 늘린다. 그래서 `front` 는 다음 주 월요일 신문이 나온 뒤에 받는다. 신문이 하나도 없는 날(일요일, 연휴)은 연합뉴스 주요뉴스 이력이 따로 묶여 들어온다. 이 묶음은 그 날에 새로 나온 사안을 확인하는 데만 쓴다.
 
@@ -194,7 +196,7 @@ node scripts/count-topics.mjs /tmp/<WEEK> data/topics/<WEEK>.json --detail
 | 분야 | 주요 | 보조 |
 |---|---|---|
 | 국내 | 조선일보 · 중앙일보 · 동아일보 · 한겨레 · 경향신문 · 한국일보 · 서울신문 · 국민일보 · KBS · SBS · MBC · JTBC · YTN · 연합뉴스 · 연합뉴스TV (15곳) | 한국경제 · 매일경제 · 서울경제 · 이데일리 · 뉴시스 · 뉴스1 · 프레시안 · 전자신문 · ZDNet |
-| 해외 | Wikipedia Current events(수집 뼈대) · BBC · CNN · The New York Times | Al Jazeera · CBS News · NBC News · USA Today · The Independent · Gulf News |
+| 해외 | Wikipedia Current events(수집 뼈대) · BBC · CNN | Al Jazeera · CBS News · NBC News · USA Today · The Independent · Gulf News |
 | AI | 연구소 1차 출처(아래) · TechCrunch · The Verge · Ars Technica | The Register · The New Stack · BNN Bloomberg · The Information · Semafor |
 
 국내 사안은 **한국어 원문을 우선한다.** 번역을 거치지 않아 표현과 수치가 정확하고, 영문판에 없는 사안이 많다.
@@ -217,13 +219,13 @@ node scripts/count-topics.mjs /tmp/<WEEK> data/topics/<WEEK>.json --detail
 
 **도구가 거부하는 매체가 있다.** 검색 도구의 `allowed_domains` 에 연합·조선·중앙·동아·한겨레·매경·Reuters·AP·BBC·The Guardian·The New York Times 를 넣으면 호출 전체가 실패한다. 넣지 않는다. 다만 URL 을 알면 원문 받기는 되므로 대조에는 쓴다. Wall Street Journal 은 원문도 막혀 있다(401).
 
-**BBC 는 검색으로 찾지 않는다.** `site:` 로 찾아도 BBC 기사는 나오지 않는다. 검색에만 기대면 검색이 닿는 매체로 출처가 쏠린다. W31~W38 해외 40건 중 32건이 Al Jazeera 였다. BBC 는 `world` 수집의 위키 인용 URL 에서 찾는다.
+**BBC 는 검색으로 찾지 않는다.** `site:` 로 찾아도 BBC 기사는 나오지 않는다. 검색에만 기대면 검색이 닿는 매체로 출처가 쏠린다. W31~W38 해외 40건 중 32건이 Al Jazeera 였다. BBC 는 `world` 수집의 위키 인용 URL 에서, CNN 은 `cnn` 목록에서 찾는다.
 
-**봇 차단으로 원문을 받을 수 없는 매체가 있다.** 2026-W37 실측에 2026-09-23 실측을 더했다. 주요 매체 목록은 이 결과로 정했다. 2026-11-09 부터 The Guardian 은 봇 확인 페이지만 돌려준다. 2026-12-07 부터 NPR 은 날짜 아카이브가 Akamai 차단 페이지(Access Denied)만 돌려주고, robots.txt 가 Claude 계열 접속을 막는다.
+**봇 차단으로 원문을 받을 수 없는 매체가 있다.** 2026-W37 실측에 2026-09-23 실측을 더했다. 주요 매체 목록은 이 결과로 정했다. 2026-11-09 부터 The Guardian 은 봇 확인 페이지만 돌려준다. 2026-12-07 부터 NPR 은 날짜 아카이브가 Akamai 차단 페이지(Access Denied)만 돌려주고, robots.txt 가 Claude 계열 접속을 막는다. The New York Times 는 2026-12-22 실측에서 기사마다 봇 확인 페이지(403)를 돌려줬다.
 
 | 받아진다 | 막힌다 |
 |---|---|
-| BBC · CNN · Al Jazeera · The New York Times · CBS News · NBC News · USA Today · The Independent · TechCrunch · Ars Technica · The Register · The New Stack · BNN Bloomberg | Reuters(401) · AP(403, 자바스크립트 챌린지) · France 24(403) · CNBC(403) · Washington Post(연결 실패) · Times of Israel(403) · Axios(403) · Sky News(403) · Bloomberg(403) · VentureBeat(봇 확인 페이지) · The Guardian(봇 확인 페이지) · NPR(날짜 아카이브 차단, robots.txt 가 Claude 를 막는다) |
+| BBC · CNN · Al Jazeera · CBS News · NBC News · USA Today · The Independent · TechCrunch · Ars Technica · The Register · The New Stack · BNN Bloomberg | Reuters(401) · AP(403, 자바스크립트 챌린지) · France 24(403) · CNBC(403) · Washington Post(연결 실패) · Times of Israel(403) · Axios(403) · Sky News(403) · Bloomberg(403) · VentureBeat(봇 확인 페이지) · The Guardian(봇 확인 페이지) · The New York Times(봇 확인 페이지) · NPR(날짜 아카이브 차단, robots.txt 가 Claude 를 막는다) |
 
 **차단은 우회하지 않는다.** 받아지는 매체로 대조하고, 한 사안을 인용한 매체가 전부 막혔으면 그 사안은 싣지 않는다. 막힌 매체는 출처 줄에도 쓰지 않는다. 읽지 못한 원문을 근거로 내세우는 것이 된다. **표는 정기 실행 환경에서 잰 결과다. 다른 환경에서 열리더라도 막힌 매체로 다룬다.** 호마다 출처 기준이 같아야 분기호에서 함께 묶을 수 있다.
 
@@ -240,6 +242,12 @@ node scripts/count-topics.mjs /tmp/<WEEK> data/topics/<WEEK>.json --detail
 - 복수의 독립 매체 보도를 원칙으로 한다.
 - 단일 매체 보도뿐이면 싣는다. 발표 주체의 1차 출처는 독립 매체로 세지 않는다.
 - 주요 매체가 당연히 보도했을 사안인데 수집 풀에 없으면 그 매체에서 먼저 찾아보고, 그래도 못 찾으면 보조 매체로 싣는다.
+
+  해외는 사안마다 `/tmp/<WEEK>/cnn.md` 와 위키 인용 URL 에서 CNN·BBC 기사를 먼저 찾는다. 있으면 원문을 읽고 출처에 넣는다. The Independent 는 보도량을 세는 목록이라 주소가 늘 눈앞에 있어, 이 순서가 없으면 출처가 거기로 쏠린다.
+
+  ```bash
+  grep -iE -A1 'eisenkot|netanyahu' /tmp/<WEEK>/cnn.md
+  ```
 
   국내는 네이버의 **언론사별 날짜 목록**에서 찾는다. 많이 본 랭킹에 없는 기사도 이 목록에는 다 있다. 2026-W36 물가 기사가 랭킹에는 없었고, 이 목록에는 주요 매체 다섯 곳에 있었다. 언론사 번호는 그 언론사 기사 링크의 `article/<번호>/` 부분이다. 응답은 CP949 로 인코딩되어 있다.
 
