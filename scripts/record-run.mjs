@@ -23,6 +23,7 @@
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join, dirname, basename } from "node:path";
 import { homedir } from "node:os";
+import { execFileSync } from "node:child_process";
 
 // 달러 / 100만 토큰: 입력, 출력, 캐시 읽기. 캐시 쓰기는 5분이 입력의 1.25배, 1시간이 2배다.
 // Opus 5.5 와 Sonnet 5 는 세션 조회 값과 맞춰 확인했다.
@@ -141,7 +142,7 @@ if (!quarterly && existsSync(selFile)) {
 // ---------- 분기호 순위 표 ----------
 
 // 분기 런북 3절이 적은 분야별 후보와 순위. 없으면 넣지 않고, 빌드가 막는다(2026-12-11 뒤 분기호).
-// --add 면 이번 판의 표다. 지난 판의 표는 이번 판으로 바뀐다.
+// --add 면 이번 판의 표이고, 지난 판의 표는 previous 로 남긴다. 빌드가 둘을 견준다.
 let ranking;
 const rankFile = `/tmp/${week}/ranking.json`;
 if (/-Q/.test(week) && existsSync(rankFile)) {
@@ -191,15 +192,27 @@ const run = {
 
 // --add 는 진행 중 분기호를 다시 쓴 판이다(분기 런북 8절). 지난 기록에 이번 판의 비용·시간·토큰을
 // 더하고 판 수를 센다. 시작 시각은 첫 판, 발행 시각은 이번 판이다. 없으면 첫 판으로 쓴다.
+// 같은 세션이 다시 돌리면 방금 쓴 기록에 또 더하지 않게, git 기록에서 다른 세션이 쓴 마지막 판을 찾는다.
 const out = `data/runs/${week}.json`;
-if (args.includes("--add") && existsSync(out)) {
-  const old = JSON.parse(readFileSync(out, "utf8"));
+function lastEdition() {
+  const now = existsSync(out) ? JSON.parse(readFileSync(out, "utf8")) : null;
+  if (!now || now.session !== run.session) return now;
+  const git = (...a) => execFileSync("git", a, { encoding: "utf8" });
+  for (const c of git("log", "--format=%H", "--", out).split("\n").filter(Boolean)) {
+    const old = JSON.parse(git("show", `${c}:${out}`));
+    if (old.session !== run.session) return old;
+  }
+  return null;
+}
+const old = args.includes("--add") ? lastEdition() : null;
+if (old) {
   const mins = (r) => r.minutes ?? Math.round((new Date(r.published) - new Date(r.started)) / 60e3);
   run.minutes = mins(old) + mins(run);
   run.editions = (old.editions ?? 1) + 1;
   run.started = old.started;
   run.cost_usd = Math.round((old.cost_usd + run.cost_usd) * 100) / 100;
   for (const k of Object.keys(tokens)) run.tokens[k] += old.tokens?.[k] ?? 0;
+  if (old.ranking) run.previous = old.ranking;
 }
 mkdirSync("data/runs", { recursive: true });
 writeFileSync(out, JSON.stringify(run, null, 2) + "\n");

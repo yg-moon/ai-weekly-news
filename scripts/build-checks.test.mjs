@@ -7,7 +7,7 @@ import { createHash } from "node:crypto";
 import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { checkContent, dateProblems, checkSelectedFill, checkThemeContrast, checkStickyHover, missingRuns, badSelections, badScreens, badRankings, rankScore } from "./build-checks.mjs";
+import { checkContent, dateProblems, checkSelectedFill, checkThemeContrast, checkStickyHover, missingRuns, badSelections, badScreens, badRankings, changedTopics, rankScore } from "./build-checks.mjs";
 
 const GROUPS = { 국내: "korea", 해외: "world", AI: "ai" };
 const KINDS = { week: { groups: GROUPS }, quarter: { groups: GROUPS }, year: { groups: GROUPS } };
@@ -353,6 +353,30 @@ test("분기호 순위 표: 근거로 점수를 다시 세어 두 칸 한도·�
   assert.match(check({ ranking: extra({ topic: "G", line: "x", refs: ["2026-W40#world-4", "2026-W41#world-4", "2026-W42#world-3"], out: "판단" }) }).join("\n"), /world "G"\(7점, 점수 3위\) 를 뺐다/);
   assert.deepEqual(check({ ranking: extra({ topic: "H", refs: ["2026-W42#world-4"], out: "한 주짜리" }) }), []);
   assert.match(check({ ranking: extra({ topic: "I", refs: ["2026-W40#world-4", "2026-W41#world-4"], out: "x" }) }).join("\n"), /한 문장\(line\)/);
+  assert.match(check({ ranking: extra({ topic: "J", refs: ["2026-W42#world-4"], out: "원문 확인 불가: 출처가 열리지 않는다" }) }).join("\n"), /원문이 안 열리는 것은 빼는 이유가 아니다/);
+  // 진행 중인 판이 두 번째부터는 지난 판의 표가 있어야 한다. 완성본(through 없음)은 보지 않는다.
+  const second = (through, previous) => badRankings([{ week: "2026-Q4", published: "2026-12-28T08:00:00+09:00", editions: 2, ranking: table(ABCDE), previous }], [quarter(ABCDE, through)], weeks.slice(0, 3), placeOf);
+  assert.match(second("2026-W42").join("\n"), /previous\(지난 판의 순위 표\)가 없다/);
+  assert.deepEqual(second("2026-W42", table(ABCDE)), []);
+  assert.deepEqual(second(undefined), []);
   // 기준 주까지의 주간호에서 분야마다 1·2번 항목이 표에 없으면 막는다. 기준 주 뒤의 주간호는 보지 않는다.
   assert.deepEqual(check({ through: "2026-W43" }), ["korea-1", "korea-2", "world-1", "world-2", "ai-1", "ai-2"].map((x) => `2026-Q4: 2026-W43#${x} 가 순위 표에 없다. 어느 사안의 refs 에 넣거나 out 으로 뺀 이유를 적는다`).sort());
+});
+
+test("진행 중 분기호: 지난 판과 묶음이나 순서가 달라졌는데 이유가 없으면 막는다", () => {
+  const e = (topic, refs, place, more = {}) => ({ topic, refs: refs.map((r) => `2026-${r.split("-")[0]}#world-${r.split("-")[1]}`), ...(typeof place === "number" ? { rank: place } : { out: "x" }), ...more });
+  const T = (...world) => ({ korea: [], world, ai: [] });
+  const prev = T(e("A", ["W40-1", "W41-1"], 1), e("B", ["W42-1"], 2), e("C", ["W42-2"], "out"));
+  const diff = (...world) => changedTopics(T(...world), prev);
+  // 그대로 두거나, 새 근거가 붙어 순서가 바뀌거나, 지난 표에 없던 항목을 붙이는 것은 이유가 필요 없다.
+  assert.deepEqual(diff(...prev.world), []);
+  assert.deepEqual(diff(e("A", ["W40-1", "W41-1"], 2), e("B", ["W42-1", "W43-1", "W40-4"], 1), e("C", ["W42-2"], "out")), []);
+  // 새 근거 없이 순서가 뒤집힌 두 사안. 빠졌던 사안이 실렸던 사안을 넘는 것도 같다.
+  assert.match(diff(e("A", ["W40-1", "W41-1"], 2), e("B", ["W42-1"], 1), e("C", ["W42-2"], "out")).join("\n"), /"A" 와 "B" 는 새 근거가 없는데/);
+  assert.match(diff(e("A", ["W40-1", "W41-1"], 1), e("B", ["W42-1"], "out"), e("C", ["W42-2"], 2)).join("\n"), /"B" 와 "C" 는 새 근거가 없는데/);
+  assert.deepEqual(diff(e("A", ["W40-1", "W41-1"], 2, { change: "이유" }), e("B", ["W42-1"], 1), e("C", ["W42-2"], "out")), []);
+  // 나누기, 합치기, 표에서 사라지기.
+  assert.equal(diff(e("A1", ["W40-1"], 1), e("A2", ["W41-1"], 3), e("B", ["W42-1"], 2), e("C", ["W42-2"], "out")).length, 2);
+  assert.match(diff(e("A", ["W40-1", "W41-1"], 1), e("BC", ["W42-1", "W43-2", "W42-2"], 2)).join("\n"), /"BC" 의 묶음이 지난 판\("B", "C"\)과 다른데/);
+  assert.match(diff(e("A", ["W40-1", "W41-1"], 1), e("B", ["W42-1"], 2)).join("\n"), /지난 판의 "C" 가 표에 없다/);
 });
