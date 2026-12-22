@@ -508,7 +508,7 @@ echo "영문 항목: $(grep -c '<article class="item"' /tmp/pub-en.html)건"
 | `initiation` | `human_request` |
 | `model` | `claude-opus-5-6` |
 
-**루틴에 저장소를 등록해야 한다.** 등록 자리는 claude.ai/code/routines 의 편집 화면 "Select repositories" 다. `create_trigger` 도구에는 저장소 필드가 없어서 그 경로로 만든 루틴은 저장소가 비어 있다. 모델도 필드가 없어 만든 뒤 `update_trigger` 로 넣는다.
+**루틴에 저장소를 등록해야 한다.** 등록 자리는 claude.ai/code/routines 의 편집 화면 "Select repositories" 다. `create_trigger` 도구에는 저장소 필드가 없어서 그 경로로 만든 루틴은 저장소가 비어 있다. 모델도 필드가 없어 만든 뒤 `update_trigger` 로 넣는다. 모델이 비어 있으면 계정의 기본 모델로 돈다(2026-12-22 확인). 한 번 넣은 모델은 `update_trigger` 로 비울 수 없다.
 
 **저장소가 비면 읽기는 되고 쓰기가 막힌다.** 공개 저장소라 `git clone` 은 익명으로 한 번에 되지만, 푸시는 프록시가 자격 증명 주입을 거부한다.
 
