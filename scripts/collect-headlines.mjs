@@ -2,7 +2,7 @@
 // 검색으로 후보를 찾으면 검색어가 결과를 정하므로, 후보 풀은 이 목록에서 시작한다.
 // RUNBOOK_WEEKLY 2절 참고.
 //
-//   node scripts/collect-headlines.mjs 2026-08-31 2026-09-06 [domestic|front|world|tech|ai|aimedia]
+//   node scripts/collect-headlines.mjs 2026-08-31 2026-09-06 [domestic|front|world|tech|ai|aimedia|cnn]
 //
 // domestic  네이버 뉴스 랭킹 — 날짜별·언론사별 많이 본 기사
 // front     10개 일간지 A1면 — 대상 주 화요일 ~ 다음 주 월요일 신문. 신문 없는 날은 연합 주요뉴스로 메운다
@@ -10,6 +10,7 @@
 // tech      Hacker News 프런트 페이지 — 날짜별 기술 화제
 // ai        AI 연구소·기업 뉴스룸 1차 출처
 // aimedia   TechCrunch·The Verge 날짜별 AI 기사 — AI 의 보도량을 센다
+// cnn       CNN 해외·정치·경제 기사 목록 — 고른 해외 사안의 원문을 찾는 데만 쓴다. 보도량에 넣지 않는다
 
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -429,10 +430,35 @@ function world(from, to) {
   return out;
 }
 
+// ---------- 해외 원문 찾기 ----------
+// 위키가 인용하지 않은 사안은 주요 매체 기사의 주소를 알 길이 없어 출처가 The Independent 로 쏠렸다(experiments/exp7-cnn-list).
+// CNN 은 분야마다 달별 사이트맵이 있고 주소에 발행일이 있다. 제목이 없어 주소의 단어열을 쓴다.
+export function parseCnn(xml) {
+  const out = new Map();
+  for (const [, url, y, m, d, slug] of xml.matchAll(/<loc>\s*(https:\/\/www\.cnn\.com\/(\d{4})\/(\d{2})\/(\d{2})\/[^<\s]*?([^/<\s]+))\s*<\/loc>/g))
+    out.set(url, { title: slug.replace(/-/g, " "), url, day: `${y}-${m}-${d}` });
+  return [...out.values()];
+}
+
+function cnn(from, to) {
+  const all = new Map();
+  for (const month of new Set([from.slice(0, 7), to.slice(0, 7)]))
+    for (const section of ["world", "politics", "business"]) {
+      try {
+        const xml = assertListing(get(`https://www.cnn.com/sitemap/article/${section}/${month.replace("-", "/")}.xml`), "<urlset", "CNN");
+        for (const i of parseCnn(xml)) if (i.day >= from && i.day <= to) all.set(i.url, i);
+      } catch (e) {
+        console.error(`경고: cnn ${section} ${month} 를 못 받았다 (${e.message}). 이 목록에서 원문을 찾지 못한다.`);
+      }
+    }
+  const days = [...new Set([...all.values()].map((i) => i.day))].sort();
+  return days.map((day) => ({ group: `${day} · CNN`, items: [...all.values()].filter((i) => i.day === day) }));
+}
+
 // ---------- 실행 ----------
 
 const SOURCES = { domestic, tech };
-const RANGE_SOURCES = { front, world, ai, aimedia };
+const RANGE_SOURCES = { front, world, ai, aimedia, cnn };
 
 // 테스트가 파싱 함수만 가져다 쓸 때는 받지 않는다.
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -441,7 +467,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [from, to] = args.filter((a) => !ALL[a]);
   const want = args.filter((a) => ALL[a]);
   if (!from || !to) {
-    console.error("usage: node scripts/collect-headlines.mjs <YYYY-MM-DD> <YYYY-MM-DD> [domestic|front|world|tech|ai|aimedia]");
+    console.error("usage: node scripts/collect-headlines.mjs <YYYY-MM-DD> <YYYY-MM-DD> [domestic|front|world|tech|ai|aimedia|cnn]");
     process.exit(1);
   }
   const picked = want.length ? want : Object.keys(ALL);

@@ -3,7 +3,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseFront, parseYna, assertListing, wikiGroups, parseIndependent } from "./collect-headlines.mjs";
+import { parseFront, parseYna, assertListing, wikiGroups, parseIndependent, parseCnn } from "./collect-headlines.mjs";
 
 const brick = (page, links) => `
 <div class="newspaper_brick_item _start_page">
@@ -97,4 +97,19 @@ ${url("sport/football/arsenal-b3051000.html", "2026-09-16T12:00:00+00:00")}
     },
   ]);
   assert.deepEqual(parseIndependent("<!doctype html><title>Client Challenge</title>"), []);
+});
+
+test("CNN 사이트맵에서 기사 주소와 발행일을 꺼낸다", () => {
+  // 2026-12 해외 사이트맵에서 줄였다.
+  const xml = `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+   <url>
+      <loc>https://www.cnn.com/2026/12/15/europe/russia-ukraine-prisoner-swap-intl</loc>
+      <lastmod>2026-12-16T01:00:00+00:00</lastmod>
+      <image:image><image:loc>https://media.cnn.com/api/v1/images/stellar/prod/2026/12/15/a.jpg</image:loc></image:image>
+   </url>
+   <url><loc>https://www.cnn.com/world</loc></url>
+</urlset>`;
+  assert.deepEqual(parseCnn(xml), [
+    { title: "russia ukraine prisoner swap intl", url: "https://www.cnn.com/2026/12/15/europe/russia-ukraine-prisoner-swap-intl", day: "2026-12-15" },
+  ]);
 });
