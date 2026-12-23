@@ -3,10 +3,11 @@
 //   node scripts/check-links.mjs content/week/2026-W40.md      # 하나라도 깨지면 exit 1
 //   node scripts/check-links.mjs --report content/week/*.md    # 목록만 내고 exit 0
 //
-// 깨짐으로 보는 것: 404·410 같은 4xx, 세 번 시도해도 5xx·응답 없음·주소 없음,
+// 깨짐으로 보는 것: 404·410 같은 4xx, 세 번 시도해도 5xx·연결 거부·주소 없음,
 // 제목이 "없는 페이지"인 것, 기사 주소가 사이트 첫 화면으로 넘어가는 것.
-// 확인 못 함으로 보는 것: 401·403·406·429. openai.com 처럼 자동 접속을 막는 사이트는
+// 확인 못 함으로 보는 것: 401·403·406·429, 세 번 모두 시간 초과. openai.com 처럼 자동 접속을 막는 사이트는
 // 멀쩡한 주소에도 403 을 준다(2026-09-30 전수조사에서 브라우저로 모두 열렸다).
+// 네이버는 429 대신 응답이 없을 때도 있어, 멀쩡한 기사로 배포가 두 번 막혔다(2026-11-23, 2026-12-23).
 // 경고만 하고 실패로 치지 않는다.
 //
 // Node 의 fetch 는 일부 언론사 호스트에서 403 을 받아 curl 로 받는다(read-article.mjs 와 같다).
@@ -16,6 +17,7 @@ import { readFileSync } from "node:fs";
 
 const UA =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36";
+const TIMEOUT = 28; // curl 의 시간 초과 종료 코드
 const BLOCKED = new Set([401, 403, 406, 429]);
 const NOT_FOUND = /404|not found|페이지를 찾을 수 없|삭제된 기사|존재하지 않는/i;
 
@@ -43,7 +45,7 @@ const curl = (url) =>
         const i = stdout.lastIndexOf("\n@@@");
         const [code, final] = i < 0 ? ["0", url] : stdout.slice(i + 4).split(/ (.*)/s);
         const title = (stdout.slice(0, i).match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "").replace(/\s+/g, " ").trim();
-        resolve({ code: Number(code), final: final?.trim() || url, title, err: err ? stderr.trim().split("\n")[0] : "" });
+        resolve({ code: Number(code), final: final?.trim() || url, title, err: err ? stderr.trim().split("\n")[0] : "", timeout: err?.code === TIMEOUT });
       }
     );
   });
@@ -59,6 +61,7 @@ async function check(url) {
     if (r.code && r.code < 500) break;
   }
   if (BLOCKED.has(r.code)) return { kind: "blocked", why: `${r.code}` };
+  if (!r.code && r.timeout) return { kind: "blocked", why: "시간 초과" };
   if (r.code < 200 || r.code >= 300) return { kind: "broken", why: r.code ? `${r.code}` : r.err || "응답 없음" };
   if (NOT_FOUND.test(r.title)) return { kind: "broken", why: `제목이 "${r.title.slice(0, 60)}"` };
   if (depth(url) > 1 && depth(r.final) === 0) return { kind: "broken", why: `첫 화면으로 넘어감 (${r.final})` };
@@ -97,6 +100,6 @@ const show = ([url, r]) => `  ${r.why}  ${url}\n      ${[...new Set(where.get(ur
 const broken = list("broken");
 const blocked = list("blocked");
 console.log(`링크 ${result.size}개: 정상 ${list("ok").length}, 확인 못 함 ${blocked.length}, 깨짐 ${broken.length}`);
-if (blocked.length) console.log(`확인 못 함 (자동 접속 차단, 실패로 치지 않는다):\n${blocked.map(show).join("\n")}`);
+if (blocked.length) console.log(`확인 못 함 (자동 접속 차단이나 시간 초과, 실패로 치지 않는다):\n${blocked.map(show).join("\n")}`);
 if (broken.length) console.log(`깨짐:\n${broken.map(show).join("\n")}`);
 process.exit(broken.length && !report ? 1 : 0);
