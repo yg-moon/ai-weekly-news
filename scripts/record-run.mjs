@@ -18,6 +18,8 @@
 // 전에 만들어진 목록은 다른 주차의 것일 수 있어 세지 않는다.
 // 선정 기록은 4절이 /tmp/<WEEK>/selection.json 에 적은 것을 selection 으로 담는다(주간호만).
 // 분기호 순위 표는 분기 런북 3절이 /tmp/<Y>-Q<분기>/ranking.json 에 적은 것을 ranking 으로 담는다.
+// 사실 검사는 14절이 /tmp/<WEEK>/facts.json 에 적은 것을 facts 로 담는다(주간호만). agents 에 적은 하위 에이전트가
+// 쓴 비용을 따로 세어 cost_usd 로 바꿔 넣는다. 전체 비용에도 그대로 들어 있다.
 // 화면 확인은 14절이 /tmp/<ID>/screens.json 에 적은 것을 screens 로 담는다. --add 면 이번 판의 확인이다.
 
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, existsSync } from "node:fs";
@@ -109,12 +111,13 @@ for (const file of files)
     const m = d.message;
     if (!m?.usage || !m.model || m.model === "<synthetic>") continue;
     // 날짜가 붙은 이름(claude-haiku-4-5-20251001)도 같은 모델로 센다.
-    calls.set(`${d.requestId}|${m.id}`, { model: m.model.replace(/-\d{8}$/, ""), u: m.usage });
+    calls.set(`${d.requestId}|${m.id}`, { model: m.model.replace(/-\d{8}$/, ""), u: m.usage, file: basename(file, ".jsonl") });
   }
 if (!calls.size) fail(`${main} 에 사용량이 없다. 대화 기록 형식이 바뀌었는지 본다`);
 
 const tokens = { input: 0, output: 0, cache_read: 0, cache_write: 0 };
 const costBy = {};
+const costByFile = {};
 const priceAs = {};
 function priceOf(model) {
   if (PRICE[model]) return PRICE[model];
@@ -125,7 +128,7 @@ function priceOf(model) {
   priceAs[model] = near;
   return PRICE[near];
 }
-for (const { model, u } of calls.values()) {
+for (const { model, u, file } of calls.values()) {
   const p = priceOf(model);
   const w = u.cache_creation ?? { ephemeral_5m_input_tokens: u.cache_creation_input_tokens ?? 0 };
   const w5 = w.ephemeral_5m_input_tokens ?? 0;
@@ -135,8 +138,9 @@ for (const { model, u } of calls.values()) {
   tokens.output += t.output;
   tokens.cache_read += t.cache_read;
   tokens.cache_write += w5 + w1;
-  costBy[model] = (costBy[model] ?? 0) +
-    (t.input * p[0] + t.output * p[1] + t.cache_read * p[2] + w5 * p[0] * 1.25 + w1 * p[0] * 2) / 1e6;
+  const usd = (t.input * p[0] + t.output * p[1] + t.cache_read * p[2] + w5 * p[0] * 1.25 + w1 * p[0] * 2) / 1e6;
+  costBy[model] = (costBy[model] ?? 0) + usd;
+  costByFile[file] = (costByFile[file] ?? 0) + usd;
 }
 
 // ---------- 읽은 헤드라인 ----------
@@ -163,6 +167,23 @@ if (!quarterly && existsSync(selFile)) {
     selection = JSON.parse(readFileSync(selFile, "utf8"));
   } catch (e) {
     fail(`${selFile} 를 읽을 수 없다 (${e.message})`);
+  }
+}
+
+// ---------- 사실 검사 ----------
+
+// 14절이 적은 검사 결과. {"claims": 240, "wrong": 3, "unconfirmed": 5, "agents": ["<하위 에이전트 ID>"]}.
+// 없으면 넣지 않는다. 있으면 모양은 빌드가 본다.
+let facts;
+const factsFile = `/tmp/${week}/facts.json`;
+if (!quarterly && existsSync(factsFile)) {
+  try {
+    const { agents = [], ...rest } = JSON.parse(readFileSync(factsFile, "utf8"));
+    const mine = Object.keys(costByFile).filter((f) => agents.some((a) => a && f.includes(a)));
+    if (mine.length < agents.length) console.error(`경고: ${factsFile} 의 agents ${agents.length}개 중 ${mine.length}개만 기록을 찾았다. 사실 검사 비용이 모자랄 수 있다.`);
+    facts = { ...rest, ...(mine.length ? { cost_usd: Math.round(mine.reduce((a, f) => a + costByFile[f], 0) * 100) / 100 } : {}) };
+  } catch (e) {
+    fail(`${factsFile} 를 읽을 수 없다 (${e.message})`);
   }
 }
 
@@ -214,6 +235,7 @@ const run = {
   tokens,
   ...(Object.keys(priceAs).length ? { price_as: priceAs } : {}),
   ...(selection ? { selection } : {}),
+  ...(facts ? { facts } : {}),
   ...(ranking ? { ranking } : {}),
   ...(screens ? { screens } : {}),
 };
