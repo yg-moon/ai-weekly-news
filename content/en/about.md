@@ -14,7 +14,7 @@ It starts by **reading all the headlines of the week**. The sources are 15 major
 
 Stories are ranked by **how big the coverage was that week**. The count is how many days and how many outlets the same story ran in. The ones that are harder to undo or affect more people come first.
 
-**Only what could be known that week** is written. Outcomes that came out later are not added, so each briefing stays a record of that week.
+**Only what could be known that week** is written. Outcomes that came out later are not added. The same rule holds when a past briefing is written or corrected later, and every correction is kept on GitHub.
 
 ## How it is made
 
