@@ -1,0 +1,59 @@
+// 품질 페이지의 값. 언론이 크게 다룬 다섯 사안 가운데 몇 건을 실었는지 주마다 센다.
+// 값은 실행 기록의 selection 에서 나온다. 해외와 AI 를 지금 방식으로 세지 않던 W42~W51 은
+// 다시 센 값(data/quality-backfill.json)을 쓴다. 실행 기록은 발행 때의 값이라 고치지 않는다.
+// names 는 그때 기록에 없던 영어 이름이다. 만든 방법은 experiments/exp8-quality-metrics 에 있다.
+
+export const QUALITY_FROM = "2026-W42";
+const EN_FROM = "2026-W52";
+export const WEEKS_SHOWN = 13;
+export const FIELDS = ["korea", "world", "ai"];
+
+// 보도량이 큰 순서. 국내는 1면 신문 수, 해외는 세 곳의 보도 비율, AI 는 기사 수다.
+const SIZE = {
+  korea: (t) => [t.outlets, t.days, t.click?.[1] ?? 0, t.click?.[0] ?? 0],
+  world: (t) => [t.score, t.papers ?? 0],
+  ai: (t) => [t.articles, t.outlets, t.days],
+};
+
+// 한 분야의 상위 다섯. 다른 분야나 다른 항목으로 실린 사안(중복)은 자리를 차지하지 않는다.
+// 값이 같으면 실린 사안이 먼저다. 지금 방식으로 센 값이 없으면 null.
+export function topFive(field, list) {
+  const size = SIZE[field];
+  const rest = (list ?? []).filter((t) => t.out !== "중복");
+  if (rest.length < 5 || rest.some((t) => typeof size(t)[0] !== "number")) return null;
+  return [...rest]
+    .sort((a, b) => {
+      const x = size(a), y = size(b);
+      const i = x.findIndex((v, k) => v !== y[k]);
+      return i < 0 ? Boolean(b.rank) - Boolean(a.rank) : y[i] - x[i];
+    })
+    .slice(0, 5);
+}
+
+// 주마다 { week, top: { korea, world, ai }, facts }. 최근 것이 뒤에 온다.
+export function qualityWeeks(runs, backfill = {}) {
+  return runs
+    .filter((r) => /^\d{4}-W\d{2}$/.test(r.week) && r.week >= QUALITY_FROM && r.selection)
+    .sort((a, b) => a.week.localeCompare(b.week))
+    .map((r) => {
+      const old = backfill[r.week] ?? {};
+      const named = (list) => list?.map((t) => (old.names?.[t.topic] ? { ...t, en: old.names[t.topic] } : t));
+      const top = Object.fromEntries(FIELDS.map((f) => [f, topFive(f, named(old[f] ?? r.selection[f]))]));
+      return { week: r.week, top, facts: r.facts ?? old.facts };
+    });
+}
+
+export const published = (top) => (top ? top.filter((t) => t.rank).length : null);
+
+// 여러 주를 합친 비율(%). 값이 있는 주만 센다.
+export function coverRate(weeks, field) {
+  const got = weeks.map((w) => published(w.top[field])).filter((n) => n !== null);
+  return got.length ? Math.round((100 * got.reduce((a, b) => a + b, 0)) / (5 * got.length)) : null;
+}
+
+export const missedOf = (week) =>
+  FIELDS.flatMap((field) => (week.top[field] ?? []).filter((t) => !t.rank).map((t) => ({ field, ...t })));
+
+// 싣지 않은 상위 사안은 영문판에도 이름이 나온다. en 이 없는 것을 찾는다.
+export const namesMissing = (weeks) =>
+  weeks.filter((w) => w.week >= EN_FROM).flatMap((w) => missedOf(w).filter((t) => !t.en).map((t) => `${w.week}: ${t.field} "${t.topic}"`));

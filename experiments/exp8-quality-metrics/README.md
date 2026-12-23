@@ -86,3 +86,4 @@ W46 해외·AI 10건의 발행 당시 본문에 오류 9개를 넣고(수치, �
 ## 파일
 
 - `data/world.tsv`, `data/ai.tsv`: 사안마다의 신호 값
+- `data/world-patterns.json`: 해외 사안마다의 영어·한국어 정규식. 표본에서 본 오탐을 고친 것이다. `data/quality-backfill.json` 의 W42\~W51 해외 값은 이것으로, AI 값은 `data/topics/` 의 정의로 다시 셌다. 신문의 분모는 실제로 나온 신문 수(한 주 54\~56개)라 위 표와 조금 다르다
