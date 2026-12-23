@@ -3,7 +3,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseFront, parseYna, assertListing, wikiGroups, parseIndependent, parseCnn } from "./collect-headlines.mjs";
+import { parseFront, parsePaper, parseYna, assertListing, wikiGroups, parseIndependent, parseCnn } from "./collect-headlines.mjs";
 
 const brick = (page, links) => `
 <div class="newspaper_brick_item _start_page">
@@ -26,6 +26,8 @@ test("지면 보기에서 A1면 기사만 꺼내고, 날짜가 다르거나 지�
     { title: "[단독] 포스코, 국내 첫 민간 원전 추진", url: "https://n.news.naver.com/article/newspaper/023/0004000950" },
     { title: '청년파산 30% 줄 때 "노인파산" 급증', url: "https://n.news.naver.com/article/newspaper/023/0004000944" },
   ]);
+  assert.deepEqual(parsePaper(html, "20260929").map((p) => [p.page, p.items.length]), [["A1", 2], ["A2", 1]]);
+  assert.deepEqual(parsePaper(html, "20260930"), []);
   assert.deepEqual(parseFront(html, "20260930"), []);
   assert.deepEqual(parseFront(`<span>2026.10.04.일</span><div>지면이 없습니다</div>`, "20261004"), []);
 });

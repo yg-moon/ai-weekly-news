@@ -247,7 +247,7 @@ test("W41 부터 선정 기록이 모자란 주간호를 잡는다", () => {
   assert.deepEqual(badSelections([{ week: "2026-W40" }, { week: "2026-Q4" }, { week: "2026-W41", selection: full }]), []);
   assert.deepEqual(badSelections([{ week: "2026-W41" }]), ["2026-W41: selection 이 없다"]);
   assert.deepEqual(badSelections([{ week: "2026-W42", selection: { ...full, world: [] } }]), ["2026-W42: world 가 비었다"]);
-  assert.deepEqual(badSelections([{ week: "2027-W01", selection: { ...full, ai: five.filter((t) => t.rank !== 3) } }]), ["2027-W01: ai 에 rank 3 가 없다"]);
+  assert.deepEqual(badSelections([{ week: "2026-W51", selection: { ...full, ai: five.filter((t) => t.rank !== 3) } }]), ["2026-W51: ai 에 rank 3 가 없다"]);
 });
 
 test("W41 부터 선정 기록의 형식과 1면 우선 순서를 본다", () => {
@@ -297,6 +297,35 @@ test("W41 부터 선정 기록의 형식과 1면 우선 순서를 본다", () =>
 
   // W40 이전은 형식이 달라도 보지 않는다.
   assert.deepEqual(badSelections([{ week: "2026-W40", selection: { korea: five, world: swap(five, 1, 2), ai: [] } }]), []);
+});
+
+test("W52 부터 해외는 보도 비율로, AI 는 기사 수로 보고, 해외 보도량 1·2위를 빼지 못하게 한다", () => {
+  const mk = (f) => [1, 2, 3, 4, 5].map((rank) => ({ topic: `t${rank}`, rank, ...f(6 - rank) })).concat({ topic: "x", out: "단발", ...f(0) });
+  const kor = mk((n) => ({ days: n, outlets: n, click: [n, n] }));
+  const world = mk((n) => ({ score: n * 10, papers: n * 10, ind: 0, cnn: null }));
+  const ai = mk((n) => ({ articles: n * 3, outlets: n && 1, days: 1 }));
+  const run = (over, week = "2026-W52") => badSelections([{ week, selection: { korea: kor, world, ai, ...over } }]);
+  assert.deepEqual(run({}), []);
+
+  // 옛 모양은 W52 부터 걸리고, 새 모양은 W51 에서 걸린다.
+  assert.match(run({ world: kor }).join(), /world "t1" 에 score 가/);
+  assert.match(run({ ai: kor }).join(), /ai "t1" 에 articles·outlets·days 가/);
+  assert.match(run({}, "2026-W51").join(), /world "t1" 에 days·outlets 가/);
+
+  // AI 는 기사 수가 먼저다. 매체 수가 많아도 기사가 적으면 역전이 아니다.
+  assert.deepEqual(run({ ai: ai.map((t) => (t.out ? { ...t, outlets: 2 } : t)) }), []);
+  assert.match(run({ ai: ai.map((t) => (t.out ? { ...t, articles: 4, outlets: 1 } : t)) }).join(), /ai rank 5 "t5" 에 over 가 없다/);
+
+  // 보도량 1·2위는 over 가 있어도 허용된 이유로만 뺄 수 있다. 3위부터는 over 면 된다.
+  const drop = (score, out) => run({ world: world.map((t) => (t.out ? { ...t, score, out } : { ...t, over: "이유" })) });
+  assert.deepEqual(drop(90, "국면 없음"), ['2026-W52: world 보도량 1·2위 "x" 를 "국면 없음" 로 뺐다. 빼도 되는 이유는 중복, 원문 확인 불가, 연예·생활 뿐이다']);
+  assert.equal(drop(45, "국면 없음").length, 1);
+  assert.deepEqual(drop(35, "국면 없음"), []);
+  assert.deepEqual(drop(90, "중복"), []);
+  // 허용된 이유로 뺀 사안은 자리를 차지하지 않고, 2위와 값이 같으면 실린 사안이 먼저다.
+  const dup = { topic: "d", score: 95, papers: 95, out: "중복" };
+  assert.equal(run({ world: world.map((t) => (t.out ? { ...t, score: 45 } : { ...t, over: "이유" })).concat(dup) }).length, 1);
+  assert.deepEqual(run({ world: world.map((t) => (t.out ? { ...t, score: 40, papers: 40 } : { ...t, over: "이유" })) }), []);
 });
 
 test("발행 전 화면 확인 기록: 규칙이 생긴 뒤 발행한 실행에만 묻고, 깨진 화면을 봤으면 막는다", () => {
