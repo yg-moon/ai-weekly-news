@@ -37,6 +37,7 @@ The past week's news in five stories each: Korea, World, and AI. Weekly briefing
 
 ### Where to start
 
+- [`docs/QNA.md`](docs/QNA.md): Q&A on the main technical decisions (Korean)
 - [`docs/INTENT.md`](docs/INTENT.md): purpose and quality standards
 - [`docs/DECISIONS.md`](docs/DECISIONS.md): design decisions and rejected options
 - [`experiments/`](experiments/): experiments behind the decisions
