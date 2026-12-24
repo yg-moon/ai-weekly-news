@@ -354,6 +354,7 @@ figure.chart svg { display:block; width:100%; height:auto; overflow:visible; }
 .missed small { flex:none; max-width:40%; margin-left:auto; color:var(--muted); font-size:.82rem; text-align:right; }
 .facts { margin:.2rem 0 .1rem; font-size:2rem; font-weight:700; font-variant-numeric:tabular-nums; line-height:1.4; }
 .facts small { font-size:.95rem; font-weight:400; color:var(--dim); }
+.og-note + .facts { margin-top:2rem; }
 .table-note { color:var(--muted); font-size:.8rem; margin:.6rem 0 0; }
 @media (max-width:30rem) {
   .tiles { grid-template-columns:repeat(2,1fr); gap:.5rem; }

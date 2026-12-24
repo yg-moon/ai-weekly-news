@@ -208,8 +208,8 @@ node scripts/count-topics.mjs /tmp/<WEEK> data/topics/<WEEK>.json --detail
 | 분야 | 주요 | 보조 |
 |---|---|---|
 | 국내 | 조선일보 · 중앙일보 · 동아일보 · 한겨레 · 경향신문 · 한국일보 · 서울신문 · 국민일보 · KBS · SBS · MBC · JTBC · YTN · 연합뉴스 · 연합뉴스TV (15곳) | 한국경제 · 매일경제 · 서울경제 · 이데일리 · 뉴시스 · 뉴스1 · 프레시안 · 전자신문 · ZDNet |
-| 해외 | Wikipedia Current events(수집 뼈대) · BBC · CNN | Al Jazeera · CBS News · NBC News · USA Today · The Independent · Gulf News |
-| AI | 연구소 1차 출처(아래) · TechCrunch · The Verge · Ars Technica | The Register · The New Stack · BNN Bloomberg · The Information · Semafor |
+| 해외 | Wikipedia Current events(수집 뼈대) · BBC · CNN | Al Jazeera · CBS News · NBC News · The Independent · Gulf News |
+| AI | 연구소 1차 출처(아래) · TechCrunch · The Verge · Ars Technica | The Register · BNN Bloomberg · Semafor |
 
 국내 사안은 **한국어 원문을 우선한다.** 번역을 거치지 않아 표현과 수치가 정확하고, 영문판에 없는 사안이 많다.
 
@@ -237,7 +237,7 @@ node scripts/count-topics.mjs /tmp/<WEEK> data/topics/<WEEK>.json --detail
 
 | 받아진다 | 막힌다 |
 |---|---|
-| BBC · CNN · Al Jazeera · CBS News · NBC News · USA Today · The Independent · TechCrunch · The Verge · Ars Technica · The Register · The New Stack · BNN Bloomberg | Reuters(401) · Wall Street Journal(401) · AP(403, 자바스크립트 챌린지) · France 24(403) · CNBC(403) · Washington Post(연결 실패) · Times of Israel(403) · Axios(403) · Sky News(403) · Bloomberg(403) · VentureBeat(봇 확인 페이지) · The Guardian(봇 확인 페이지) · The New York Times(봇 확인 페이지) · NPR(날짜 아카이브 차단, robots.txt 가 Claude 를 막는다) |
+| BBC · CNN · Al Jazeera · CBS News · NBC News · The Independent · Gulf News · TechCrunch · The Verge · Ars Technica · The Register · BNN Bloomberg · Semafor | Reuters(401) · Wall Street Journal(401) · AP(403, 자바스크립트 챌린지) · France 24(403) · CNBC(403) · Washington Post(연결 실패) · Times of Israel(403) · Axios(403) · Sky News(403) · Bloomberg(403) · USA Today(402) · The Information(구독자에게만 본문) · The New Stack(봇 확인 페이지) · VentureBeat(봇 확인 페이지) · The Guardian(봇 확인 페이지) · The New York Times(봇 확인 페이지) · NPR(날짜 아카이브 차단, robots.txt 가 Claude 를 막는다) |
 
 **차단은 우회하지 않는다.** 받아지는 매체로 대조하고, 한 사안을 인용한 매체가 전부 막혔으면 그 사안은 싣지 않는다. 막힌 매체는 출처 줄에도 쓰지 않는다. 읽지 못한 원문을 근거로 내세우는 것이 된다. 발표 주체의 1차 출처만 예외다(3절). **표는 정기 실행 환경에서 잰 결과다. 다른 환경에서 열리더라도 막힌 매체로 다룬다.** 호마다 출처 기준이 같아야 분기호에서 함께 묶을 수 있다.
 

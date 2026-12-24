@@ -2,7 +2,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { topFive, qualityWeeks, published, coverRate, missedOf, namesMissing } from "./quality.mjs";
+import { topFive, qualityWeeks, published, coverRate, missedOf, factChecks, namesMissing } from "./quality.mjs";
 
 const list = (f) => [1, 2, 3, 4, 5].map((rank) => ({ topic: `t${rank}`, rank, ...f(6 - rank) }));
 const korea = list((n) => ({ outlets: n, days: n, click: [0, 0] }));
@@ -35,6 +35,15 @@ test("다시 센 값이 있으면 실행 기록 대신 쓰고, 국내는 기록 
   assert.deepEqual(missedOf(weeks[0]).map((t) => [t.field, t.topic]), [["world", "큰 일"]]);
   assert.equal(published(weeks[0].top.korea), 5);
   assert.deepEqual([weeks[0].facts, weeks[1].facts], [facts, undefined]);
+});
+
+test("사실 정확도는 가장 최근 주와 여러 호를 대조한 결과를 새것부터 보인다", () => {
+  const w = (week, facts) => ({ week, facts });
+  const many = { claims: 3820, label: { ko: "W40~W51" } };
+  const weeks = [w("2026-W50", { claims: 1 }), w("2026-W51", many), w("2026-W52", { claims: 2 }), w("2026-W53", { claims: 3 }), w("2027-W01")];
+  assert.deepEqual(factChecks(weeks).map((x) => x.week), ["2026-W53", "2026-W51"]);
+  assert.deepEqual(factChecks(weeks.slice(0, 2)).map((x) => x.week), ["2026-W51"]);
+  assert.deepEqual(factChecks([w("2026-W50")]), []);
 });
 
 test("W52 부터 싣지 않은 상위 사안에 영어 이름이 없으면 찾아낸다", () => {

@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { marked } from "marked";
 import { OUTLETS_EN } from "./outlets-en.mjs";
 import { checkContent, checkSite } from "./build-checks.mjs";
-import { FIELDS as QUALITY_FIELDS, WEEKS_SHOWN, qualityWeeks, published, coverRate, missedOf, namesMissing } from "./quality.mjs";
+import { FIELDS as QUALITY_FIELDS, WEEKS_SHOWN, qualityWeeks, published, coverRate, missedOf, factChecks, namesMissing } from "./quality.mjs";
 import { itemsOf, findItems, positions } from "./search.mjs";
 import { keepNames, keepKorean } from "./linebreak.mjs";
 import { VERSION_FILE, hashSite, kst, headCommit, pickUpdated, fetchLive } from "./site-version.mjs";
@@ -110,7 +110,7 @@ const TEXT = {
       missed: "크게 다뤄졌지만 싣지 않은 사안", missedNone: "상위 다섯 사안을 모두 실었습니다.",
       why: { 예고: "예고 단계", 단발: "단발 사안", "국면 없음": "새 전개 없음", "원문 확인 불가": "원문 확인 불가", 발언: "발언 단계", 경계: "확정 전이거나 겹침", "연예·생활": "연예·생활" },
       acc: "사실 정확도", accLede: "다른 AI가 본문을 출처 원문과 한 문장씩 대조한 결과입니다. 어긋난 곳은 고쳤습니다.",
-      facts: ({ claims, wrong, unconfirmed }) => `${claims}<small>개 사실 가운데 어긋남</small> ${wrong}<small>개, 확인 못 함</small> ${unconfirmed}<small>개</small>`,
+      facts: ({ claims, wrong, unconfirmed, about }) => `${about ? "<small>약</small> " : ""}${comma(claims)}<small>개 사실 가운데 어긋남</small> ${wrong}<small>개, 확인 못 함${about ? " 약" : ""}</small> ${unconfirmed}<small>개</small>`,
       scope: "전체 15건",
     },
   },
@@ -169,7 +169,7 @@ const TEXT = {
       missed: "Widely covered but not published", missedNone: "All five of the biggest stories were published.",
       why: { 예고: "Not yet happened", 단발: "One-off event", "국면 없음": "No new development", "원문 확인 불가": "Sources unavailable", 발언: "Statements only", 경계: "Unsettled or overlapping", "연예·생활": "Entertainment or lifestyle" },
       acc: "Factual accuracy", accLede: "Another AI compared the text with its sources, sentence by sentence. Anything that did not match was corrected.",
-      facts: ({ claims, wrong, unconfirmed }) => `${claims}<small> facts checked,</small> ${wrong}<small> did not match,</small> ${unconfirmed}<small> could not be confirmed</small>`,
+      facts: ({ claims, wrong, unconfirmed, about }) => `${about ? "<small>About</small> " : ""}${comma(claims)}<small> facts checked,</small> ${wrong}<small> did not match,${about ? " about" : ""}</small> ${unconfirmed}<small> could not be confirmed</small>`,
       scope: "all 15 items",
     },
   },
@@ -891,6 +891,7 @@ function sectionTabs(on, root, lang) {
 // 실행 기록의 사안 이름은 헤드라인에서 온 글이라 그대로 HTML 에 넣지 않는다.
 const escapeHtml = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
+const comma = (n) => n.toLocaleString("en-US");
 // 영문 이름의 곧은 따옴표를 둥글게 바꾼다. 발행물은 en-fill.mjs 가 같은 일을 한다.
 const curly = (s) => s.replace(/(^|[\s(])"/g, "$1“").replace(/"/g, "”").replace(/'/g, "’");
 
@@ -914,7 +915,7 @@ function renderQuality(weeks, lang = "ko") {
   }).join("\n");
   const missed = missedOf(last);
   const hasWeek = PAGES[lang].has(`week/${last.week}/`);
-  const checked = weeks.filter((w) => w.facts).at(-1);
+  const checks = factChecks(shown);
   return layout({
     title: `${T.stats} · ${Q.tabs[1]} — ${SITE_TITLE}`,
     description: Q.desc,
@@ -936,10 +937,10 @@ ${strip}
 <h2 class="sec">${Q.missed}</h2>
 <p class="sec-lede">${hasWeek ? `<a href="${base}week/${last.week}/">${last.week}</a>` : last.week}</p>
 ${missed.length ? `<ul class="missed">${missed.map((t) => `<li class="group--${t.field}"><b>${name[t.field]}</b><span>${escapeHtml(lang === "en" ? curly(t.en ?? t.topic) : t.topic)}</span><small>${Q.why[t.out] ?? t.out}</small></li>`).join("")}</ul>` : `<p>${Q.missedNone}</p>`}
-${checked ? `<h2 class="sec">${Q.acc}</h2>
+${checks.length ? `<h2 class="sec">${Q.acc}</h2>
 <p class="sec-lede">${Q.accLede}</p>
-<p class="facts">${Q.facts(checked.facts)}</p>
-<p class="og-note">${checked.week} ${checked.facts.scope?.[lang] ?? Q.scope}</p>` : ""}`,
+${checks.map((w) => `<p class="facts">${Q.facts(w.facts)}</p>
+<p class="og-note">${w.facts.label?.[lang] ?? `${w.week} ${Q.scope}`}</p>`).join("\n")}` : ""}`,
   });
 }
 
