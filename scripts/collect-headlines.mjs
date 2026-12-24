@@ -96,7 +96,7 @@ function domestic(day) {
 // ---------- 국내 신문 1면 ----------
 // 클릭 랭킹은 인물 논란 쪽으로 기울고 정책 결정을 낮게 잡는다. 신문 1면은 편집 판단이라
 // 보도량의 1차 기준으로 쓴다. 네이버 지면 보기는 지난 날짜의 A1면 기사 목록도 준다.
-// 근거는 docs/PLAN.md "선정 측정과 기록" 1단계.
+// 근거는 experiments/exp1-news-selection/README.md.
 
 // 성향이 고르게 들도록 보수 4·진보 2·중도 4로 정했다.
 const FRONT_PAPERS = [
