@@ -73,7 +73,7 @@ const TEXT = {
     pending: (need) => `주간호가 ${need}개 이상 쌓이면 흐름을 모아 분기호를 작성하고, 매주 갱신합니다.`,
     theme: "다크 모드 전환",
     search: { label: "검색", placeholder: "지난 호에서 찾기", sort: ["관련도순", "최신순"], count: (n) => `${n}건`, none: "결과가 없습니다.", desc: "지난 호의 항목을 제목과 본문으로 찾습니다." },
-    pager: ["이전 호와 다음 호", "이전", "다음"],
+    pager: ["이전 호와 다음 호", "이전", "다음"], nav: { period: "기간", quarter: "분기" },
     og: "og.png",
     aboutDesc: `${SITE_TITLE}를 만든 이유와 뉴스를 고르고 만드는 방식.`,
     updated: (t) => `마지막 업데이트: ${t.y}년 ${t.m}월 ${t.d}일 ${t.hm} KST`,
@@ -132,7 +132,7 @@ const TEXT = {
     pending: (need) => `Once ${["zero", "one", "two", "three", "four", "five"][need]} or more weekly briefings are out, a quarterly review will be written from their trends and updated every week.`,
     theme: "Toggle dark mode",
     search: { label: "Search", placeholder: "Search past publications", sort: ["Relevance", "Newest"], count: (n) => (n === 1 ? "1 result" : `${n} results`), none: "No results.", desc: "Search past items by title and text." },
-    pager: ["Previous and next publications", "Previous", "Next"],
+    pager: ["Previous and next publications", "Previous", "Next"], nav: { period: "Period", quarter: "Quarter" },
     og: "og-en.png",
     aboutDesc: `Why ${SITE_TITLE} exists, and how its stories are chosen and made.`,
     updated: (t) => `Last updated: ${EN_MONTHS[t.m - 1]} ${t.d}, ${t.y}, ${t.hm} KST`,
@@ -478,7 +478,9 @@ ${full ? `<header class="site">
   ${masthead}
   <p class="tagline">${T.tagline}</p>
 </header>` : `<header class="site compact">${masthead}</header>`}
+<main>
 ${body}
+</main>
 <footer>
   <p><a href="${home}about/">${T.about}</a> · <a href="${home}stats/">${T.stats}</a> · <button class="fb-open" type="button">${T.fb.link}</button> · <a href="${REPO_URL}">GitHub</a></p>
   <p class="updated">${UPDATED_MARK}</p>
@@ -562,7 +564,7 @@ function tabs(years, here, root, T) {
   const recent = here ? `<a class="tab" href="${root}">${T.recent}</a>` : `<span class="tab on" aria-current="page">${T.recent}</span>`;
   const yearTabs = [...new Set(all.map((p) => p.year))].map((y) =>
     here && y === here.year ? `<span class="tab on">${y}</span>` : `<a class="tab" href="${root}${listPath(years.get(y).annual ? { year: y, q: null } : all.filter((p) => p.year === y).pop())}">${y}</a>`).join("");
-  const row = `<nav class="tabs">${recent}<span class="tabdiv"></span>${yearTabs}</nav>`;
+  const row = `<nav class="tabs" aria-label="${T.nav.period}">${recent}<span class="tabdiv"></span>${yearTabs}</nav>`;
   if (!here) return row;
   const quarterChips = all.filter((p) => p.year === here.year).map((p) =>
     p.q === here.q ? `<span class="chip on" aria-current="page">Q${p.q}</span>` : `<a class="chip" href="${root}${listPath(p)}">Q${p.q}</a>`).join("");
@@ -570,7 +572,7 @@ function tabs(years, here, root, T) {
   const annualChip = !annual ? "" : here.q === null
     ? `<span class="chip on" aria-current="page">${T.annual}</span>`
     : `<a class="chip" href="${root}${listPath({ year: here.year, q: null })}">${T.annual}</a>`;
-  return `${row}<nav class="subtabs">${quarterChips}${annualChip}</nav>`;
+  return `${row}<nav class="subtabs" aria-label="${T.nav.quarter}">${quarterChips}${annualChip}</nav>`;
 }
 
 // 목차와 목록에 쓰는 제목. 태그만 걷고 전체를 둔다. 길면 CSS 가 두 줄에서 자른다.
@@ -825,7 +827,7 @@ function barChart(runs, value, fmt, caption, annual, hint) {
     // 해가 둘 이상이면 해마다 첫 막대 아래에 연도를 단다. W01 이 W52 뒤에 와도 읽힌다.
     const year = years.size > 1 && (i === 0 || runs[i - 1].week.slice(0, 4) !== r.week.slice(0, 4))
       ? `<text class="axis" x="${x}" y="${H - 4}">${r.week.slice(0, 4)}</text>` : "";
-    return `<g class="b${last ? " last" : ""}" tabindex="0" aria-label="${r.week} ${fmt(v)}"><rect class="hit" x="${L + slot * i}" y="${T}" width="${slot}" height="${H - T - B}"/><path class="bar" d="${d}"/><text class="val" x="${x + bw / 2}" y="${y1 - 5}" text-anchor="middle">${fmt(v)}</text>${tick}${year}</g>`;
+    return `<g class="b${last ? " last" : ""}" tabindex="0" role="img" aria-label="${r.week} ${fmt(v)}"><rect class="hit" x="${L + slot * i}" y="${T}" width="${slot}" height="${H - T - B}"/><path class="bar" d="${d}"/><text class="val" x="${x + bw / 2}" y="${y1 - 5}" text-anchor="middle">${fmt(v)}</text>${tick}${year}</g>`;
   });
 
   // 막대를 누르면 값이 뜨는 것을 첫 그래프에만 적는다. 마지막 막대 값만 보여서 알기 어려웠다(2026-10-05).
@@ -875,16 +877,19 @@ function statsTabs(views, here, root, lang) {
   const years = views.filter((v) => v.year && !v.q);
   const quarters = views.filter((v) => v.q && v.year === here.year);
   const div = `<span class="tabdiv"></span>`;
-  return `<nav class="tabs">${chip(views[0], TEXT[lang].st.all)}${div}${years.map((v) => chip(v, v.year)).join("")}${
+  return `<nav class="tabs" aria-label="${TEXT[lang].nav.period}">${chip(views[0], TEXT[lang].st.all)}${div}${years.map((v) => chip(v, v.year)).join("")}${
     quarters.length ? div + quarters.map((v) => chip(v, `Q${v.q}`)).join("") : ""}</nav>`;
 }
 
 // 통계의 두 화면. 발행(기간마다 페이지)과 품질(한 페이지)을 오간다.
 const QUALITY_PATH = "stats/quality/";
 function sectionTabs(on, root, lang) {
-  return `<nav class="tabs">${TEXT[lang].ql.tabs.map((name, i) =>
+  return `<nav class="tabs" aria-label="${TEXT[lang].stats}">${TEXT[lang].ql.tabs.map((name, i) =>
     i === on ? `<span class="tab on" aria-current="page">${name}</span>` : `<a class="tab" href="${root}${["stats/", QUALITY_PATH][i]}">${name}</a>`).join("")}</nav>`;
 }
+
+// 실행 기록의 사안 이름은 헤드라인에서 온 글이라 그대로 HTML 에 넣지 않는다.
+const escapeHtml = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 // 품질. 셈은 scripts/quality.mjs 가 한다.
 function renderQuality(weeks, lang = "ko") {
@@ -927,7 +932,7 @@ ${strip}
 <p class="og-note">${Q.note(shown.length)}</p>
 <h2 class="sec">${Q.missed}</h2>
 <p class="sec-lede">${hasWeek ? `<a href="${base}week/${last.week}/">${last.week}</a>` : last.week}</p>
-${missed.length ? `<ul class="missed">${missed.map((t) => `<li class="group--${t.field}"><b>${name[t.field]}</b><span>${lang === "en" ? t.en ?? t.topic : t.topic}</span><small>${Q.why[t.out] ?? t.out}</small></li>`).join("")}</ul>` : `<p>${Q.missedNone}</p>`}
+${missed.length ? `<ul class="missed">${missed.map((t) => `<li class="group--${t.field}"><b>${name[t.field]}</b><span>${escapeHtml(lang === "en" ? t.en ?? t.topic : t.topic)}</span><small>${Q.why[t.out] ?? t.out}</small></li>`).join("")}</ul>` : `<p>${Q.missedNone}</p>`}
 ${checked ? `<h2 class="sec">${Q.acc}</h2>
 <p class="sec-lede">${Q.accLede}</p>
 <p class="facts">${Q.facts(checked.facts)}</p>
@@ -1013,7 +1018,7 @@ function renderStats(views, view, lang = "ko") {
     ? `${tiles}
 ${barChart(runs, (r) => r.cost_usd, (v, axis) => (axis ? `$${v}` : usd(v)), S.cost, T.annual, S.hint)}
 ${barChart(runs, minutes, S.min, S.time, T.annual)}
-${more ? `<input type="checkbox" id="more-runs" class="more-toggle">` : ""}<div class="table-scroll"><table class="runs">
+${more ? `<input type="checkbox" id="more-runs" class="more-toggle">` : ""}<div class="table-scroll" tabindex="0" role="region" aria-label="${S.sec}"><table class="runs">
 <thead><tr><th>${S.th[0]}</th><th class="r">${S.th[1]}</th><th class="r">${S.th[2]}</th><th class="r">${S.th[3]}</th><th class="m">${S.th[4]}</th></tr></thead>
 <tbody>${rows}</tbody>
 </table></div>
@@ -1049,7 +1054,7 @@ function longTable(runs, lang, view) {
   }).join("");
   return `<h2 class="sec">${view.q ? S.longQ : S.long}</h2>
 <p class="sec-lede">${S.longLede}</p>
-<div class="table-scroll"><table class="runs">
+<div class="table-scroll" tabindex="0" role="region" aria-label="${view.q ? S.longQ : S.long}"><table class="runs">
 <thead><tr>${S.longTh.map((h, i) => `<th${i ? ' class="r"' : ""}>${h}</th>`).join("")}</tr></thead>
 <tbody>${rows}</tbody>
 </table></div>${tableNotes(runs, lang)}`;

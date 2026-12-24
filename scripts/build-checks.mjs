@@ -5,6 +5,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
+import { marked } from "marked";
 import { OUTLETS_EN } from "./outlets-en.mjs";
 
 // 날짜 칸("9월 21일–26일 (월–토)", "6월 29일–7월 3일 (월–금)", "Sep 21–26 (Mon–Sat)", "Mar 31–Apr 2 (Tue–Thu)")을
@@ -38,6 +39,18 @@ export function dateProblems(value, weekId, lang = "ko") {
   });
   if (dates.length === 2 && dates[0] >= dates[1]) out.push("시작이 끝보다 늦거나 같다");
   return out;
+}
+
+// 원고에 섞인 HTML 태그, 그림, 바깥으로 가는 http(s) 도 사이트 안도 아닌 링크를 찾는다. 원고는 외부 기사를
+// 읽은 에이전트가 쓰고 사람 검토 없이 배포된다. 마크다운 변환기는 HTML 을 그대로 내보내므로, 기사에
+// 심어 둔 코드가 원고로 따라오면 독자의 브라우저에서 돈다.
+export function unsafeMarkup(body) {
+  const found = [];
+  marked.walkTokens(marked.lexer(body), (t) => {
+    if (t.type === "html" || t.type === "image") found.push(t.raw.trim().slice(0, 80));
+    if (t.type === "link" && !/^(https?:\/\/|\.\.?\/|#)/.test(t.href)) found.push(t.raw.slice(0, 80));
+  });
+  return found;
 }
 
 // 원고 검사. SETS 는 언어판 → 종류 → 발행물 목록이다. 경고는 빌드를 멈추지 않는다.
@@ -98,6 +111,10 @@ export function checkContent({ SETS, TEXT, KINDS, CONTENT, placeOf }) {
   const relWeeks = KIND_NAMES.flatMap((kind) => SETS.en[kind].flatMap((d) =>
     [...d.body.replace(/“[^”]*”/g, "").matchAll(/.{0,20}\b(?:this|last|next) week\b.{0,20}/gi)].map((m) => `en/${kind}/${d.id}: …${m[0]}…`)));
   if (relWeeks.length) errors.push(`영문판에 상대 시점 표기가 있다. 날짜로 바꾸거나 뺀다:\n  ${relWeeks.join("\n  ")}`);
+
+  const unsafe = [...Object.values(sets), ...KIND_NAMES.map((k) => SETS.en[k])].flat()
+    .flatMap((p) => unsafeMarkup(p.body).map((m) => `${p.lang === "en" ? "en/" : ""}${p.kind}/${p.id} "${m}"`));
+  if (unsafe.length) errors.push(`원고에 HTML 태그, 그림, 허용하지 않은 링크가 있다:\n  ${unsafe.join("\n  ")}\n  원고는 글과 http(s) 링크만 담는다. 기사에서 따라온 것인지 본다.`);
 
   // 다른 항목을 번호로 가리키면 빌드를 멈춘다. "(국내 2번)" 은 분기호가 항목을 떼어
   // 다시 묶으면 가리킬 곳이 없다. 2026-W31~W38 에서 16곳이 나와 모두 고쳤다.

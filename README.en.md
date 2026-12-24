@@ -14,14 +14,15 @@ The past week's news in five stories each: Korea, World, and AI. Weekly briefing
 
 ## Principles
 
-- **Read every headline of the week.** Each briefing starts from the full headline lists of major outlets and headline sources.
+- **Start from headline lists.** Each briefing starts by reading a full week of lists: the most-read stories and newspaper pages of major Korean outlets, and headlines from international media and company announcements.
 - **Rank by coverage.** How many days and how many outlets carried a story measures how big it was.
-- **Check against the original articles.** Figures, dates, and quotes are written only after checking the source article.
+- **Check against the original articles.** Figures, dates, and quotes are checked against the source article. When a company announcement cannot be opened, its content is checked against articles that covered it.
 - **Write only what was known that week.** The same rule holds when a past briefing is written or corrected later, and every correction is kept in git.
 
 ## How it is made
 
 - AI collects and summarizes the news, following procedures designed by a person. Every item links to its sources.
+- The AI is Claude, made by Anthropic. News about Anthropic also appears in the AI section and is selected by the same rules as any other company.
 - Cost and time, and the outlets cited, are published on the site's Stats page.
 - English editions are translations of the Korean originals. Project documents in `docs/` are written in Korean.
 
