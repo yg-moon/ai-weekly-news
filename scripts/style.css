@@ -421,9 +421,9 @@ footer {
 }
 /* 바닥글 위 간격을 앞의 내용에 맞춘다. 목록은 마지막 발행물의 아래 여백(1rem)만 두어 주간호 사이
    선과 같은 간격이 되게 하고, 이전 호·다음 호 뒤에서는 그 위 선과 같은 간격(1.25rem)을 둬 띠 하나처럼 보이게 한다. */
-.archive + footer { margin-top:0; }
-.og-note + footer { margin-top:1.25rem; }
-.pager + footer { margin-top:1.25rem; }
+main:has(> .archive:last-child) + footer { margin-top:0; }
+main:has(> .og-note:last-child) + footer { margin-top:1.25rem; }
+main:has(> .pager:last-child) + footer { margin-top:1.25rem; }
 footer a { color:var(--muted); }
 footer p { margin:0 0 .5rem; }
 footer p:last-child { margin:0; }
@@ -492,7 +492,7 @@ dialog.fb::backdrop { background:rgba(20,20,18,.38); }
 .search-results { list-style:none; margin:0; padding:0; }
 .search-results li { padding:1.1rem 0; border-top:1px solid var(--line); }
 /* 결과 목록 뒤 바닥글은 결과 사이 선과 같은 간격에 둔다(2026-10-05). */
-.search-results + script + footer { margin-top:0; }
+main:has(> .search-results) + footer { margin-top:0; }
 .sr-title { display:block; font-weight:700; color:var(--text); text-decoration:none; }
 .sr-title:hover { color:var(--accent); }
 .sr-meta { display:block; color:var(--muted); font-size:.8rem; margin:.25rem 0 .45rem; }

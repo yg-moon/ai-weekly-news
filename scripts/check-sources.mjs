@@ -1,8 +1,9 @@
-// 출처 줄을 본다. 세 가지를 짚는다.
+// 출처 줄을 본다. 네 가지를 짚는다.
 //   - 순서: 1차 출처 → 주요 매체 → 보조 매체 (RUNBOOK_WEEKLY 11절)
 //   - 그 분야의 주요 매체가 하나도 없는 것 (8절). 해외 항목에 국내 주요 매체만 있어도 걸린다.
 //     AI 는 연구소 1차 출처도 주요 자리로 본다
 //   - 원문을 받을 수 없는 매체를 쓴 것 (3절, 7절 차단 표)
+//   - 독립 매체가 한 곳뿐인 것 (8절). 발표 주체의 1차 출처와 위키백과는 세지 않는다
 //
 //   node scripts/check-sources.mjs content/week/2026-W38.md
 //
@@ -71,6 +72,8 @@ for (const file of process.argv.slice(2)) {
     const base = (n) => n.replace(/\s*\(Wikipedia\)$/, "");
     if (own && !names.some((n, i) => own.has(base(n)) || (field === "AI" && ranks[i] === 0)))
       flags.push(`${file} [${field}] ${field} 주요 매체 없음: ${names.join(" / ")}`);
+    const outlets = names.filter((n, i) => ranks[i] !== 0 && !/Wikipedia/.test(n));
+    if (outlets.length === 1) flags.push(`${file} [${field}] 독립 매체가 한 곳뿐: ${names.join(" / ")}`);
     // 위키백과 링크는 위키백과를 받은 것이라 인용된 매체가 막혀 있어도 해당하지 않는다.
     for (const n of names)
       if (blocked.has(n)) flags.push(`${file} [${field}] 받을 수 없는 매체: ${n}`);
@@ -79,7 +82,7 @@ for (const file of process.argv.slice(2)) {
 console.log(bad ? `\n순서가 어긋난 항목 ${bad}건` : "순서 어긋남 없음");
 
 if (flags.length) {
-  console.log("\n확인할 것 — 주요 매체에서 먼저 찾고(8절), 막힌 매체는 빼고 받아지는 원문으로 대조한다(3절)");
+  console.log("\n확인할 것 — 주요 매체에서 먼저 찾고, 한 곳뿐이면 다른 매체를 더 찾고(8절), 막힌 매체는 빼고 받아지는 원문으로 대조한다(3절)");
   for (const f of flags) console.log("  " + f);
 }
 

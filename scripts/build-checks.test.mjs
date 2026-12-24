@@ -7,7 +7,7 @@ import { createHash } from "node:crypto";
 import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { checkContent, dateProblems, checkSelectedFill, checkThemeContrast, checkStickyHover, missingRuns, badSelections, badScreens, badFacts, badRankings, changedTopics, rankScore } from "./build-checks.mjs";
+import { checkContent, unsafeMarkup, dateProblems, checkSelectedFill, checkThemeContrast, checkStickyHover, missingRuns, badSelections, badScreens, badFacts, badRankings, changedTopics, rankScore } from "./build-checks.mjs";
 
 const GROUPS = { 국내: "korea", 해외: "world", AI: "ai" };
 const KINDS = { week: { groups: GROUPS }, quarter: { groups: GROUPS }, year: { groups: GROUPS } };
@@ -64,6 +64,15 @@ test("맞는 원고는 통과한다", () => {
 test("긴 제목과 부제를 잡는다", () => {
   assert.match(run({ ko: { week: [doc("week", "2026-W39", weekBody("아주 긴 제목이 스물여섯 자를 훌쩍 넘어가 버리는 경우의 예시"))] } }), /제목이 길거나/);
   assert.match(run({ ko: { week: [doc("week", "2026-W39", weekBody("사안 — 부제"))] } }), /제목이 길거나/);
+});
+
+test("원고에 섞인 HTML, 그림, 위험한 링크를 잡는다", () => {
+  const week = (what) => run({ ko: { week: [doc("week", "2026-W39", weekBody("국내 사안", what))] } });
+  assert.match(week("일이 있었다. <script>fetch('//x')</script>"), /HTML 태그/);
+  for (const bad of ["<img src=x onerror=alert(1)>", "![그림](https://example.com/a.png)", "[글](javascript:alert(1))", "[글](javascript&#58;alert(1))", "[글](data:text/html,x)", "<!-- 숨은 글 -->"])
+    assert.equal(unsafeMarkup(`일이 있었다. ${bad}`).length > 0, true, bad);
+  for (const good of ["3 < 5 이고 7 > 2 다.", "[글](https://example.com/a)", "[W39 국내 1](../../week/2026-W39/#korea-1)", "[피드백](#feedback)", "[통계](../stats/)"])
+    assert.deepEqual(unsafeMarkup(good), [], good);
 });
 
 test("다른 항목을 번호로 가리키면 잡는다", () => {

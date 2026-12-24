@@ -14,9 +14,9 @@ The past week's news in five stories each: Korea, World, and AI. Weekly briefing
 
 ## Principles
 
-- **Read every headline of the week.** Each briefing starts from the full headline lists of major outlets and headline sources.
+- **Read a full week of headline lists.** Each briefing starts from the full headline lists of major outlets and headline sources.
 - **Rank by coverage.** How many days and how many outlets carried a story measures how big it was.
-- **Check against the original articles.** Figures, dates, and quotes are written only after checking the source article.
+- **Check against the original articles.** Figures, dates, and quotes are checked against the source articles.
 - **Write only what was known that week.** The same rule holds when a past briefing is written or corrected later, and every correction is kept in git.
 
 ## How it is made
