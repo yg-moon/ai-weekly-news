@@ -20,6 +20,4 @@ Stories are ranked by **how big the coverage was that week**. The count is how m
 
 AI collects and summarizes the news, and a person sets the selection criteria and the process. A person does not review every item. Instead, figures, dates and quotes are checked against the original articles, and **every item links to its sources**. You can check anything doubtful in the original right away.
 
-The AI is **Claude**, made by Anthropic. News about Anthropic also appears in the AI section and is selected by the same rules as any other company.
-
 Cost and time are on the [Stats](../stats/) page, and all rules and code are on [GitHub](https://github.com/yg-moon/ai-weekly-news). If you find a mistake or have a request, please tell us through [Feedback](#feedback) below.
