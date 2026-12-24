@@ -104,6 +104,7 @@ const TEXT = {
       desc: "언론이 크게 다룬 사안을 얼마나 실었는지, 본문이 출처와 얼마나 맞는지.",
       sec: "크게 다뤄진 사안을 담은 비율",
       lede: "언론이 가장 크게 다룬 다섯 사안 가운데 몇 건을 실었는지 봅니다. 국내는 일간지 1면, 해외는 국내외 신문과 방송, AI는 기술 매체의 보도량으로 셉니다.",
+      goal: "100%가 목표는 아닙니다. 크게 보도됐더라도 정치인의 발언처럼 말만 나오고 실제로 정해진 것이 없는 사안이나, 지난주와 달라진 것이 없는 사안은 싣지 않을 수 있습니다.",
       note: (n) => `최근 ${n}주. 칸 하나가 한 사안이고, 칠한 칸은 실은 사안입니다.`,
       of: (n) => `5건 중 ${n}건`, none: "값 없음",
       missed: "크게 다뤄졌지만 싣지 않은 사안", missedNone: "상위 다섯 사안을 모두 실었습니다.",
@@ -162,6 +163,7 @@ const TEXT = {
       desc: "How many of the most covered stories were published, and how well the text matches its sources.",
       sec: "Share of the biggest stories published",
       lede: "How many of the five most covered stories each week made it into the briefing. Coverage is counted on newspaper front pages for Korea, in Korean and international newspapers and broadcasters for the world, and in tech media for AI.",
+      goal: "The goal is not 100%. A widely covered story may be left out if it was only talk, such as a politician’s remarks with nothing decided, or if nothing has changed since the week before.",
       note: (n) => `Last ${n} weeks. Each cell is one story, and a filled cell is a story that was published.`,
       of: (n) => `${n} of 5`, none: "no data",
       missed: "Widely covered but not published", missedNone: "All five of the biggest stories were published.",
@@ -916,6 +918,7 @@ function renderQuality(weeks, lang = "ko") {
 ${sectionTabs(1, base, lang)}
 <h2 class="sec">${Q.sec}</h2>
 <p class="sec-lede">${Q.lede}</p>
+<p class="sec-lede">${Q.goal}</p>
 <div class="tiles three">${tiles}</div>
 <div class="strip" style="--n:${shown.length}">
 ${strip}
