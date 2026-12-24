@@ -259,7 +259,7 @@ echo "영문 항목: $(grep -c '<article class="item"' /tmp/pub-en.html)건"
 
 ## 9. 연말 연간호
 
-대상 분기가 4분기이고 완성본을 발행했으면 [`RUNBOOK_YEARLY.md`](RUNBOOK_YEARLY.md) 를 읽고 그 절차를 이어서 수행한다.
+대상 분기가 4분기이고 완성본을 발행했으면 [`RUNBOOK_YEARLY.md`](RUNBOOK_YEARLY.md) 를 읽고 그 절차를 이어서 수행한다. 첫 연간호(2026)는 PR 까지만 만들고 병합하지 않는다.
 
 ## 제목과 경로 규약
 
