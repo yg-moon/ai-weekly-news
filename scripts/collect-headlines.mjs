@@ -2,17 +2,19 @@
 // 검색으로 후보를 찾으면 검색어가 결과를 정하므로, 후보 풀은 이 목록에서 시작한다.
 // RUNBOOK_WEEKLY 2절 참고.
 //
-//   node scripts/collect-headlines.mjs 2026-08-31 2026-09-06 [domestic|front|world|tech|ai|aimedia|cnn]
+//   node scripts/collect-headlines.mjs 2026-08-31 2026-09-06 [domestic|front|world|tech|ai|aimedia|cnn] [--papers <파일>]
 //
 // domestic  네이버 뉴스 랭킹 — 날짜별·언론사별 많이 본 기사
 // front     10개 일간지 A1면 — 대상 주 화요일 ~ 다음 주 월요일 신문. 신문 없는 날은 연합 주요뉴스로 메운다
+//           --papers 를 주면 같은 응답에 든 모든 면의 제목을 그 파일에 쓴다. 해외 보도량을 센다(요청은 늘지 않는다)
 // world     Wikipedia Portal:Current events(날짜별, 인용 URL 포함)와 The Independent 일별 사이트맵(해외·경제)
 // tech      Hacker News 프런트 페이지 — 날짜별 기술 화제
 // ai        AI 연구소·기업 뉴스룸 1차 출처
 // aimedia   TechCrunch·The Verge 날짜별 AI 기사 — AI 의 보도량을 센다
-// cnn       CNN 해외·정치·경제 기사 목록 — 고른 해외 사안의 원문을 찾는 데만 쓴다. 보도량에 넣지 않는다
+// cnn       CNN 해외·정치·경제 기사 목록 — 해외 보도량을 세고, 고른 사안의 원문을 찾는다
 
 import { execFileSync } from "node:child_process";
+import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const UA =
@@ -106,22 +108,28 @@ const FRONT_PAPERS = [
 const addDays = (day, n) => new Date(Date.parse(day + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
 const weekday = (day) => WEEKDAYS[new Date(day + "T00:00:00Z").getUTCDay()];
 
-// 지면 보기 한 쪽에서 A1면 기사를 꺼낸다. 그날 신문이 없으면 빈 배열이다.
+// 지면 보기 한 쪽에서 면마다 기사를 꺼낸다. 그날 신문이 없으면 빈 배열이다.
 // 쪽 머리의 날짜가 요청한 날과 다르면 다른 날 지면이 온 것이라 버린다.
-export function parseFront(html, ymd) {
+export function parsePaper(html, ymd) {
   const shown = html.match(/(\d{4})\.(\d\d)\.(\d\d)\.[월화수목금토일]/);
   if (shown && shown.slice(1).join("") !== ymd) return [];
+  const pages = [];
   for (const brick of html.split("newspaper_brick_item").slice(1)) {
     const page = brick.match(/page_notation"><em>([^<]*)<\/em>/);
     if (!page) continue;
-    if (!["A1", "1"].includes(page[1].trim())) continue;
     const items = [];
     for (const m of brick.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>[\s\S]*?<strong>([\s\S]*?)<\/strong>/g))
       items.push({ title: clean(m[2]), url: m[1].split("?")[0] });
-    return items;
+    pages.push({ page: page[1].trim(), items });
   }
-  return [];
+  return pages;
 }
+
+export const frontOf = (pages) => pages.find((p) => ["A1", "1"].includes(p.page))?.items ?? [];
+export const parseFront = (html, ymd) => frontOf(parsePaper(html, ymd));
+
+// 사설·칼럼은 사안을 얼마나 다뤘는지가 아니라 논평이라 전체 지면 목록에서 뺀다.
+const OPINION = /^\[?(사설|칼럼|기고)|\[(사설|칼럼|기고)/;
 
 // 연합뉴스 주요뉴스 이력. 하루 100건에서 잘린다.
 export function parseYna(html) {
@@ -135,11 +143,12 @@ export function parseYna(html) {
 // 월요일 신문은 앞 주 토·일 사건을 싣는다. 그래서 대상 주 화요일 신문부터 다음 주
 // 월요일 신문까지 센다. 창 끝에 신문 없는 날(휴간)이 걸리면 휴간 뒤 첫 발행일까지 늘린다.
 // 신문이 하나도 없는 날은 연합 주요뉴스로 메운다. 이 두 묶음은 따로 센다.
-function front(from, to) {
+function front(from, to, papersFile) {
   const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
   const end0 = addDays(to, 1);
   const days = [];
   const out = [];
+  const whole = [];
   const empty = [];
   for (let day = addDays(from, 1); day <= end0 || (empty.at(-1) === days.at(-1) && day <= addDays(end0, 7)); day = addDays(day, 1)) {
     if (day > today) {
@@ -151,14 +160,17 @@ function front(from, to) {
     let papers = 0;
     let failed = 0;
     for (const [oid, name] of FRONT_PAPERS) {
-      let items;
+      let pages;
       try {
-        items = parseFront(get(`https://media.naver.com/press/${oid}/newspaper?date=${ymd}`), ymd);
+        pages = parsePaper(get(`https://media.naver.com/press/${oid}/newspaper?date=${ymd}`), ymd);
       } catch (e) {
         failed++;
-        console.error(`경고: front ${name} ${day} 를 못 받았다 (${e.message}). 이 신문의 1면이 빠진다.`);
+        console.error(`경고: front ${name} ${day} 를 못 받았다 (${e.message}). 이 신문의 지면이 빠진다.`);
         continue;
       }
+      const all = pages.flatMap((p) => p.items).filter((i) => !OPINION.test(i.title));
+      if (all.length) whole.push(`\n### ${day} (${weekday(day)}) · ${name}\n${all.map((i) => `- ${i.title}`).join("\n")}`);
+      const items = frontOf(pages);
       if (!items.length) continue;
       papers++;
       out.push({ group: `${day} (${weekday(day)}) · ${name} A1`, items });
@@ -168,6 +180,7 @@ function front(from, to) {
     empty.push(day);
     console.error(`경고: front ${day} 는 신문이 없다. 연합 주요뉴스로 메운다.`);
   }
+  if (papersFile) writeFileSync(papersFile, `# papers\n${whole.join("\n")}\n`);
   if (days.at(-1) > end0) console.error(`front: 휴간 탓에 창을 ${days.at(-1)} 까지 늘렸다.`);
   for (const day of empty) {
     try {
@@ -238,7 +251,7 @@ const FEEDS = [
 // 해외 보조였던 NPR world·business 날짜 아카이브는 2026-12-07 부터 수집하지 않는다. 2026-W49 정기 실행에서
 // 7일 모두 Akamai "Access Denied" 가 왔고, NPR robots.txt 가 Claude 계열 접속(Claude-User 등)을 막는다.
 // 그 전에는 The Guardian 날짜 목록을 썼고 2026-11-09 부터 막혔다(experiments/exp4-guardian-block).
-// 지난 호의 NPR 묶음은 count-topics.mjs 가 그대로 센다. 지금 보조는 The Independent 다(아래 world).
+// 지금 보조는 The Independent 다(아래 world).
 
 // 응답이 200 이어도 기사 목록이 없으면 받지 못한 것으로 본다. 봇 확인 페이지가 200 으로 와서
 // The Guardian 이 0건으로 조용히 빠진 적이 있다(2026-11-09).
@@ -430,8 +443,9 @@ function world(from, to) {
   return out;
 }
 
-// ---------- 해외 원문 찾기 ----------
-// 위키가 인용하지 않은 사안은 주요 매체 기사의 주소를 알 길이 없어 출처가 The Independent 로 쏠렸다(experiments/exp7-cnn-list).
+// ---------- CNN 기사 목록 ----------
+// 해외 보도량을 세고(experiments/exp8-quality-metrics), 고른 사안의 원문을 찾는다. 위키가 인용하지 않은 사안은
+// 주요 매체 기사의 주소를 알 길이 없어 출처가 The Independent 로 쏠렸다(experiments/exp7-cnn-list).
 // CNN 은 분야마다 달별 사이트맵이 있고 주소에 발행일이 있다. 제목이 없어 주소의 단어열을 쓴다.
 export function parseCnn(xml) {
   const out = new Map();
@@ -448,7 +462,7 @@ function cnn(from, to) {
         const xml = assertListing(get(`https://www.cnn.com/sitemap/article/${section}/${month.replace("-", "/")}.xml`), "<urlset", "CNN");
         for (const i of parseCnn(xml)) if (i.day >= from && i.day <= to) all.set(i.url, i);
       } catch (e) {
-        console.error(`경고: cnn ${section} ${month} 를 못 받았다 (${e.message}). 이 목록에서 원문을 찾지 못한다.`);
+        console.error(`경고: cnn ${section} ${month} 를 못 받았다 (${e.message}). 보도량에서 그 분야가 빠지고 원문도 찾지 못한다.`);
       }
     }
   const days = [...new Set([...all.values()].map((i) => i.day))].sort();
@@ -463,11 +477,13 @@ const RANGE_SOURCES = { front, world, ai, aimedia, cnn };
 // 테스트가 파싱 함수만 가져다 쓸 때는 받지 않는다.
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
+  const pi = args.indexOf("--papers");
+  const papersFile = pi >= 0 ? args.splice(pi, 2)[1] : undefined;
   const ALL = { ...SOURCES, ...RANGE_SOURCES };
   const [from, to] = args.filter((a) => !ALL[a]);
   const want = args.filter((a) => ALL[a]);
   if (!from || !to) {
-    console.error("usage: node scripts/collect-headlines.mjs <YYYY-MM-DD> <YYYY-MM-DD> [domestic|front|world|tech|ai|aimedia|cnn]");
+    console.error("usage: node scripts/collect-headlines.mjs <YYYY-MM-DD> <YYYY-MM-DD> [domestic|front|world|tech|ai|aimedia|cnn] [--papers <파일>]");
     process.exit(1);
   }
   const picked = want.length ? want : Object.keys(ALL);
@@ -476,7 +492,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.log(`\n${"=".repeat(70)}\n# ${src}\n${"=".repeat(70)}`);
     if (RANGE_SOURCES[src]) {
       // 구간 단위로 한 번만 받는다.
-      for (const g of RANGE_SOURCES[src](from, to)) {
+      for (const g of RANGE_SOURCES[src](from, to, papersFile)) {
         console.log(`\n### ${g.group}`);
         for (const it of g.items) console.log(`- ${it.title}${it.url ? `\n  ${it.url}` : ""}`);
       }

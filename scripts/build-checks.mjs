@@ -396,6 +396,29 @@ export function badRankings(runs, quarters, weeks, placeOf) {
 const SELECTION_FROM = "2026-W41";
 const CLICK_TOP_FROM = "2026-W47";
 const CLICK_TOP_OUTS = ["중복", "원문 확인 불가", "연예·생활"];
+// 해외 보도량을 국내 신문·The Independent·CNN 의 보도 비율로, AI 보도량을 기사 수로 바꾼 첫 호(2026-12-23, exp8).
+// 앞선 호의 기록은 옛 방식으로 센 값 그대로 두고 옛 기준으로 본다.
+const COVERAGE_FROM = "2026-W52";
+const WORLD_TOP_OUTS = CLICK_TOP_OUTS;
+const sizeOf = (field, week, t) =>
+  field === "korea" ? [t.outlets, t.days, t.click[1], t.click[0]]
+  : week < COVERAGE_FROM ? [t.outlets, t.days]
+  : field === "world" ? [t.score, t.papers ?? 0]
+  : [t.articles, t.outlets, t.days];
+const bySize = (field, week) => (a, b) => {
+  const x = sizeOf(field, week, a), y = sizeOf(field, week, b);
+  const i = x.findIndex((v, k) => v !== y[k]);
+  return i < 0 ? 0 : y[i] - x[i];
+};
+// 해외 보도량 1·2위인데 빠진 사안. 허용된 이유로 뺀 사안은 자리를 차지하지 않고, 같은 값이면 실린 사안이 먼저다.
+function worldTopMisses(list, week) {
+  const cmp = bySize("world", week);
+  return list
+    .filter((t) => !WORLD_TOP_OUTS.includes(t.out))
+    .sort((a, b) => cmp(a, b) || Boolean(b.rank) - Boolean(a.rank))
+    .slice(0, 2)
+    .filter((t) => t.out);
+}
 function clickTopMisses(list) {
   const key = (t) => t.click[0] * 1000 + t.click[1];
   const top = Math.max(...list.map(key));
@@ -415,7 +438,8 @@ export function badSelections(runs) {
           const name = typeof t?.topic === "string" ? t.topic : JSON.stringify(t);
           const bad = [];
           if (typeof t?.topic !== "string") bad.push("topic");
-          if (typeof t?.days !== "number" || typeof t?.outlets !== "number") bad.push("days·outlets");
+          const need = r.week < COVERAGE_FROM || f === "korea" ? ["days", "outlets"] : f === "world" ? ["score"] : ["articles", "outlets", "days"];
+          if (need.some((k) => typeof t?.[k] !== "number")) bad.push(need.join("·"));
           if (f === "korea" && !(Array.isArray(t?.click) && t.click.length === 2 && t.click.every((n) => typeof n === "number"))) bad.push("click");
           const isRank = [1, 2, 3, 4, 5].includes(t?.rank), isOut = typeof t?.out === "string" && t.out !== "";
           if (isRank === isOut || (t?.rank !== undefined && !isRank) || (t?.out !== undefined && !isOut)) bad.push("rank 1~5 와 out 중 하나");
@@ -429,16 +453,14 @@ export function badSelections(runs) {
         // 매체 보도 없는 AI 발표는 막지 않고, 실을 이유와 그 사안을 다룬 다른 매체를 over 에 남긴다(2026-10-11, exp2).
         const silent = f === "ai" ? list.filter((t) => t.rank && t.outlets === 0 && !hasOver(t)).map((t) => `${where} rank ${t.rank} "${t.topic}" 는 aimedia 0곳이라 over 가 있어야 한다`) : [];
         // 1면 우선 순서가 실제로 지켜지는지 본다(2026-10-08). 더 크게 다뤄진 사안을 아래에 두거나 뺐으면 over 로 이유를 댄다.
-        const size = (t) => (f === "korea" ? [t.outlets, t.days, t.click[1], t.click[0]] : [t.outlets, t.days]);
-        const bigger = (a, b) => {
-          const x = size(a), y = size(b);
-          const i = x.findIndex((v, k) => v !== y[k]);
-          return i >= 0 && x[i] > y[i];
-        };
+        const cmp = bySize(f, r.week);
+        const bigger = (a, b) => cmp(a, b) < 0;
         // 게이트를 통과한 클릭 1위 국내 사안은 싣는다(2026-11-24). 날 수, 곳 수 순으로 가장 큰 사안이 빠졌으면
         // 빼는 이유가 해외 중복·같은 항목에 갈래로 넣음(중복), 원문 확인 불가, 연예·생활이어야 한다. 같은 값이 여럿이면 모두 본다.
         const clickTop = f === "korea" && r.week >= CLICK_TOP_FROM ? clickTopMisses(list).map((t) => `${where} 클릭 1위 "${t.topic}" 를 "${t.out}" 로 뺐다. 빼도 되는 이유는 ${CLICK_TOP_OUTS.join(", ")} 뿐이다`) : [];
-        return silent.concat(clickTop, list
+        // 해외 보도량 1·2위는 싣는다(2026-12-23). 계속되는 전쟁이 국면을 바꾼 일이 없다는 이유로 빠져 그 주의 가장 큰 뉴스가 없었다.
+        const worldTop = f === "world" && r.week >= COVERAGE_FROM ? worldTopMisses(list, r.week).map((t) => `${where} 보도량 1·2위 "${t.topic}" 를 "${t.out}" 로 뺐다. 빼도 되는 이유는 ${WORLD_TOP_OUTS.join(", ")} 뿐이다`) : [];
+        return silent.concat(clickTop, worldTop, list
           .filter((a) => a.rank && !hasOver(a) && !(f === "ai" && a.outlets === 0))
           .flatMap((a) => {
             const b = list.find((t) => (t.out || t.rank > a.rank) && bigger(t, a));

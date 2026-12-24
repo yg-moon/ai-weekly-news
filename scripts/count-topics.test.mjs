@@ -3,7 +3,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseHeadlines, parseDefs, countTopics, outletOf, formatDetail } from "./count-topics.mjs";
+import { parseHeadlines, parseDefs, countTopics, formatDetail } from "./count-topics.mjs";
 
 const head = (src) => `\n${"=".repeat(70)}\n# ${src}\n${"=".repeat(70)}\n`;
 
@@ -62,15 +62,40 @@ const WORLD = head("world") + `
 - Russia launches another large drone attack on Kyiv overnight. (The Guardian)
   https://www.theguardian.com/world/2026/sep/29/k
 
-### 2026-09-28 · The Guardian
-- Kyiv hit by drones as Russia escalates
-  https://www.theguardian.com/world/2026/sep/28/a
-- Kyiv residents shelter in metro
-  https://www.theguardian.com/world/2026/sep/28/b
+### 2026-09-28 · The Independent
+- kyiv drones russia escalates
+  https://www.independent.co.uk/news/world/europe/a-b1.html
+- kyiv residents shelter metro
+  https://www.independent.co.uk/news/world/europe/b-b2.html
 
-### 2026-09-29 · The Guardian
-- Zelenskyy visits Kyiv blast site
-  https://www.theguardian.com/world/2026/sep/29/c
+### 2026-09-29 · The Independent
+- nepal flood dozens dead
+  https://www.independent.co.uk/news/world/asia/c-b3.html
+`;
+
+const PAPERS = head("papers") + `
+### 2026-09-29 (화) · 조선일보
+- 키이우에 또 드론… 4명 숨져
+- 러 드론, 키이우 지하철역 덮쳐
+
+### 2026-09-29 (화) · 한겨레
+- 네팔 홍수로 수십 명 사망
+
+### 2026-09-30 (수) · 조선일보
+- 우크라 “키이우 방공망 바닥”
+
+### 2026-09-30 (수) · 한겨레
+- 부동산 대책 발표
+`;
+
+const CNN = head("cnn") + `
+### 2026-09-28 · CNN
+- Kyiv hit by drones as Russia escalates
+  https://edition.cnn.com/2026/09/28/europe/a
+
+### 2026-09-29 · CNN
+- Kyiv residents shelter in metro
+  https://edition.cnn.com/2026/09/29/europe/b
 `;
 
 const AIMEDIA = head("aimedia") + `
@@ -89,7 +114,7 @@ const AIMEDIA = head("aimedia") + `
   https://techcrunch.com/c
 `;
 
-const items = [FRONT, DOMESTIC, WORLD, AIMEDIA].flatMap((t) => parseHeadlines(t, "x"));
+const items = [FRONT, DOMESTIC, WORLD, PAPERS, CNN, AIMEDIA].flatMap((t) => parseHeadlines(t, "x"));
 
 test("헤드라인 파일을 소스·날짜·매체별 항목으로 읽는다", () => {
   const front = items.filter((i) => i.kind === "front");
@@ -97,8 +122,8 @@ test("헤드라인 파일을 소스·날짜·매체별 항목으로 읽는다", 
   assert.deepEqual(front[0], { source: "front", kind: "front", day: "2026-09-29", outlet: "조선일보", title: "軍 “DMZ 폭발, 北 지뢰 가능성 매우 높다”", urls: ["https://n.news.naver.com/article/newspaper/023/1"] });
   assert.equal(items.filter((i) => i.kind === "yna")[0].day, "2026-10-04");
   assert.deepEqual(items.filter((i) => i.kind === "click").map((i) => `${i.day} ${i.outlet}`), ["2026-09-28 KBS", "2026-09-28 KBS", "2026-09-28 SBS", "2026-09-29 KBS"]);
-  assert.deepEqual(items.find((i) => i.kind === "wiki").urls.map(outletOf), ["reuters.com", "apnews.com", "cnn.com"]);
-  assert.equal(outletOf("https://www.bbc.co.uk/news/x"), "bbc.co.uk");
+  assert.equal(items.find((i) => i.kind === "wiki").urls.length, 3);
+  assert.deepEqual(items.filter((i) => i.kind === "paper").map((i) => `${i.day} ${i.outlet}`).slice(0, 3), ["2026-09-29 조선일보", "2026-09-29 조선일보", "2026-09-29 한겨레"]);
 });
 
 test("국내: 1면 날·곳, 연합은 따로 건수, 클릭은 [날, 곳]", () => {
@@ -115,21 +140,38 @@ test("정의의 exclude 와 --exclude 가 걸린 제목을 뺀다", () => {
   assert.deepEqual([g.days, g.outlets, g.articles], [1, 2, 2]);
 });
 
-test("해외: (날짜, 매체) 쌍을 세고 Guardian 은 하루 1곳, 위키가 인용한 Guardian 과도 겹치지 않는다", () => {
-  const defs = parseDefs(JSON.stringify([{ field: "world", topic: "키이우 공습", pattern: "Kyiv" }]));
-  const [w] = countTopics(items, defs).result.world;
-  // 9/28 reuters·apnews·cnn·guardian, 9/29 guardian 하나(위키 인용 + 목록)
-  assert.deepEqual(w, { topic: "키이우 공습", days: 2, outlets: 5, media: 4, articles: 5 });
+const KYIV = parseDefs(JSON.stringify([{ field: "world", topic: "키이우 공습", pattern: "Kyiv|키이우" }]));
+
+test("해외: 국내 신문·Independent·CNN 의 보도 비율을 평균한다. 위키는 세지 않는다", () => {
+  const { result, hits } = countTopics(items, KYIV);
+  // 신문 (날짜, 신문) 4쌍 중 2쌍, Independent 2일 중 1일, CNN 2일 중 2일
+  assert.deepEqual(result.world[0], { topic: "키이우 공습", score: 67, papers: 50, ind: 50, cnn: 100 });
+  const detail = formatDetail(hits);
+  assert.match(detail, /  P 0929 조선일보 키이우에 또 드론/);
+  assert.match(detail, /  I 0928 independent\.co\.uk kyiv drones/);
+  assert.match(detail, /  N 0928 cnn\.com Kyiv hit by drones/);
+  assert.doesNotMatch(detail, /Russian drones strike Kyiv/);
 });
 
-test("AI: aimedia 의 날·매체 수, 정렬은 큰 것부터", () => {
+test("해외: 통째로 못 받은 곳은 평균에서 빼고 null 로 남긴다", () => {
+  const [w] = countTopics(items.filter((i) => i.kind !== "independent"), KYIV).result.world;
+  assert.deepEqual(w, { topic: "키이우 공습", score: 75, papers: 50, ind: null, cnn: 100 });
+  const [none] = countTopics(items.filter((i) => i.kind === "wiki"), KYIV).result.world;
+  assert.deepEqual(none, { topic: "키이우 공습", score: 0, papers: null, ind: null, cnn: null });
+});
+
+test("AI: 기사 수로 매기고, 같으면 매체 수로 가른다", () => {
   const defs = parseDefs(JSON.stringify([
     { field: "ai", topic: "딥페이크", pattern: "deepfake" },
     { field: "ai", topic: "Sora", pattern: "sora" },
+    { field: "ai", topic: "출시", pattern: "launches|hands on" },
+    { field: "ai", topic: "앱", pattern: "tops|launches" },
   ]));
   const { result, hits } = countTopics(items, defs);
   assert.deepEqual(result.ai, [
     { topic: "Sora", days: 2, outlets: 2, articles: 4 },
+    { topic: "출시", days: 1, outlets: 2, articles: 2 },
+    { topic: "앱", days: 1, outlets: 1, articles: 2 },
     { topic: "딥페이크", days: 1, outlets: 1, articles: 1 },
   ]);
   assert.match(formatDetail(hits), /## ai Sora \(4건\)\n  A 0930 TechCrunch OpenAI launches Sora app/);
@@ -142,58 +184,4 @@ test("실험 형식의 TSV 정의를 국내 사안으로 읽는다", () => {
     { field: "korea", topic: "N 아시안게임", pattern: "亞게임|아시안게임", exclude: "축구" },
   ]);
   assert.throws(() => parseDefs('[{"field":"econ","topic":"x","pattern":"y"}]'), /field/);
-});
-
-test("해외: NPR 묶음은 하루 1곳, 위키가 같은 날 인용한 NPR 과 한 쌍이다", () => {
-  const text = head("world") + `
-### 2026-09-16 · Business and economy
-- The Federal Reserve raises its benchmark interest rate by a quarter point. (NPR)
-  https://www.npr.org/2026/09/16/x
-
-### 2026-09-16 · NPR
-- The Fed raises interest rates for the first time in over three years
-  https://www.npr.org/2026/09/16/a
-- How will the Fed's interest rate hike affect costs?
-  https://www.npr.org/2026/09/16/b
-
-### 2026-09-17 · NPR
-- Mortgage rates jump after the Fed hike
-  https://www.npr.org/2026/09/17/c
-
-### 2026-09-17 · The Guardian
-- Fed rate rise rattles emerging markets
-  https://www.theguardian.com/world/2026/sep/17/d
-`;
-  const its = parseHeadlines(text, "world");
-  assert.deepEqual(its.filter((i) => i.kind === "npr").map((i) => `${i.day} ${i.outlet}`), ["2026-09-16 npr.org", "2026-09-16 npr.org", "2026-09-17 npr.org"]);
-  const defs = parseDefs(JSON.stringify([{ field: "world", topic: "연준 인상", pattern: "Fed(eral Reserve)?\\b" }]));
-  const { result, hits } = countTopics(its, defs);
-  // 9/16 npr.org(위키 인용 + 목록 2건), 9/17 npr.org·theguardian.com
-  assert.deepEqual(result.world[0], { topic: "연준 인상", days: 2, outlets: 3, media: 2, articles: 5 });
-  assert.match(formatDetail(hits), /  N 0916 npr\.org The Fed raises/);
-});
-
-test("해외: Independent 묶음은 하루 1곳, 위키가 같은 날 인용한 Independent 와 한 쌍이다", () => {
-  const text = head("world") + `
-### 2026-09-17 · Business and economy
-- The Federal Reserve raises its benchmark interest rate by a quarter point. (The Independent)
-  https://www.independent.co.uk/news/world/americas/fed-x-b1.html
-
-### 2026-09-17 · The Independent
-- fed interest rate decision announcement trump
-  https://www.independent.co.uk/news/world/americas/us-politics/fed-interest-rate-decision-announcement-trump-b3051444.html
-- trump federal reserve raise rant
-  https://www.independent.co.uk/news/world/americas/us-politics/trump-federal-reserve-raise-rant-b3051522.html
-
-### 2026-09-18 · The Independent
-- wall street federal reserve tokyo asian japan
-  https://www.independent.co.uk/news/wall-street-federal-reserve-tokyo-asian-japan-b3052240.html
-`;
-  const its = parseHeadlines(text, "world");
-  assert.deepEqual(its.filter((i) => i.kind === "independent").map((i) => `${i.day} ${i.outlet}`), ["2026-09-17 independent.co.uk", "2026-09-17 independent.co.uk", "2026-09-18 independent.co.uk"]);
-  const defs = parseDefs(JSON.stringify([{ field: "world", topic: "연준 인상", pattern: "\\bfed\\b|federal reserve" }]));
-  const { result, hits } = countTopics(its, defs);
-  // 9/17 independent.co.uk(위키 인용 + 목록 2건), 9/18 independent.co.uk
-  assert.deepEqual(result.world[0], { topic: "연준 인상", days: 2, outlets: 2, media: 1, articles: 4 });
-  assert.match(formatDetail(hits), /  I 0917 independent\.co\.uk fed interest rate/);
 });
