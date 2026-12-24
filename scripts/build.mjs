@@ -1,5 +1,5 @@
 // content/{week,quarter,year}/*.md → site/
-// data/runs/*.json → site/stats/
+// data/runs/*.json → site/stats/ (품질은 data/quality-backfill.json 도)
 // 프론트매터는 평면 key: value 만 지원한다. 그 이상이 필요해지면 그때 파서를 바꾼다.
 
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync, cpSync } from "node:fs";
@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { marked } from "marked";
 import { OUTLETS_EN } from "./outlets-en.mjs";
 import { checkContent, checkSite } from "./build-checks.mjs";
+import { FIELDS as QUALITY_FIELDS, WEEKS_SHOWN, qualityWeeks, published, coverRate, missedOf, namesMissing } from "./quality.mjs";
 import { itemsOf, findItems, positions } from "./search.mjs";
 import { keepNames, keepKorean } from "./linebreak.mjs";
 import { VERSION_FILE, hashSite, kst, headCommit, pickUpdated, fetchLive } from "./site-version.mjs";
@@ -98,6 +99,20 @@ const TEXT = {
       outletHead: (items, n) => `항목 ${items}건 · 매체 ${n}곳`, rest: (n) => `그 밖 ${n}곳`,
       outletNote: "숫자는 그 매체를 출처로 단 항목 수, 퍼센트는 그 분야 항목 가운데 차지하는 비율입니다. 한 항목이 여러 매체를 출처로 달기 때문에 퍼센트를 더하면 100%를 넘습니다.",
     },
+    ql: {
+      tabs: ["발행", "품질"],
+      desc: "언론이 크게 다룬 사안을 얼마나 실었는지, 본문이 출처와 얼마나 맞는지.",
+      sec: "크게 다뤄진 사안을 담은 비율",
+      lede: "언론이 가장 크게 다룬 다섯 사안 가운데 몇 건을 실었는지 봅니다. 국내는 일간지 1면, 해외는 국내외 신문과 방송, AI는 기술 매체의 보도량으로 셉니다.",
+      goal: "100%가 목표는 아닙니다. 크게 보도됐더라도 정치인의 발언처럼 말만 나오고 실제로 정해진 것이 없는 사안이나, 지난주와 달라진 것이 없는 사안은 싣지 않을 수 있습니다.",
+      note: (n) => `최근 ${n}주. 칸 하나가 한 사안이고, 칠한 칸은 실은 사안입니다.`,
+      of: (n) => `5건 중 ${n}건`, none: "값 없음",
+      missed: "크게 다뤄졌지만 싣지 않은 사안", missedNone: "상위 다섯 사안을 모두 실었습니다.",
+      why: { 예고: "예고 단계", 단발: "단발 사안", "국면 없음": "새 전개 없음", "원문 확인 불가": "원문 확인 불가", 발언: "발언 단계", 경계: "확정 전이거나 겹침", "연예·생활": "연예·생활" },
+      acc: "사실 정확도", accLede: "다른 AI가 본문을 출처 원문과 한 문장씩 대조한 결과입니다. 어긋난 곳은 고쳤습니다.",
+      facts: ({ claims, wrong, unconfirmed }) => `${claims}<small>개 사실 가운데 어긋남</small> ${wrong}<small>개, 확인 못 함</small> ${unconfirmed}<small>개</small>`,
+      scope: "전체 15건",
+    },
   },
   en: {
     dir: "en/", locale: "en_US", name: "ENG",
@@ -142,6 +157,20 @@ const TEXT = {
       outlets: "Outlets cited", outletsLede: "The outlets cited as sources in weekly items.",
       outletHead: (items, n) => `${items} items · ${n} outlets`, rest: (n) => `${n} more`,
       outletNote: "The number is how many items cite that outlet. The percentage is its share of all items in that section. One item often cites several outlets, so the percentages add up to more than 100%.",
+    },
+    ql: {
+      tabs: ["Publishing", "Quality"],
+      desc: "How many of the most covered stories were published, and how well the text matches its sources.",
+      sec: "Share of the biggest stories published",
+      lede: "How many of the five most covered stories each week made it into the briefing. Coverage is counted on newspaper front pages for Korea, in Korean and international newspapers and broadcasters for the world, and in tech media for AI.",
+      goal: "The goal is not 100%. A widely covered story may be left out if it was only talk, such as a politician’s remarks with nothing decided, or if nothing has changed since the week before.",
+      note: (n) => `Last ${n} weeks. Each cell is one story, and a filled cell is a story that was published.`,
+      of: (n) => `${n} of 5`, none: "no data",
+      missed: "Widely covered but not published", missedNone: "All five of the biggest stories were published.",
+      why: { 예고: "Not yet happened", 단발: "One-off event", "국면 없음": "No new development", "원문 확인 불가": "Sources unavailable", 발언: "Statements only", 경계: "Unsettled or overlapping", "연예·생활": "Entertainment or lifestyle" },
+      acc: "Factual accuracy", accLede: "Another AI compared the text with its sources, sentence by sentence. Anything that did not match was corrected.",
+      facts: ({ claims, wrong, unconfirmed }) => `${claims}<small> facts checked,</small> ${wrong}<small> did not match,</small> ${unconfirmed}<small> could not be confirmed</small>`,
+      scope: "all 15 items",
     },
   },
 };
@@ -838,16 +867,72 @@ const viewLabel = (v, lang) =>
   !v.year ? TEXT[lang].st.all : !v.q ? TEXT[lang].st.yearLabel(v.year) : listTitle(v, lang);
 
 // 전체 | 연도 | 고른 해의 분기. 전체에서는 분기 칩을 두지 않는다. 어느 해의 분기인지
-// 알 수 없다.
+// 알 수 없다. 위에 발행·품질 탭이 있어, 목록의 둘째 단처럼 칩으로 그린다.
 function statsTabs(views, here, root, lang) {
   if (views.length === 1) return "";
-  const chip = (v, cls, text) =>
-    v === here ? `<span class="${cls} on" aria-current="page">${text}</span>` : `<a class="${cls}" href="${root}${v.path}">${text}</a>`;
+  const chip = (v, text) =>
+    v === here ? `<span class="chip on" aria-current="page">${text}</span>` : `<a class="chip" href="${root}${v.path}">${text}</a>`;
   const years = views.filter((v) => v.year && !v.q);
   const quarters = views.filter((v) => v.q && v.year === here.year);
   const div = `<span class="tabdiv"></span>`;
-  return `<nav class="tabs">${chip(views[0], "tab", TEXT[lang].st.all)}${div}${years.map((v) => chip(v, "yr", v.year)).join("")}${
-    quarters.length ? div + quarters.map((v) => chip(v, "tab", `Q${v.q}`)).join("") : ""}</nav>`;
+  return `<nav class="tabs">${chip(views[0], TEXT[lang].st.all)}${div}${years.map((v) => chip(v, v.year)).join("")}${
+    quarters.length ? div + quarters.map((v) => chip(v, `Q${v.q}`)).join("") : ""}</nav>`;
+}
+
+// 통계의 두 화면. 발행(기간마다 페이지)과 품질(한 페이지)을 오간다.
+const QUALITY_PATH = "stats/quality/";
+function sectionTabs(on, root, lang) {
+  return `<nav class="tabs">${TEXT[lang].ql.tabs.map((name, i) =>
+    i === on ? `<span class="tab on" aria-current="page">${name}</span>` : `<a class="tab" href="${root}${["stats/", QUALITY_PATH][i]}">${name}</a>`).join("")}</nav>`;
+}
+
+// 품질. 셈은 scripts/quality.mjs 가 한다.
+function renderQuality(weeks, lang = "ko") {
+  const T = TEXT[lang], Q = T.ql;
+  const root = "../".repeat((T.dir + QUALITY_PATH).split("/").filter(Boolean).length);
+  const base = root + T.dir;
+  const name = Object.fromEntries(Object.entries(T.groups).map(([n, slug]) => [slug, n]));
+  const shown = weeks.slice(-WEEKS_SHOWN);
+  const last = shown.at(-1);
+  const tiles = QUALITY_FIELDS.map((f) => {
+    const rate = coverRate(shown, f);
+    return `<div class="tile"><span class="k">${name[f]}</span><span class="v">${rate === null ? "—" : `${rate}<small>%</small>`}</span></div>`;
+  }).join("");
+  const strip = QUALITY_FIELDS.map((f) => {
+    const n = shown.map((w) => published(w.top[f]));
+    const say = shown.map((w, i) => `${shortWeek(w.week)} ${n[i] === null ? Q.none : Q.of(n[i])}`);
+    return `<b class="group--${f}">${name[f]}</b><div class="cells group--${f}" role="img" aria-label="${name[f]}: ${say.join(", ")}">${n.map((v, i) =>
+      `<span class="cell" title="${say[i]}">${[1, 2, 3, 4, 5].map((k) => `<i${v !== null && k <= v ? ' class="f"' : ""}></i>`).join("")}</span>`).join("")}</div>`;
+  }).join("\n");
+  const missed = missedOf(last);
+  const hasWeek = PAGES[lang].has(`week/${last.week}/`);
+  const checked = weeks.filter((w) => w.facts).at(-1);
+  return layout({
+    title: `${T.stats} · ${Q.tabs[1]} — ${SITE_TITLE}`,
+    description: Q.desc,
+    root,
+    lang,
+    path: QUALITY_PATH,
+    body: `<p class="crumb"><a href="${base}">${T.st.back}</a></p>
+<h1 class="issue-title">${T.stats}</h1>
+${sectionTabs(1, base, lang)}
+<h2 class="sec">${Q.sec}</h2>
+<p class="sec-lede">${Q.lede}</p>
+<p class="sec-lede">${Q.goal}</p>
+<div class="tiles three">${tiles}</div>
+<div class="strip" style="--n:${shown.length}">
+${strip}
+<span></span><div class="cells" aria-hidden="true">${shown.map((w) => `<span class="wkl">${shortWeek(w.week)}</span>`).join("")}</div>
+</div>
+<p class="og-note">${Q.note(shown.length)}</p>
+<h2 class="sec">${Q.missed}</h2>
+<p class="sec-lede">${hasWeek ? `<a href="${base}week/${last.week}/">${last.week}</a>` : last.week}</p>
+${missed.length ? `<ul class="missed">${missed.map((t) => `<li class="group--${t.field}"><b>${name[t.field]}</b><span>${lang === "en" ? t.en ?? t.topic : t.topic}</span><small>${Q.why[t.out] ?? t.out}</small></li>`).join("")}</ul>` : `<p>${Q.missedNone}</p>`}
+${checked ? `<h2 class="sec">${Q.acc}</h2>
+<p class="sec-lede">${Q.accLede}</p>
+<p class="facts">${Q.facts(checked.facts)}</p>
+<p class="og-note">${checked.week} ${checked.facts.scope?.[lang] ?? Q.scope}</p>` : ""}`,
+  });
 }
 
 // 인용 매체. 주간호 항목의 출처 줄에 오른 매체를 분야별로 센다. 한 항목에서 같은 매체는
@@ -943,6 +1028,7 @@ ${more}${tableNotes(runs, lang)}`
     path: view.path,
     body: `<p class="crumb"><a href="${base}">${S.back}</a></p>
 <h1 class="issue-title">${T.stats}</h1>
+${sectionTabs(0, base, lang)}
 ${statsTabs(views, view, base, lang)}
 ${view.year ? `<p class="period-now">${label}</p>` : ""}
 <h2 class="sec">${S.sec}</h2>
@@ -1101,6 +1187,10 @@ const PAGES = Object.fromEntries(LANG_NAMES.map((l) => [l, new Set([
 const runs = loadRuns();
 const statViews = statsViews(runs);
 for (const l of LANG_NAMES) for (const v of statViews) PAGES[l].add(v.path);
+const quality = qualityWeeks(runs, JSON.parse(readFileSync(join(ROOT, "data", "quality-backfill.json"), "utf8")));
+const unnamed = namesMissing(quality);
+stop(unnamed.length ? [`싣지 않은 보도량 상위 사안에 영어 이름이 없다:\n  ${unnamed.join("\n  ")}\n  /tmp/<WEEK>/selection.json 의 그 사안에 en 을 적고 node scripts/record-run.mjs <WEEK> 로 다시 남긴다.`] : []);
+if (quality.length) for (const l of LANG_NAMES) PAGES[l].add(QUALITY_PATH);
 for (const l of LANG_NAMES) PAGES[l].add("about/");
 for (const l of LANG_NAMES) PAGES[l].add("search/");
 
@@ -1153,6 +1243,12 @@ for (const lang of LANG_NAMES)
   for (const v of statViews) {
     mkdirSync(join(SITE, TEXT[lang].dir, v.path), { recursive: true });
     writeFileSync(join(SITE, TEXT[lang].dir, v.path, "index.html"), renderStats(statViews, v, lang));
+  }
+
+if (quality.length)
+  for (const lang of LANG_NAMES) {
+    mkdirSync(join(SITE, TEXT[lang].dir, QUALITY_PATH), { recursive: true });
+    writeFileSync(join(SITE, TEXT[lang].dir, QUALITY_PATH, "index.html"), renderQuality(quality, lang));
   }
 
 for (const lang of LANG_NAMES) {

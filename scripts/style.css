@@ -196,6 +196,7 @@ html[lang="en"] .why .lbl { text-transform:uppercase; }
 /* 통계 페이지는 제목 바로 아래에 탭이 온다 */
 .issue-title + .tabs { margin:1rem 0 .875rem; }
 .tabs + h2.sec { margin-top:0; }
+.issue-title + .tabs:has(+ .tabs) { margin-bottom:.35rem; }
 .chip { padding:.15rem .75rem; border:1px solid var(--line); border-radius:999px; font-size:.85rem; color:var(--muted); text-decoration:none; }
 .chip:hover { color:var(--text); }
 .chip.on { background:var(--text); border-color:var(--text); color:var(--bg); font-weight:700; }
@@ -203,9 +204,7 @@ html[lang="en"] .why .lbl { text-transform:uppercase; }
    어두운 화면에서는 밝은 초록 위 어두운 글자가 된다. 아래 분기 칩(검정 채움)과 색으로 단이 갈린다. */
 .tab { padding:.35rem .9rem; border-radius:8px; font-size:.9rem; text-decoration:none; color:var(--muted); }
 .tab:hover { color:var(--text); }
-.tab.on, .yr.on { background:var(--accent); color:var(--bg); font-weight:700; }
-.yr { padding:.35rem .6rem; border-radius:8px; font-size:.9rem; text-decoration:none; color:var(--muted); font-variant-numeric:tabular-nums; }
-.yr:hover { color:var(--text); }
+.tab.on { background:var(--accent); color:var(--bg); font-weight:700; }
 .tabdiv { width:1px; height:1.1rem; margin:0 .25rem; background:var(--line); }
 
 .archive { list-style:none; margin:0; padding:0; }
@@ -339,9 +338,27 @@ figure.chart svg { display:block; width:100%; height:auto; overflow:visible; }
 /* 모델은 모든 호가 같아 보조 정보다. 맨 오른쪽에 흐리게 둔다. */
 .runs .m { padding-left:1.25rem; color:var(--muted); }
 .table-scroll { overflow-x:auto; }
+
+/* 품질: 칸 하나가 한 사안이다. 열은 주, 줄은 분야다. */
+.tiles.three { grid-template-columns:repeat(3,1fr); }
+.strip { display:grid; grid-template-columns:auto 1fr; gap:.9rem 1rem; align-items:center; margin:0 0 .5rem; }
+.strip b { font-size:.9rem; color:var(--accent); }
+.cells { display:grid; grid-template-columns:repeat(var(--n),1fr); gap:4px; }
+.cell { display:flex; flex-direction:column-reverse; gap:2px; }
+.cell i { height:9px; border-radius:2px; background:var(--sunken); box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--line) 45%,transparent); }
+.cell i.f { background:var(--accent); box-shadow:none; }
+.wkl { font-size:.68rem; color:var(--muted); text-align:center; }
+.missed { list-style:none; margin:0; padding:0; }
+.missed li { display:flex; align-items:baseline; gap:.6rem; padding:.55rem 0; border-top:1px solid var(--line); font-size:.92rem; }
+.missed b { flex:none; min-width:2.4rem; color:var(--accent); font-size:.82rem; }
+.missed small { flex:none; max-width:40%; margin-left:auto; color:var(--muted); font-size:.82rem; text-align:right; }
+.facts { margin:.2rem 0 .1rem; font-size:2rem; font-weight:700; font-variant-numeric:tabular-nums; line-height:1.4; }
+.facts small { font-size:.95rem; font-weight:400; color:var(--dim); }
 .table-note { color:var(--muted); font-size:.8rem; margin:.6rem 0 0; }
 @media (max-width:30rem) {
   .tiles { grid-template-columns:repeat(2,1fr); gap:.5rem; }
+  .strip { gap:.75rem .6rem; }
+  .cells { gap:3px; }
   .tile { padding:.6rem .7rem; }
   .tile .v { font-size:1.2rem; }
   /* 차트는 화면 폭에 맞춰 줄어든다. 글자는 줄어든 만큼 키워 둔다. */

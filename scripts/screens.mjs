@@ -62,7 +62,8 @@ const serve = (dir) => new Promise((ok) => {
     let p = decodeURIComponent(new URL(req.url, "http://x").pathname);
     if (p.endsWith("/")) p += "index.html";
     const f = join(dir, p);
-    if (!f.startsWith(dir) || !existsSync(f)) return res.writeHead(404).end();
+    // 본문이 비면 크롬이 오류로 멈춘다. 기준에 없는 새 페이지는 아래에서 '새 페이지' 로 적는다.
+    if (!f.startsWith(dir) || !existsSync(f)) return res.writeHead(404).end("404");
     res.writeHead(200, { "content-type": TYPES[extname(f)] ?? "application/octet-stream" }).end(readFileSync(f));
   }).listen(0, () => ok(s));
 });
