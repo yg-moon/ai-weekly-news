@@ -7,7 +7,7 @@ import { createHash } from "node:crypto";
 import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { checkContent, dateProblems, checkSelectedFill, checkThemeContrast, checkStickyHover, missingRuns, badSelections, badScreens, badRankings, changedTopics, rankScore } from "./build-checks.mjs";
+import { checkContent, dateProblems, checkSelectedFill, checkThemeContrast, checkStickyHover, missingRuns, badSelections, badScreens, badFacts, badRankings, changedTopics, rankScore } from "./build-checks.mjs";
 
 const GROUPS = { 국내: "korea", 해외: "world", AI: "ai" };
 const KINDS = { week: { groups: GROUPS }, quarter: { groups: GROUPS }, year: { groups: GROUPS } };
@@ -335,6 +335,16 @@ test("발행 전 화면 확인 기록: 규칙이 생긴 뒤 발행한 실행에�
   assert.deepEqual(badScreens([{ week: "2026-W50", published: "2026-12-14T07:00:00+09:00" }]), ["2026-W50: screens 가 없다"]);
   assert.match(badScreens([{ week: "2026-W50", published: "2026-12-14T07:00:00+09:00", screens: { ...ok, ok: false, note: "홈 목록이 깨졌다" } }])[0], /ok 가 true 가 아니다 \(홈 목록이 깨졌다\)/);
   assert.match(badScreens([{ week: "2026-Q4", published: "2026-12-14T08:00:00+09:00", screens: { seen: [], ok: true } }])[0], /seen/);
+});
+
+test("사실 검사 기록: 없으면 넘어가고, 있으면 수가 맞는지 본다", () => {
+  const run = (facts) => badFacts([{ week: "2026-W52", facts }]);
+  assert.deepEqual(badFacts([{ week: "2026-W51" }]), []);
+  assert.deepEqual(run({ claims: 240, wrong: 3, unconfirmed: 5, cost_usd: 1.2 }), []);
+  assert.deepEqual(run({ claims: 240, wrong: 0, unconfirmed: 0 }), []);
+  assert.match(run({ claims: 240, wrong: 3 }).join(), /0 이상의 정수가 아니거나/);
+  assert.match(run({ claims: 0, wrong: 0, unconfirmed: 0 }).join(), /claims 가 0/);
+  assert.match(run({ claims: 4, wrong: 3, unconfirmed: 2 }).join(), /합이 claims 보다 크다/);
 });
 
 test("분기호 순위 표: 근거로 점수를 다시 세어 두 칸 한도·이유·분야별 1·2번 항목을 본다", () => {

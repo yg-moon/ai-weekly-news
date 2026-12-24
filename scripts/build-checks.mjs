@@ -270,6 +270,19 @@ export function badScreens(runs) {
     });
 }
 
+// 사실 검사 기록의 모양이 틀린 실행. 검사는 시험 중이라 없는 것은 막지 않는다(주간 런북 14절).
+// claims 는 대조한 문장 수, wrong 은 원문과 달라 고친 수, unconfirmed 는 원문에서 찾지 못한 수다.
+export function badFacts(runs) {
+  const count = (n) => Number.isInteger(n) && n >= 0;
+  return runs
+    .filter((r) => r.facts !== undefined)
+    .flatMap((r) => {
+      const f = r.facts ?? {};
+      if (![f.claims, f.wrong, f.unconfirmed].every(count) || !f.claims) return [`${r.week}: claims·wrong·unconfirmed 가 0 이상의 정수가 아니거나 claims 가 0 이다`];
+      return f.wrong + f.unconfirmed > f.claims ? [`${r.week}: wrong 과 unconfirmed 의 합이 claims 보다 크다`] : [];
+    });
+}
+
 // 분기호 순위 표가 없거나 규칙에 맞지 않는 실행. 분기 런북 3절이 분야마다 후보 사안을 근거(refs)와 함께
 // /tmp/<Y>-Q<분기>/ranking.json 에 적게 하고, record-run 이 ranking 으로 담는다. 점수는 근거로 다시 센다.
 // 그 주 1번이 5점, 5번이 1점이고 한 주는 가장 높은 항목 하나만 센다. 점수 순서에서 두 칸 넘게 옮기거나,
@@ -483,6 +496,8 @@ export function checkSite({ SETS, TEXT, KINDS, SITE, CSS, runs, statViews, place
   if (noSel.length) errors.push(`선정 기록이 모자란 주간호:\n  ${noSel.join("\n  ")}\n  /tmp/<WEEK>/selection.json 을 적고 node scripts/record-run.mjs <WEEK> 로 다시 남긴다.`);
   const noRank = badRankings(runs, SETS.ko.quarter ?? [], SETS.ko.week ?? [], placeOf);
   if (noRank.length) errors.push(`분기호 순위 표가 맞지 않다:\n  ${noRank.join("\n  ")}\n  분기 런북 3절대로 /tmp/<Y>-Q<분기>/ranking.json 을 고치고 처음과 같은 record-run 명령으로 다시 남긴다.`);
+  const noFacts = badFacts(runs);
+  if (noFacts.length) errors.push(`사실 검사 기록이 맞지 않다:\n  ${noFacts.join("\n  ")}\n  /tmp/<WEEK>/facts.json 을 고치고 처음과 같은 record-run 명령으로 다시 남긴다.`);
   const noScreens = badScreens(runs);
   if (noScreens.length) errors.push(`발행 전 화면 확인 기록이 맞지 않다:\n  ${noScreens.join("\n  ")}\n  node scripts/screens.mjs 로 찍은 그림을 보고 /tmp/<ID>/screens.json 을 적은 뒤 처음과 같은 record-run 명령으로 다시 남긴다.`);
 
