@@ -28,7 +28,7 @@
 
 ```bash
 BASE=${BASE:-HEAD~50}   # 지난 점검 때의 커밋을 알면 BASE 로 준다
-for f in AGENTS.md README.md docs/*.md; do
+for f in AGENTS.md README*.md docs/*.md; do
   if git cat-file -e "$BASE:$f" 2>/dev/null; then old=$(git show "$BASE:$f" | wc -l); else old="신규"; fi
   printf '%-26s %6s → %4s\n' "$f" "$old" "$(wc -l < "$f")"
 done
@@ -48,7 +48,7 @@ done
 ### 1.2 끊어진 내부 참조
 
 ```bash
-for f in AGENTS.md README.md docs/*.md; do
+for f in AGENTS.md README*.md docs/*.md; do
   grep -o '](\([^)#]*\.md\)[^)]*)' "$f" | sed 's/](//;s/).*//;s/#.*//' | while read -r l; do
     [ -e "$(dirname "$f")/$l" ] || echo "$f -> $l"
   done
@@ -228,7 +228,7 @@ command grep -n -o '.\{0,25\}\(에 따르면\|취재에 따르면\|보도됐다\
 ### 3.3.2 만드는 쪽의 용어와 측정값
 
 ```bash
-command grep -n -o '.\{0,30\}\(대상 주\|수집 풀\|후보 풀\|보조 매체\|주요 매체\|1차 출처\|단일 매체\|주간호\|헤드라인\|빈도\|많이 다뤄\|크게 다뤄\|많이 등장\|많이 반복\|번 반복\|건이 다뤄\|차례\|많이 본\|최대 사안\|가장 큰 뉴스\|가장 큰 사안\).\{0,30\}' "$W" || echo "(없음)"
+command grep -n -o '.\{0,30\}\(대상 주\|수집 풀\|후보 풀\|보조 매체\|주요 매체\|1차 출처\|단일 매체\|주간호\|헤드라인\|빈도\|많이 다뤄\|크게 다뤄\|많이 등장\|많이 반복\|번 반복\|건이 다뤄\|많이 본\|최대 사안\|가장 큰 뉴스\|가장 큰 사안\).\{0,30\}' "$W" || echo "(없음)"
 ```
 
 발행물의 독자는 이 저장소를 모른다(`RUNBOOK_WEEKLY.md` 10절). 걸린 줄은 전부 고친다. 시점은 날짜로 쓰고, 근거는 출처 줄이 답한다.

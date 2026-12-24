@@ -47,7 +47,7 @@
 content/        발행물 원고 (week/ · quarter/ · en/)
 data/
   runs/         실행 기록: 비용 · 시간 · 선정 근거
-  topics/       주별 사안 집계
+  topics/       주별 사안 정의 (보도량 집계용)
 docs/           설계 문서와 런북
 experiments/    설계 결정을 위한 실험
 scripts/        수집 · 집계 · 빌드 · 검사 스크립트

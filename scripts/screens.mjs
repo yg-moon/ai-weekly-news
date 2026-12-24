@@ -7,7 +7,7 @@
 //                                                      그 커밋을 따로 빌드해 같은 페이지를 찍고 견준다.
 //                                                      달라진 화면만 전후를 나란히 붙인 그림으로 남긴다.
 //
-// 찍는 페이지: 홈, 최신 주간호, 최신 분기호, 영문 홈, 영문 최신 주간호. --base 면 기준 커밋과
+// 찍는 페이지: 홈, 최신 주간호, 최신 분기호, 최신 연간호(있으면), 영문 홈, 영문 최신 주간호. --base 면 기준 커밋과
 // 지금 사이에 바뀐 원고의 페이지를 더한다. --pages a/,b/ 로 더할 수 있다.
 // 바닥글의 마지막 업데이트 시각은 커밋마다 달라 가리고 찍는다.
 // 결과 목록은 <폴더>/summary.txt 에 쓰고 화면에도 낸다. 달라진 화면이 있어도 종료 코드는 0 이다.
@@ -39,6 +39,7 @@ const latest = (site, dir) => {
   return existsSync(d) ? readdirSync(d).filter((f) => statSync(join(d, f)).isDirectory()).sort().pop() : null;
 };
 const pages = new Set(["", `week/${latest(SITE, "week")}/`, `quarter/${latest(SITE, "quarter")}/`, "en/", `en/week/${latest(SITE, "en/week")}/`]);
+if (latest(SITE, "year")) pages.add(`year/${latest(SITE, "year")}/`);
 for (const p of (arg("--pages") ?? "").split(",").filter(Boolean)) pages.add(p);
 
 // 기준 커밋을 따로 빌드한다. 지금 작업 폴더는 건드리지 않는다.

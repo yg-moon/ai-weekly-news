@@ -118,7 +118,7 @@ node scripts/read-article.mjs <URL>   # 발행일과 본문 텍스트
 
 후보를 아래 순서로 비교한다. 앞의 것이 더 무겁다.
 
-1. **그 주에 얼마나 크게 다뤄졌는가** — 국내는 신문 1면에 실은 신문 수로 비교하고, 같으면 1면에 실린 날 수, 그래도 같으면 클릭 랭킹의 곳·날 순으로 가른다. 해외는 `score`, AI 는 기사 수로 비교한다. 이 순서를 뒤집으려면 2~5번 기준을 들어 `over` 에 이유를 적는다. 이 주의 가장 큰 뉴스가 1번이다.
+1. **그 주에 얼마나 크게 다뤄졌는가** — 국내는 신문 1면에 실은 신문 수로 비교하고, 같으면 1면에 실린 날 수, 그래도 같으면 클릭 랭킹의 곳·날 순으로 가른다. 해외는 `score`(같으면 `papers`), AI 는 기사 수로 비교한다. 이 순서를 뒤집으려면 2~5번 기준을 들어 `over` 에 이유를 적는다. 이 주의 가장 큰 뉴스가 1번이다.
 2. **되돌리기 어려움** — 인명 피해와 집행된 결정이 무겁다. 합의와 발표가 그다음이고, 검토·발언·전망이 가장 가볍다.
 3. **영향의 범위와 깊이** — 몇 명에게 닿는지와 그 사람들의 삶을 얼마나 바꾸는지를 함께 본다.
 4. **축적 가치** — 1년 뒤 분기·연간 정리에서 다시 볼 사안인가.
@@ -203,7 +203,7 @@ node scripts/count-topics.mjs /tmp/<WEEK> data/topics/<WEEK>.json --detail
 
 ### 7. 매체
 
-**주요 매체를 기준으로 삼고, 보조 매체는 주요 매체가 다루지 않은 세부를 보탤 때만 쓴다.** 헤드라인 수집도 주요 매체만 본다. 해외 보도량을 세는 The Independent 만 예외다.
+**주요 매체를 기준으로 삼고, 보조 매체는 주요 매체가 다루지 않은 세부를 보탤 때만 쓴다.** 헤드라인도 주요 매체에서 모은다. 예외는 셋이다. 국내 1면의 문화일보·세계일보, 해외의 The Independent, AI 의 Hacker News 다.
 
 | 분야 | 주요 | 보조 |
 |---|---|---|
@@ -229,7 +229,7 @@ node scripts/count-topics.mjs /tmp/<WEEK> data/topics/<WEEK>.json --detail
 - 뉴스룸 피드에는 고객 사례와 홍보 글이 많이 섞인다. 새 모델·연구·인수·정책 발표만 후보로 올리고 나머지는 버린다.
 - 뉴스룸은 자사 발표만 담아 업계 맥락과 비판이 없다. Hacker News 프런트가 그 공백을 일부 메운다.
 
-**도구가 거부하는 매체가 있다.** 검색 도구의 `allowed_domains` 에 연합·조선·중앙·동아·한겨레·매경·Reuters·AP·BBC·The Guardian·The New York Times 를 넣으면 호출 전체가 실패한다. 넣지 않는다. 다만 URL 을 알면 원문 받기는 되므로 대조에는 쓴다. Wall Street Journal 은 원문도 막혀 있다(401).
+**도구가 거부하는 매체가 있다.** 검색 도구의 `allowed_domains` 에 연합·조선·중앙·동아·한겨레·매경·Reuters·AP·BBC·The Guardian·The New York Times 를 넣으면 호출 전체가 실패한다. 넣지 않는다. 이 가운데 국내 매체와 BBC 는 URL 을 알면 원문이 받아지므로 대조에는 쓴다. 나머지는 원문도 막혀 있다(아래 표).
 
 **BBC 는 검색으로 찾지 않는다.** `site:` 로 찾아도 BBC 기사는 나오지 않는다. 검색에만 기대면 검색이 닿는 매체로 출처가 쏠린다. W31~W38 해외 40건 중 32건이 Al Jazeera 였다. BBC 는 `world` 수집의 위키 인용 URL 에서, CNN 은 `cnn` 목록에서 찾는다.
 
@@ -237,7 +237,7 @@ node scripts/count-topics.mjs /tmp/<WEEK> data/topics/<WEEK>.json --detail
 
 | 받아진다 | 막힌다 |
 |---|---|
-| BBC · CNN · Al Jazeera · CBS News · NBC News · USA Today · The Independent · TechCrunch · Ars Technica · The Register · The New Stack · BNN Bloomberg | Reuters(401) · AP(403, 자바스크립트 챌린지) · France 24(403) · CNBC(403) · Washington Post(연결 실패) · Times of Israel(403) · Axios(403) · Sky News(403) · Bloomberg(403) · VentureBeat(봇 확인 페이지) · The Guardian(봇 확인 페이지) · The New York Times(봇 확인 페이지) · NPR(날짜 아카이브 차단, robots.txt 가 Claude 를 막는다) |
+| BBC · CNN · Al Jazeera · CBS News · NBC News · USA Today · The Independent · TechCrunch · The Verge · Ars Technica · The Register · The New Stack · BNN Bloomberg | Reuters(401) · Wall Street Journal(401) · AP(403, 자바스크립트 챌린지) · France 24(403) · CNBC(403) · Washington Post(연결 실패) · Times of Israel(403) · Axios(403) · Sky News(403) · Bloomberg(403) · VentureBeat(봇 확인 페이지) · The Guardian(봇 확인 페이지) · The New York Times(봇 확인 페이지) · NPR(날짜 아카이브 차단, robots.txt 가 Claude 를 막는다) |
 
 **차단은 우회하지 않는다.** 받아지는 매체로 대조하고, 한 사안을 인용한 매체가 전부 막혔으면 그 사안은 싣지 않는다. 막힌 매체는 출처 줄에도 쓰지 않는다. 읽지 못한 원문을 근거로 내세우는 것이 된다. 발표 주체의 1차 출처만 예외다(3절). **표는 정기 실행 환경에서 잰 결과다. 다른 환경에서 열리더라도 막힌 매체로 다룬다.** 호마다 출처 기준이 같아야 분기호에서 함께 묶을 수 있다.
 
@@ -461,6 +461,7 @@ git push -u origin claude/publish-<WEEK>
 
 **PR 로 내고 점검이 통과하면 스스로 병합한다.** 병합이 곧 배포라 발행 시각은 그대로다. 호마다 무엇이 들어갔는지 PR 로 남기는 것이 목적이다.
 
+- 세션에 지정된 `claude/` 브랜치가 있으면 위 이름 대신 그 브랜치에 올린다.
 - 이 브랜치에서 `main` 으로 PR 을 연다. 제목은 커밋 메시지와 같게 하고, 본문에는 분야별 제목 다섯 개씩과 위 화면 확인의 판정을 적는다.
 - PR 점검(`check`)이 끝날 때까지 기다린다. 보통 3분 안팎이다.
 - 통과하면 병합 커밋으로 병합하고, 그 브랜치를 지운다.
@@ -553,13 +554,13 @@ fatal: ... The requested URL returned error: 403
 
 `credential.interactive false` 라 프롬프트 없이 그대로 실패한다. 수집과 집필을 다 마친 뒤 마지막 단계에서 끊긴다.
 
-**MCP 도구는 저장소를 등록한 뒤에 생긴다.** 등록 전에 발화한 세션에는 `mcp__` 로 시작하는 도구가 하나도 없었고, 등록 뒤에 발화한 세션은 `mcp__github__` 로 브랜치와 워크플로 실행을 읽었다. 14절의 CI 확인을 여기서 한다. 저장소를 붙이는 `add_repo` 는 등록 뒤에도 없으므로 등록 자체는 루틴 편집 화면에서 한다.
+**GitHub 도구도 저장소를 등록해야 생긴다.** 14절의 PR 과 CI 확인을 이 도구로 한다. 도구는 세션마다 다르다. `gh` 가 있으면 `gh api` 로 REST 를 부른다(`gh pr` 은 막혀 있다). 없으면 `mcp__github__` 를 찾는다.
 
 **알림은 `PushNotification` 도구로 보낸다.** 새 세션 방식에서만 받는다.
 
 **발화 페이로드는 프롬프트가 받겠다고 한 것만 전달된다.** 페이로드는 데이터로 취급되어, 세션은 루틴 프롬프트가 시키는 일만 한다. `ROUTINE_WEEKLY.md` 프롬프트의 3번 줄이 주차 지정 하나를 받는다.
 
-**`main` 에 직접 푸시가 통과한다.** 2026-09-17 확인이다. `main` 으로 미는 것과 `claude/` 브랜치를 새로 만드는 것이 둘 다 dry-run 을 통과했다. `main` 의 규칙은 강제 푸시와 삭제만 막는다(2026-12-20). 14절은 `claude/publish-<WEEK>` 브랜치로 PR 을 낸다. `main` 직접 푸시는 PR 을 열 수 없을 때의 대비 경로다.
+**`main` 에 직접 푸시가 통과한다.** 2026-09-17 확인이다. `main` 으로 미는 것과 `claude/` 브랜치를 새로 만드는 것이 둘 다 dry-run 을 통과했다. `main` 의 규칙은 강제 푸시와 삭제만 막는다(2026-12-20). 14절은 `claude/` 브랜치로 PR 을 낸다. `main` 직접 푸시는 PR 을 열 수 없을 때의 대비 경로다.
 
 푸시는 그래도 추가 검사를 받는다. 보호 브랜치가 되거나, 그 브랜치에서 남이 연 풀 리퀘스트가 있거나, 남이 쓴 커밋이 있으면 거부된다.
 

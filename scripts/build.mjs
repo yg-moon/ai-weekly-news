@@ -891,6 +891,9 @@ function sectionTabs(on, root, lang) {
 // 실행 기록의 사안 이름은 헤드라인에서 온 글이라 그대로 HTML 에 넣지 않는다.
 const escapeHtml = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
+// 영문 이름의 곧은 따옴표를 둥글게 바꾼다. 발행물은 en-fill.mjs 가 같은 일을 한다.
+const curly = (s) => s.replace(/(^|[\s(])"/g, "$1“").replace(/"/g, "”").replace(/'/g, "’");
+
 // 품질. 셈은 scripts/quality.mjs 가 한다.
 function renderQuality(weeks, lang = "ko") {
   const T = TEXT[lang], Q = T.ql;
@@ -932,7 +935,7 @@ ${strip}
 <p class="og-note">${Q.note(shown.length)}</p>
 <h2 class="sec">${Q.missed}</h2>
 <p class="sec-lede">${hasWeek ? `<a href="${base}week/${last.week}/">${last.week}</a>` : last.week}</p>
-${missed.length ? `<ul class="missed">${missed.map((t) => `<li class="group--${t.field}"><b>${name[t.field]}</b><span>${escapeHtml(lang === "en" ? t.en ?? t.topic : t.topic)}</span><small>${Q.why[t.out] ?? t.out}</small></li>`).join("")}</ul>` : `<p>${Q.missedNone}</p>`}
+${missed.length ? `<ul class="missed">${missed.map((t) => `<li class="group--${t.field}"><b>${name[t.field]}</b><span>${escapeHtml(lang === "en" ? curly(t.en ?? t.topic) : t.topic)}</span><small>${Q.why[t.out] ?? t.out}</small></li>`).join("")}</ul>` : `<p>${Q.missedNone}</p>`}
 ${checked ? `<h2 class="sec">${Q.acc}</h2>
 <p class="sec-lede">${Q.accLede}</p>
 <p class="facts">${Q.facts(checked.facts)}</p>
