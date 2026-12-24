@@ -43,6 +43,12 @@ export function qualityWeeks(runs, backfill = {}) {
     });
 }
 
+// 사실 정확도에 보일 검사. 가장 최근 주의 것과, 여러 호를 한꺼번에 대조한 것(label 이 있다)이다. 새것이 앞에 온다.
+export function factChecks(weeks) {
+  const got = weeks.filter((w) => w.facts);
+  return got.filter((w, i) => i === got.length - 1 || w.facts.label).reverse();
+}
+
 export const published = (top) => (top ? top.filter((t) => t.rank).length : null);
 
 // 여러 주를 합친 비율(%). 값이 있는 주만 센다.

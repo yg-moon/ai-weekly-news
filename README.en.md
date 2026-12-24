@@ -48,7 +48,7 @@ The past week's news in five stories each: Korea, World, and AI. Weekly briefing
 content/        manuscripts (week/ · quarter/ · en/ for English)
 data/
   runs/         run records: cost · time · selection evidence
-  topics/       weekly story counts
+  topics/       weekly story definitions for counting
 docs/           design documents and runbooks (Korean)
 experiments/    experiments behind design decisions (Korean)
 scripts/        collection · counting · build · check scripts

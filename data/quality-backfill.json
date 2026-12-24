@@ -126,7 +126,6 @@
   ]
  },
  "2026-W46": {
-  "facts": {"claims": 165, "wrong": 3, "unconfirmed": 5, "scope": {"ko": "해외·AI 10건", "en": "10 World and AI items"}},
   "world": [
    {"topic":"젠슨 황 엔비디아 사임","score":100,"papers":100,"ind":100,"cnn":100,"out":"중복"},
    {"topic":"이란 전쟁 걸프 공격","score":55,"papers":50,"ind":100,"cnn":14,"out":"원문 확인 불가"},
@@ -318,6 +317,9 @@
   ]
  },
  "2026-W51": {
+  "facts": {"claims": 3820, "wrong": 186, "unconfirmed": 360, "about": true, "label": {
+   "ko": "2026-W40~W51 전체 180건. 확인하지 못한 사실은 대부분 자동 접속을 막는 가디언 기사에서 왔습니다.",
+   "en": "All 180 items in 2026-W40 to W51. Most of the unconfirmed facts come from Guardian articles, which now block automated access."}},
   "names": {"전작권 전환": "Wartime operational control transfer"},
   "world": [
    {"topic":"G20 Miami summit","score":56,"papers":41,"ind":86,"cnn":43,"rank":3},

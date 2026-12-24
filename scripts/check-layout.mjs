@@ -13,7 +13,7 @@
 // - 옆 목차: 데스크톱에서 주간호·분기호의 목차가 옆으로 넘쳐 좌우 스크롤이 생기는지,
 //   낮은 화면에서 끝 항목을 읽을 때 지금 읽는 항목이 목차 안에 보이는지, 높은 화면에서 맨 아래까지 내리면
 //   끝 항목이 지금 읽는 항목인지
-// - 어절 안 줄바꿈: 한국어 주간호·분기호에서 여는 괄호 앞, 닫는 괄호와 조사 사이, 가운뎃점 앞에서 줄이 바뀌는지
+// - 어절 안 줄바꿈: 한국어 주간호·분기호에서 여는 괄호 앞, 닫는 괄호와 조사 사이, 가운뎃점 앞, %·㎞ 같은 단위의 앞과 조사 사이에서 줄이 바뀌는지
 // - 보정 span·말줄임: 줄바꿈 보정 span(.nw)이 inline 인지, 줄 수를 자르는 글이 그 줄 수 안에 드는지
 // 걸린 것이 있으면 종료 코드 1 로 끝난다. --shots <폴더> 를 주면 주요 페이지 스크린샷을 남긴다.
 
@@ -47,9 +47,9 @@ const quarters = y ? readdirSync(join(SITE, y)).filter((f) => /^Q\d$/.test(f)).s
 const PAGES = [
   "", y && `${y}/${quarters.at(-1)}/`, y && quarters.length > 1 && `${y}/${quarters.at(-2)}/`,
   `week/${latest("week")}/`, `quarter/${latest("quarter")}/`, latest("year") && `year/${latest("year")}/`,
-  "stats/", y && `stats/${y}/`, y && `stats/${y}/${quarters.at(-1)}/`,
+  "stats/", y && `stats/${y}/`, y && `stats/${y}/${quarters.at(-1)}/`, "stats/quality/",
   "about/", "search/", "search/?q=종부세", "404.html",
-  "en/", `en/week/${latest("en/week")}/`, "en/stats/", "en/about/",
+  "en/", `en/week/${latest("en/week")}/`, `en/quarter/${latest("en/quarter")}/`, "en/stats/", "en/stats/quality/", "en/about/",
 ].filter((p) => p !== false && p !== null && !/null|undefined/.test(p));
 
 const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".xml": "application/xml" };
@@ -213,7 +213,7 @@ for (const path of [`week/${latest("week")}/`, `quarter/${latest("quarter")}/`])
   await tall.close();
 }
 
-// 7. 한국어 어절 안 줄바꿈. 여는 괄호 앞, 닫는 괄호와 조사 사이, 가운뎃점 앞에서 줄이 바뀌면 안 된다.
+// 7. 한국어 어절 안 줄바꿈. 여는 괄호 앞, 닫는 괄호와 조사 사이, 가운뎃점 앞, 단위의 앞과 조사 사이에서 줄이 바뀌면 안 된다.
 // "혐의⏎(일반이적 등)" 처럼 끊겼다(2026-12-07). 막는 처리는 linebreak.mjs 에 있다.
 for (const path of [`week/${latest("week")}/`, `quarter/${latest("quarter")}/`]) {
   for (const width of [340, 360, 390, 412, 768]) {
@@ -230,7 +230,7 @@ for (const path of [`week/${latest("week")}/`, `quarter/${latest("quarter")}/`])
       for (let k = 1; k < chars.length; k++) {
         const a = chars[k - 1], b = chars[k];
         if (a.b !== b.b || /\s/.test(a.c) || /\s/.test(b.c)) continue;
-        const bad = b.c === "(" || b.c === "·" || (a.c === ")" && !/[.,:;!?)\]]/.test(b.c));
+        const bad = b.c === "(" || b.c === "·" || (a.c === ")" && !/[.,:;!?)\]]/.test(b.c)) || /[㎀-㏟]/.test(b.c) || (/[%㎀-㏟]/.test(a.c) && /[가-힣]/.test(b.c));
         if (!bad) continue;
         const ta = top(a.n, a.i), tb = top(b.n, b.i);
         if (ta !== undefined && tb !== undefined && tb > ta + 2) out.push(chars.slice(Math.max(0, k - 6), k).map((x) => x.c).join("") + "⏎" + chars.slice(k, k + 6).map((x) => x.c).join(""));

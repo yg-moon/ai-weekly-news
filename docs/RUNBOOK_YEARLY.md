@@ -76,6 +76,8 @@ period_end: 2027-01-03
 
 **영문판을 만든다.** 점검을 마친 한국어 원고를 [`TRANSLATION_EN.md`](TRANSLATION_EN.md) 대로 옮겨 `content/en/year/<Y>.md` 에 쓰고, `node scripts/en-fill.mjs year <Y>` 로 마무리한다. 두 언어판은 한 커밋으로 함께 발행한다.
 
+**발행 전에 화면을 눈으로 본다.** 분기 런북 8절과 같다. 여는 그림은 `home-390` 과 `year_<Y>-390` 이고, 판정은 `/tmp/<Y>/screens.json` 에 적는다.
+
 **실행 기록을 남긴다.** 푸시 직전에 이 세션의 대화 기록으로 비용·시간·모델을 계산해 `data/runs/<Y>.json` 에 쓴다. 발행물과 같은 커밋에 넣는다. 절차와 한계는 주간 런북 14절과 같다.
 
 ```bash

@@ -14,6 +14,11 @@ test("한국어: 가운뎃점은 앞만 붙이고 뒤는 끊을 수 있게 둔�
   assert.equal(keepKorean("(EEA)·영국"), `(EEA${nw(")·")}영국`);
 });
 
+test("한국어: % 와 ㎞ 같은 단위를 뒤의 조사와 붙인다", () => {
+  assert.equal(keepKorean("60%를 넘은 61%였다. 25%, 3% 상승"), `60${nw("%를")} 넘은 61${nw("%였")}다. 25%, 3% 상승`);
+  assert.equal(keepKorean("약 40㎞가 826만㎡ 규모"), `약 4${nw("0㎞가")} 826${nw("만㎡")} 규모`);
+});
+
 test("한국어: 띄어 쓴 괄호, 마침표·쉼표 앞 닫는 괄호는 그대로 둔다", () => {
   assert.equal(keepKorean("BBC (Wikipedia)"), "BBC (Wikipedia)");
   assert.equal(keepKorean("(35). 그리고 (1), 둘"), "(35). 그리고 (1), 둘");

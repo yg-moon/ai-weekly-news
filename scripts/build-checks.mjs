@@ -288,7 +288,7 @@ export function badScreens(runs) {
 }
 
 // 사실 검사 기록의 모양이 틀린 실행. 검사는 시험 중이라 없는 것은 막지 않는다(주간 런북 14절).
-// claims 는 대조한 문장 수, wrong 은 원문과 달라 고친 수, unconfirmed 는 원문에서 찾지 못한 수다.
+// claims 는 대조한 사실의 수, wrong 은 원문과 달라 고친 수, unconfirmed 는 원문에서 찾지 못한 수다.
 export function badFacts(runs) {
   const count = (n) => Number.isInteger(n) && n >= 0;
   return runs
