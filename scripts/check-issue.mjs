@@ -86,7 +86,10 @@ export function outsideWeek(md, week) {
   const DAY = 864e5, y = Number(week.slice(0, 4));
   const { from, to } = weekRange(week);
   const mon = Date.parse(from), sun = Date.parse(to);
-  const after = new Set([...md.matchAll(/(\d{1,2})월 (\d{1,2})일/g)].filter((m) => Date.UTC(y, m[1] - 1, +m[2]) > sun).map((m) => m[0]));
+  // 1월이 걸친 주에서 7~12월은 지난해, 1~6월은 새해로 본다. 주차의 해로만 보면 W53 에서 "1월 5일"을 놓친다.
+  const newYear = to.slice(5, 7) === "01";
+  const yearOf = (month) => (newYear ? Number(to.slice(0, 4)) - (month > 6 ? 1 : 0) : y);
+  const after = new Set([...md.matchAll(/(\d{1,2})월 (\d{1,2})일/g)].filter((m) => Date.UTC(yearOf(+m[1]), m[1] - 1, +m[2]) > sun).map((m) => m[0]));
   const out = [...after].map((d) => `주 이후: ${d}`);
   for (const l of md.split("\n").filter((l) => /^- \*\*날짜\*\*/.test(l))) {
     let month;

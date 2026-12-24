@@ -43,6 +43,9 @@ test("대상 주를 벗어난 날짜: 해를 넘는 주도 본다", () => {
   assert.deepEqual(c.outsideWeek(issue(item(1, { what: "12월 31일까지다." })), "2026-W51"), ["주 이후: 12월 31일"]);
   assert.deepEqual(c.outsideWeek(issue(item(1, { date: "12월 13일–15일 (일–화)" })), "2026-W51"), ["날짜 칸이 주 밖: 12월 13일–15일 (일–화)"]);
   assert.deepEqual(c.outsideWeek(issue(item(1, { date: "12월 31일–1월 2일 (목–토)" })), "2026-W53"), []);
+  const what = "12월 30일과 1월 3일에 있었고 1월 5일 시행된다.";
+  assert.deepEqual(c.outsideWeek(issue(item(1, { what, date: "1월 2일 (토)" })), "2026-W53"), ["주 이후: 1월 5일"]);
+  assert.deepEqual(c.outsideWeek(issue(item(1, { what, date: "1월 6일 (수)" })), "2027-W01"), []);
 });
 
 test("검사 번호와 이름이 QUALITY_CHECKS 3절의 소제목과 같다", () => {
