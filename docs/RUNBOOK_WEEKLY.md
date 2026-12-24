@@ -22,24 +22,17 @@
 
 ### 1. 대상 주 확정
 
-대상은 **직전에 완결된 ISO 주(월요일부터 일요일까지)**다. 실행 환경이 UTC라도 반드시 KST로 계산한다. 아래 명령은 어느 요일에 실행해도 맞다. 일요일 밤에 돌리면 아직 안 끝난 이번 주가 아니라 지난주가 나온다.
+대상은 **직전에 완결된 ISO 주(월요일부터 일요일까지, KST)**다. 아래 명령이 대상 주를 정하고, 그 주의 헤드라인까지 `/tmp/<WEEK>/` 에 받는다(2절). 2분쯤 걸린다.
 
 ```bash
-SUN=$(TZ=Asia/Seoul date -d 'last sunday' '+%Y-%m-%d')    # 대상 주 일요일
-MON=$(TZ=Asia/Seoul date -d "$SUN - 6 days" '+%Y-%m-%d')  # 대상 주 월요일
-WEEK=$(date -d "$MON" '+%G-W%V')                          # 예: 2026-W36
+node scripts/start-week.mjs            # 직전에 끝난 주
+node scripts/start-week.mjs <WEEK>     # 주차를 지정받았을 때
 ```
 
-- `%G-W%V`는 ISO 연도와 주차라 연말 경계에서도 어긋나지 않는다. 2027년 1월 4일에 실행하면 `2026-W53`이 나온다. `%Y`를 쓰지 않는다.
-- GNU date에서 `'2026-09-13 23:00 - 7 days'`처럼 시각 뒤에 `-`를 쓰면 시간대 오프셋으로 오독한다. 상대 표현은 위처럼 쓴다.
-- `content/week/<WEEK>.md`가 이미 있으면 그 주는 발행된 것이다. 덮어쓰지 말고 종료한다.
-- 사용자가 재발행을 지시하면 기존 본문과 실행 기록을 덮어쓰고 2절부터 그대로 한다.
-- 주차를 지정받으면 위 계산 대신 그 주차를 대상으로 삼는다. 과거 주차 백필이 이 경우다. 나머지 절차는 같다.
-- 주차를 지정받았을 때는 월요일과 일요일을 아래로 구한다. `date -d` 가 없는 맥에서도 돈다.
-
-```bash
-read MON SUN < <(node -e 'const [y,w]=process.argv[1].split("-W").map(Number),j=Date.UTC(y,0,4),m=j-((new Date(j).getUTCDay()+6)%7)*864e5+(w-1)*7*864e5,d=(t)=>new Date(t).toISOString().slice(0,10);console.log(d(m),d(m+6*864e5))' "$WEEK")
-```
+- "이미 발행된 주다"가 나오면 덮어쓰지 말고 종료한다.
+- 사용자가 재발행을 지시하면 `<WEEK> --again` 으로 돌리고, 기존 본문과 실행 기록을 덮어쓴다. 나머지 절차는 같다.
+- 과거 주차 백필은 주차를 지정하는 경우다. 나머지 절차는 같다.
+- 이 문서의 `<WEEK>`, `<MON>`, `<SUN>` 은 첫 줄에 나온 주차와 월요일, 일요일이다.
 
 ### 2. 후보 풀
 
@@ -47,13 +40,10 @@ read MON SUN < <(node -e 'const [y,w]=process.argv[1].split("-W").map(Number),j=
 
 대상 주의 헤드라인을 날짜별로 통째로 받아서 읽는 것부터 시작한다.
 
-**분야별로 파일에 받아 둔다.** 인자를 안 주면 모든 소스를 다 받지만, 빈도를 뽑을 때 다시 받게 되어 같은 요청을 두 번 보낸다. 주차별 폴더에 받아 같은 기기의 다른 세션과 겹치지 않게 한다.
+1절의 명령이 소스마다 `/tmp/<WEEK>/<소스>.md` 에 받아 둔다. 빈도를 뽑을 때 같은 요청을 다시 보내지 않고, 같은 기기의 다른 세션과 겹치지 않는다. 일부 소스만 다시 받을 때는 이름을 붙인다.
 
 ```bash
-mkdir -p /tmp/<WEEK>
-for s in domestic front world tech ai aimedia cnn; do
-  node scripts/collect-headlines.mjs <대상주 월요일> <대상주 일요일> $s --papers /tmp/<WEEK>/papers.md > /tmp/<WEEK>/$s.md
-done
+node scripts/start-week.mjs <WEEK> front cnn
 ```
 
 | 분야 | 출처 | 무엇을 주는가 |
@@ -70,7 +60,7 @@ done
 
 **네이버 랭킹 아카이브는 2020년 11월 중순부터 있다.** 그보다 앞선 날짜를 요청하면 오늘 랭킹이 대신 온다. `collect-headlines.mjs` 가 페이지의 날짜 이동 목록으로 가려내 수집 실패로 처리한다. 2020-11-15 는 밖이고 2020-11-22 는 받아진다.
 
-**하루가 비면 경고가 stderr 로 나온다.** 정상 응답에 빈 목록이 온 적이 있어 세 번까지 다시 받는다. stdout 은 파일로 보내지므로 경고는 화면에 남는다. 경고를 보면 그 날을 다시 받아 채운다. The Independent, CNN, 신문은 못 받은 몫이 있어도 경고만 내고 이어 간다. 해외 보도량이 셋의 평균이라 그 경고를 보면 해당 소스를 다시 받는다. Hacker News 는 연속 요청에 `Sorry.` 만 돌려줄 때가 있다. 그러면 몇 분 쉰 뒤 빈 날을 하루씩 30초 간격으로 받는다.
+**하루가 비면 경고가 stderr 로 나온다.** 정상 응답에 빈 목록이 온 적이 있어 세 번까지 다시 받는다. stdout 은 파일로 보내지므로 경고는 화면에 남는다. 경고를 보면 그 소스를 다시 받는다. The Independent, CNN, 신문은 못 받은 몫이 있어도 경고만 내고 이어 간다. 해외 보도량이 셋의 평균이라 그 경고를 보면 해당 소스를 다시 받는다. Hacker News 는 연속 요청에 `Sorry.` 만 돌려줄 때가 있다. 그러면 몇 분 쉰 뒤 빈 날을 하루씩 30초 간격으로 받아 덧붙인다(`node scripts/collect-headlines.mjs <날짜> <날짜> tech >> /tmp/<WEEK>/tech.md`).
 
 **날짜를 지정해 받을 수 있는 소스만 뼈대로 쓴다.** 회고형 주간지라 대상 주 7일을 정확히 덮어야 한다. 일반 뉴스 RSS는 최신 몇십 건만 담아 이 조건을 못 채운다. 실측으로 BBC World는 3.3일, Techmeme은 0.9일치뿐이었고 CNN World는 날짜가 깨져 있었다. 발행 빈도가 낮은 뉴스룸 RSS만 예외로 수 주에서 수년치를 담는다.
 
@@ -159,19 +149,27 @@ node scripts/count-topics.mjs /tmp/<WEEK> data/topics/<WEEK>.json --detail
 
 1. `--detail` 이 stderr 로 내는 걸린 제목을 사안마다 읽는다.
 2. 다른 사안이 걸렸으면 그 사안의 `exclude` 에 넣고(모든 사안에 걸리는 것은 `--exclude`) 다시 센다. 빠진 제목이 있으면 `pattern` 을 넓힌다. 한국어는 짧은 말이 엉뚱한 제목에 걸린다. `이란` 은 "행복이란", `가자` 는 "함께 가자"에도 걸리므로 걸린 제목을 보고 `exclude` 로 뺀다. 영국 경제 기사가 걸려도 같다.
-3. 오탐이 없을 때 stdout 의 숫자를 `selection.json` 에 그대로 옮긴다. 순위·`out`·`over` 는 그 숫자로 정한다.
+3. 오탐이 없을 때 그 숫자로 순위·`out`·`over` 를 정한다.
 
 **고른 결과를 기록한다.** 순위를 확정하면 `/tmp/<WEEK>/selection.json` 에 분야마다 실린 5개와 그 아래 보도량 상위 후보 세 개쯤을 적는다. 실행 기록이 이 파일을 함께 담아, 나중에 무엇이 왜 실리고 빠졌는지 돌아볼 수 있게 한다.
 
+사안 이름과 판단만 적는다. `topic` 은 사안 정의와 똑같이 쓴다.
+
 ```json
 { "korea": [
-  { "topic": "종부세 개편", "days": 5, "outlets": 10, "click": [3, 9], "rank": 1 },
-  { "topic": "지하철 파업 예고", "days": 3, "outlets": 9, "click": [0, 0], "out": "예고" }
+  { "topic": "종부세 개편", "rank": 1 },
+  { "topic": "지하철 파업 예고", "out": "예고", "en": "Subway strike notice" }
 ], "world": [
-  { "topic": "러·우 전쟁", "score": 69, "papers": 22, "ind": 100, "cnn": 86, "rank": 1 }
+  { "topic": "러·우 전쟁", "rank": 1 }
 ], "ai": [
-  { "topic": "GPT-6 출시", "days": 3, "outlets": 2, "articles": 5, "rank": 1 }
+  { "topic": "GPT-6 출시", "rank": 1 }
 ] }
+```
+
+숫자는 `--fill` 이 채운다. 손으로 적지 않는다. 사안 정의를 고쳤으면 다시 돌린다. `--exclude` 를 썼으면 여기에도 붙인다.
+
+```bash
+node scripts/count-topics.mjs /tmp/<WEEK> data/topics/<WEEK>.json --fill /tmp/<WEEK>/selection.json
 ```
 
 - `out` 은 뺀 이유 하나다: `예고` `단발` `중복` `국면 없음` `원문 확인 불가` `발언` `경계` `연예·생활`.
@@ -183,7 +181,7 @@ node scripts/count-topics.mjs /tmp/<WEEK> data/topics/<WEEK>.json --detail
 - 보도량이 더 많은 후보보다 위에 올린 항목에는 `over` 에 어느 기준 때문인지 한 줄 쓴다.
 - AI 항목이 `aimedia` 0곳인데 실으면 `over` 에 실을 이유와 그 사안을 다룬 다른 매체를 적는다. 뉴스룸 발표라고 후보에서 빼지는 않는다.
 - 해외는 보도량 상위 다섯을 실리지 않아도 모두 적는다. 싣지 않은 이유를 품질 지표가 이 기록에서 읽는다.
-- 국내의 `days`·`outlets` 는 1면 값이다. 국내 항목은 `click` 에 클릭 랭킹의 날·곳을 함께 적는다. 클릭에 없으면 `[0, 0]` 이다.
+- 국내의 `days`·`outlets` 는 1면 값이고, `click` 은 클릭 랭킹의 날·곳이다.
 - 빌드가 기록과 순위가 맞는지 본다. 빠진 후보에 `out` 이 없거나, 위 항목보다 보도량이 큰 항목이 아래에 있는데 위 항목에 `over` 가 없으면 멈춘다. 클릭 1위나 해외 보도량 1·2위를 허용되지 않은 이유로 빼도 멈춘다.
 
 ### 5. 게이트
@@ -403,13 +401,13 @@ period_end: 2026-09-06
 
 ### 14. 점검과 발행
 
-**발행 전에 기계 검사를 돌린다.** [`QUALITY_CHECKS.md`](QUALITY_CHECKS.md) 3절이 검사 명령을 담는다. 대상 파일을 `W` 로 잡고 3절을 처음부터 끝까지 실행한다.
+**발행 전에 기계 검사를 돌린다.** 검사 전부를 한 번에 돈다. 출처를 모두 다시 열어서 몇 분 걸리므로 명령의 시간 제한을 10분으로 둔다.
 
 ```bash
-W=content/week/<WEEK>.md
+node scripts/check-issue.mjs content/week/<WEEK>.md
 ```
 
-**항목을 골라 돌리지 않는다.** 검사는 계속 늘어나므로 여기에 목록을 두면 그 목록만 낡는다. 걸린 것은 각 절이 시키는 대로 고치거나 확인하고, 고쳤으면 다시 돌린 뒤 빌드한다.
+걸린 것은 [`QUALITY_CHECKS.md`](QUALITY_CHECKS.md) 3절의 같은 번호 절이 시키는 대로 고치거나 확인한다. 고쳤으면 다시 돌린 뒤 빌드한다. "발행하지 않는다"가 나오면 그 이유가 없어질 때까지 발행하지 않는다.
 
 **본문을 원문과 다시 맞춰 본다(시험).** 2026-W52 에서 한 번 돌린다. 그 뒤에 계속할지는 사용자가 정하므로, 정해지기 전에는 돌리지 않는다. 쓴 사람이 자기 글을 다시 읽으면 같은 착각을 되풀이하므로 하위 에이전트가 본다.
 
@@ -475,17 +473,10 @@ git push -u origin claude/publish-<WEEK>
 **배포된 페이지를 받아 본다.** CI 성공은 빌드가 끝났다는 뜻이지 페이지가 제대로 나왔다는 뜻이 아니다.
 
 ```bash
-SITE=https://yg-moon.github.io/ai-weekly-news
-curl -s "$SITE/week/<WEEK>/" -o /tmp/pub.html -w '응답: %{http_code}\n'
-echo "항목: $(grep -c '<article class="item"' /tmp/pub.html)건"
-echo "목록: $(curl -s "$SITE/<Y>/Q<분기>/" | grep -c "week/<WEEK>/")건"
-curl -s "$SITE/en/week/<WEEK>/" -o /tmp/pub-en.html -w '영문 응답: %{http_code}\n'
-echo "영문 항목: $(grep -c '<article class="item"' /tmp/pub-en.html)건"
+node scripts/check-live.mjs <WEEK>
 ```
 
-`<분기>` 는 그 주차가 속한 분기다(분기 런북 1절 표).
-
-응답 200, 항목 15건, 목록 1건이어야 한다. 영문도 응답 200, 항목 15건이어야 한다. 하나라도 다르면 배포가 아직 안 끝났거나 빌드가 그 주차를 빠뜨린 것이다. 잠시 뒤 다시 보고, 그래도 같으면 CI 로그를 읽는다.
+한국어판과 영문판의 응답과 항목 수, 분기 목록에 그 호가 있는지를 본다. 하나라도 다르면 배포가 아직 안 끝났거나 빌드가 그 주차를 빠뜨린 것이다. 잠시 뒤 다시 보고, 그래도 같으면 CI 로그를 읽는다.
 
 ### 15. 분기호는 따로 돈다
 

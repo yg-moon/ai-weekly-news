@@ -97,15 +97,10 @@ PR 을 열고, 점검 통과를 기다려 스스로 병합한다. 대비 경로�
 **배포된 페이지를 받아 본다.**
 
 ```bash
-SITE=https://yg-moon.github.io/ai-weekly-news
-curl -s "$SITE/year/<Y>/" -o /tmp/pub.html -w '응답: %{http_code}\n'
-echo "항목: $(grep -c '<article class="item"' /tmp/pub.html)건"
-echo "목록: $(curl -s "$SITE/<Y>/annual/" | grep -c "year/<Y>/")건"
-curl -s "$SITE/en/year/<Y>/" -o /tmp/pub-en.html -w '영문 응답: %{http_code}\n'
-echo "영문 항목: $(grep -c '<article class="item"' /tmp/pub-en.html)건"
+node scripts/check-live.mjs <Y>
 ```
 
-응답 200, 항목 15건, 목록 1건이어야 한다. 목록은 분기 칩 옆의 `연간` 칩이 여는 연간 목록 페이지다. 영문도 응답 200, 항목 15건이어야 한다.
+목록은 분기 칩 옆의 `연간` 칩이 여는 연간 목록 페이지에서 본다. 하나라도 다르면 분기 런북 8절과 같이 한다.
 
 ## 아직 검증되지 않은 것
 

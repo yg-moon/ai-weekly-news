@@ -3,7 +3,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseHeadlines, parseDefs, countTopics, formatDetail } from "./count-topics.mjs";
+import { parseHeadlines, parseDefs, countTopics, fillSelection, formatDetail } from "./count-topics.mjs";
 
 const head = (src) => `\n${"=".repeat(70)}\n# ${src}\n${"=".repeat(70)}\n`;
 
@@ -184,4 +184,14 @@ test("실험 형식의 TSV 정의를 국내 사안으로 읽는다", () => {
     { field: "korea", topic: "N 아시안게임", pattern: "亞게임|아시안게임", exclude: "축구" },
   ]);
   assert.throws(() => parseDefs('[{"field":"econ","topic":"x","pattern":"y"}]'), /field/);
+});
+
+test("선정 기록 채우기: 숫자만 갈아 넣고 판단은 그대로 둔다", () => {
+  const result = { korea: [{ topic: "지뢰", days: 2, outlets: 2, click: [2, 2], yna: 1, articles: 5 }], world: [], ai: [] };
+  const { filled, problems } = fillSelection({ korea: [{ topic: "지뢰", days: 9, rank: 1, over: "이유" }] }, result);
+  assert.deepEqual(problems, []);
+  assert.deepEqual(filled, { korea: [{ topic: "지뢰", days: 2, outlets: 2, click: [2, 2], rank: 1, over: "이유" }] });
+  assert.equal(fillSelection({ korea: [{ topic: "지뢰 폭발", rank: 1 }] }, result).problems.length, 1);
+  assert.equal(fillSelection({ korea: [{ topic: "지뢰", rank: 1 }] }, { ...result, korea: [...result.korea, ...result.korea] }).problems.length, 1);
+  assert.equal(fillSelection({ 국내: [] }, result).problems.length, 1);
 });
