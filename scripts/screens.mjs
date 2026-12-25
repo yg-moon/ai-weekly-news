@@ -5,29 +5,28 @@
 //   node scripts/screens.mjs [--out 폴더]              지금 site/ 를 찍기만 한다(발행 전 확인)
 //   node scripts/screens.mjs --base origin/main [--out 폴더]
 //                                                      그 커밋을 따로 빌드해 같은 페이지를 찍고 견준다.
-//                                                      달라진 화면만 전후를 나란히 붙인 그림으로 남긴다.
+//                                                      달라진 곳만 전후를 나란히 붙인 그림으로 남긴다.
 //
-// 찍는 페이지: 홈, 최신 주간호, 최신 분기호, 최신 연간호(있으면), 영문 홈, 영문 최신 주간호. --base 면 기준 커밋과
-// 지금 사이에 바뀐 원고의 페이지를 더한다. --pages a/,b/ 로 더할 수 있다.
+// 찍는 페이지: 홈, 최신 주간호, 최신 분기호, 최신 연간호(있으면), 영문 홈, 영문 최신 주간호. --base 면 만든
+// 사이트가 달라진 페이지를 모두 더한다. 통계처럼 원고를 따라 바뀐 페이지도 들어간다. 여러 페이지가 똑같이
+// 바뀌었으면 세 쪽만 찍는다. --pages a/,b/ 로 더할 수 있다.
+// 달라진 곳은 페이지 끝까지 찾는다. 앞에서 한 줄이 늘어 아래가 밀린 것은 달라진 것으로 치지 않는다.
+// 2026-12-25 까지는 긴 페이지의 앞 1600px 만 남겨, 지난 호를 고친 PR 에서 뒤쪽을 아무도 보지 못했다.
 // 바닥글의 마지막 업데이트 시각은 커밋마다 달라 가리고 찍는다.
 // 결과 목록은 <폴더>/summary.txt 에 쓰고 화면에도 낸다. 달라진 화면이 있어도 종료 코드는 0 이다.
 // 볼지 말지는 사람이 정한다.
 
-import { createServer } from "node:http";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
-import { extname, join } from "node:path";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { ROOT, SITE, buildAt, changedPages, launch, openPage, pool, serve } from "./site-tools.mjs";
+import { hunksOf, stripsOf } from "./screen-diff.mjs";
 
-const ROOT = join(import.meta.dirname, "..");
-const SITE = join(ROOT, "site");
 const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; };
 const BASE = arg("--base");
 const OUT = arg("--out") ?? join(ROOT, "screens");
 const WIDTHS = [390, 1280];
-
-const { chromium } = await import("playwright").catch(() => import("/opt/node22/lib/node_modules/playwright/index.mjs"));
-const executablePath = process.env.CHROMIUM_PATH ?? (existsSync("/opt/pw-browsers/chromium") ? "/opt/pw-browsers/chromium" : undefined);
 
 if (!existsSync(SITE)) {
   console.error("site/ 가 없다. 먼저 npm run build 를 돌린다.");
@@ -42,103 +41,95 @@ const pages = new Set(["", `week/${latest(SITE, "week")}/`, `quarter/${latest(SI
 if (latest(SITE, "year")) pages.add(`year/${latest(SITE, "year")}/`);
 for (const p of (arg("--pages") ?? "").split(",").filter(Boolean)) pages.add(p);
 
-// 기준 커밋을 따로 빌드한다. 지금 작업 폴더는 건드리지 않는다.
-let baseSite, worktree;
-if (BASE) {
-  worktree = mkdtempSync(join(tmpdir(), "screens-base-"));
-  execFileSync("git", ["worktree", "add", "--detach", worktree, BASE], { cwd: ROOT, stdio: "ignore" });
-  symlinkSync(join(ROOT, "node_modules"), join(worktree, "node_modules"));
-  execFileSync("node", ["scripts/build.mjs"], { cwd: worktree, stdio: "ignore", env: { ...process.env, LIVE_VERSION_URL: "" } });
-  baseSite = join(worktree, "site");
-  const changed = execFileSync("git", ["diff", "--name-only", BASE, "--", "content"], { cwd: ROOT }).toString().split("\n");
-  for (const f of changed) {
-    const m = f.match(/^content\/(en\/)?(week|quarter|year)\/([^/]+)\.md$/);
-    if (m) pages.add(`${m[1] ?? ""}${m[2]}/${m[3]}/`);
-  }
+const old = BASE && buildAt(BASE);
+const lines = [];
+if (old) {
+  const { pages: changed, same, removed } = changedPages(old.site, SITE);
+  for (const p of changed) pages.add(p);
+  for (const p of removed) lines.push(`없어진 페이지  ${p}`);
+  if (same) lines.push(`똑같이 바뀌어 찍지 않은 페이지 ${same}쪽`);
 }
 
-const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png" };
-const serve = (dir) => new Promise((ok) => {
-  const s = createServer((req, res) => {
-    let p = decodeURIComponent(new URL(req.url, "http://x").pathname);
-    if (p.endsWith("/")) p += "index.html";
-    const f = join(dir, p);
-    // 본문이 비면 크롬이 오류로 멈춘다. 기준에 없는 새 페이지는 아래에서 '새 페이지' 로 적는다.
-    if (!f.startsWith(dir) || !existsSync(f)) return res.writeHead(404).end("404");
-    res.writeHead(200, { "content-type": TYPES[extname(f)] ?? "application/octet-stream" }).end(readFileSync(f));
-  }).listen(0, () => ok(s));
-});
-
-const browser = await chromium.launch({ executablePath });
+const browser = await launch();
 async function shot(server, path, width) {
-  const page = await browser.newPage({ viewport: { width, height: 900 }, isMobile: width < 500, hasTouch: width < 500 });
-  const res = await page.goto(`http://localhost:${server.address().port}/${path}`, { waitUntil: "networkidle" });
-  if (!res || res.status() !== 200) { await page.close(); return null; }
-  await page.addStyleTag({ content: "footer .updated { visibility:hidden !important; }" });
-  const png = await page.screenshot({ fullPage: true });
-  await page.close();
-  return png;
+  const { page, status } = await openPage(browser, server.base, path, { width });
+  try {
+    if (status !== 200) return null;
+    await page.addStyleTag({ content: "footer .updated { visibility:hidden !important; }" });
+    return await page.screenshot({ fullPage: true });
+  } finally { await page.close(); }
 }
 
-// 두 그림을 브라우저 캔버스로 견준다. 달라진 줄의 위아래를 잘라 전후를 나란히 붙인다.
+// 두 그림을 가로줄마다 견줘 달라진 곳을 찾고, 그곳만 잘라 전후를 나란히 붙인다. 어디가 달라졌는지는 screen-diff.mjs 가 정한다.
+const rowDiff = (a, b) => {
+  const d = mkdtempSync(join(tmpdir(), "screens-rows-"));
+  for (const [n, rows] of [["a", a], ["b", b]]) writeFileSync(join(d, n), rows.join("\n") + "\n");
+  try { return execFileSync("diff", [join(d, "a"), join(d, "b")], { encoding: "utf8", maxBuffer: 1e9 }); }
+  catch (e) { if (e.status !== 1) throw e; return e.stdout; } // diff 는 차이가 있으면 1 로 끝난다
+  finally { rmSync(d, { recursive: true, force: true }); }
+};
 async function compare(before, after, label) {
   const page = await browser.newPage({ viewport: { width: 400, height: 400 } });
-  const r = await page.evaluate(async ([a, b, label]) => {
-    const load = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.src = src; });
-    const [ia, ib] = await Promise.all([load(a), load(b)]);
-    const w = Math.max(ia.width, ib.width), h = Math.max(ia.height, ib.height);
-    const px = (img) => { const c = new OffscreenCanvas(w, h), x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, w, h); x.drawImage(img, 0, 0); return x.getImageData(0, 0, w, h).data; };
-    const da = px(ia), db = px(ib);
-    let top = -1, bottom = -1, diff = 0;
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const i = (y * w + x) * 4;
-      if (Math.abs(da[i] - db[i]) + Math.abs(da[i + 1] - db[i + 1]) + Math.abs(da[i + 2] - db[i + 2]) > 24) { diff++; if (top < 0) top = y; bottom = y; }
-    }
-    if (!diff) return { diff: 0 };
-    // 달라진 곳 위아래로 조금 더 보이고, 너무 길면 처음 1600px 만 붙인다.
-    const y0 = Math.max(0, top - 120), y1 = Math.min(h, Math.max(bottom + 120, y0 + 300), y0 + 1600);
-    const gap = 16, head = 28, c = new OffscreenCanvas(w * 2 + gap, y1 - y0 + head), x = c.getContext("2d");
-    x.fillStyle = "#888"; x.fillRect(0, 0, c.width, c.height);
-    x.drawImage(ia, 0, y0, w, y1 - y0, 0, head, w, y1 - y0);
-    x.drawImage(ib, 0, y0, w, y1 - y0, w + gap, head, w, y1 - y0);
-    x.fillStyle = "#fff"; x.font = "bold 16px sans-serif";
-    x.fillText(`전 · ${label}`, 8, 20); x.fillText(`후 · ${label}`, w + gap + 8, 20);
-    const blob = await c.convertToBlob({ type: "image/png" });
-    const bytes = new Uint8Array(await blob.arrayBuffer());
-    let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-    return { diff, ratio: diff / (w * h), top, bottom, height: h, png: btoa(s), cut: y1 - y0 < bottom - top + 240 };
-  }, [`data:image/png;base64,${before.toString("base64")}`, `data:image/png;base64,${after.toString("base64")}`, label]);
-  await page.close();
-  return r;
+  try {
+    const [a, b] = await page.evaluate(async (srcs) => {
+      window.imgs = await Promise.all(srcs.map((src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.src = src; })));
+      // 가로줄마다 값 하나. 한 색뿐인 빈 줄은 앞에 = 을 붙인다.
+      return imgs.map((img) => {
+        const c = new OffscreenCanvas(img.width, img.height), x = c.getContext("2d");
+        x.drawImage(img, 0, 0);
+        const px = new Uint32Array(x.getImageData(0, 0, img.width, img.height).data.buffer), rows = [];
+        for (let y = 0; y < img.height; y++) {
+          let h = 2166136261, blank = true;
+          const s = y * img.width;
+          for (let i = s; i < s + img.width; i++) { h = Math.imul(h ^ px[i], 16777619); h ^= h >>> 15; if (px[i] !== px[s]) blank = false; }
+          rows.push(`${blank ? "=" : ""}${h >>> 0}`);
+        }
+        return rows;
+      });
+    }, [before, after].map((p) => `data:image/png;base64,${p.toString("base64")}`));
+    const hunks = hunksOf(rowDiff(a, b), a, b);
+    const files = [];
+    for (const strips of stripsOf(hunks, a.length, b.length)) files.push(Buffer.from(await page.evaluate(async ([strips, label]) => {
+      const w = Math.max(...imgs.map((i) => i.width)), gap = 16, bar = 28;
+      const c = new OffscreenCanvas(w * 2 + gap, strips.reduce((s, r) => s + bar + r.h, 0)), x = c.getContext("2d");
+      x.fillStyle = "#888"; x.fillRect(0, 0, c.width, c.height); x.font = "bold 16px sans-serif";
+      let y = 0;
+      for (const { a, b, h } of strips) {
+        x.fillStyle = "#fff"; x.fillText(`전 · ${label} · ${a[0]}px`, 8, y + 20); x.fillText(`후 · ${label} · ${b[0]}px`, w + gap + 8, y + 20);
+        y += bar;
+        [[imgs[0], a, 0], [imgs[1], b, w + gap]].forEach(([img, [p, q], left]) => { if (q > p) x.drawImage(img, 0, p, img.width, q - p, left, y, img.width, q - p); });
+        y += h;
+      }
+      const bytes = new Uint8Array(await (await c.convertToBlob({ type: "image/png" })).arrayBuffer());
+      let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      return btoa(s);
+    }, [strips, label]), "base64"));
+    return { count: hunks.length, files };
+  } finally { await page.close(); }
 }
 
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 const name = (path, width) => `${(path || "home").replace(/\/$/, "").replace(/\//g, "_")}-${width}`;
-const lines = [];
-const head = await serve(SITE);
-const base = baseSite && (await serve(baseSite));
-for (const path of pages) for (const width of WIDTHS) {
-  const after = await shot(head, path, width);
-  if (!after) { lines.push(`없음  ${path || "/"} ${width}px`); continue; }
-  if (!base) {
-    writeFileSync(join(OUT, `${name(path, width)}.png`), after);
-    lines.push(`찍음  ${path || "/"} ${width}px → ${name(path, width)}.png`);
-    continue;
-  }
+const save = (file, png) => { writeFileSync(join(OUT, file), png); return file; };
+const head = await serve(SITE), base = old && (await serve(old.site));
+let changed = 0, saved = 0;
+lines.push(...await pool([...pages].flatMap((p) => WIDTHS.map((w) => [p, w])), async ([path, width]) => {
+  const at = `${path || "/"} ${width}px`, after = await shot(head, path, width);
+  if (!after) return `없음  ${at}`;
+  if (!base) return `찍음  ${at} → ${save(`${name(path, width)}.png`, after)}`;
   const before = await shot(base, path, width);
-  if (!before) { writeFileSync(join(OUT, `${name(path, width)}-new.png`), after); lines.push(`새 페이지  ${path || "/"} ${width}px → ${name(path, width)}-new.png`); continue; }
-  const r = await compare(before, after, `${path || "/"} ${width}px`);
-  if (!r.diff) { lines.push(`같음  ${path || "/"} ${width}px`); continue; }
-  writeFileSync(join(OUT, `${name(path, width)}-diff.png`), Buffer.from(r.png, "base64"));
-  lines.push(`달라짐  ${path || "/"} ${width}px (${(r.ratio * 100).toFixed(2)}%, ${r.top}~${r.bottom}px${r.cut ? ", 길어서 앞부분만" : ""}) → ${name(path, width)}-diff.png`);
-}
+  if (!before) { changed++; saved++; return `새 페이지  ${at} → ${save(`${name(path, width)}-new.png`, after)}`; }
+  const { count, files } = await compare(before, after, at);
+  if (!count) return `같음  ${at}`;
+  changed++; saved += files.length;
+  return `달라짐  ${at} (${count}곳) → ${files.map((f, i) => save(`${name(path, width)}-diff${files.length > 1 ? `-${i + 1}` : ""}.png`, f)).join(", ")}`;
+}));
 await browser.close();
 head.close();
 base?.close();
-if (worktree) execFileSync("git", ["worktree", "remove", "--force", worktree], { cwd: ROOT, stdio: "ignore" });
+old?.remove();
 
-const changed = lines.filter((l) => /^(달라짐|새 페이지)/.test(l)).length;
-lines.push(BASE ? `\n달라진 화면 ${changed}개. 이 그림들을 열어 의도한 변경인지 본다.` : `\n${OUT} 의 그림을 열어 본다.`);
+lines.push(BASE ? `\n달라진 화면 ${changed}개, 그림 ${saved}장. 이 그림들을 모두 열어 의도한 변경인지 본다.` : `\n${OUT} 의 그림을 열어 본다.`);
 writeFileSync(join(OUT, "summary.txt"), lines.join("\n") + "\n");
 console.log(lines.join("\n"));

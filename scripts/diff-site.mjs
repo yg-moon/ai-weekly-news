@@ -8,43 +8,26 @@
 // 페이지마다 같은 <style> 은 따로 한 번만 비교한다. 본문은 태그마다 줄을 나눠 diff 로 보여 준다.
 
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, readdirSync, writeFileSync, symlinkSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, relative } from "node:path";
-import { fileURLToPath } from "node:url";
-import { VERSION_FILE } from "./site-version.mjs";
+import { join } from "node:path";
+import { ROOT, SITE, bodyOf, buildAt, siteFiles, styleOf } from "./site-tools.mjs";
 
-const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const ref = process.argv[2] ?? "HEAD";
 const run = (cmd, args, cwd) => execFileSync(cmd, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 
-// 비교할 커밋을 임시 작업 트리에 꺼내 빌드한다. 저장소의 작업 트리는 건드리지 않는다.
-const tmp = mkdtempSync(join(tmpdir(), "diff-site-"));
-const old = join(tmp, "old");
-run("git", ["worktree", "add", "--detach", old, ref], ROOT);
+const old = buildAt(ref);
 try {
-  symlinkSync(join(ROOT, "node_modules"), join(old, "node_modules"));
-  run("node", ["scripts/build.mjs"], old);
   run("node", ["scripts/build.mjs"], ROOT);
-  report(join(old, "site"), join(ROOT, "site"));
+  report(old.site, SITE);
 } finally {
-  run("git", ["worktree", "remove", "--force", old], ROOT);
-  rmSync(tmp, { recursive: true, force: true });
-}
-
-function files(dir) {
-  return readdirSync(dir, { recursive: true, withFileTypes: true })
-    .filter((d) => d.isFile())
-    .map((d) => relative(dir, join(d.parentPath, d.name)))
-    .filter((f) => f !== VERSION_FILE)
-    .sort();
+  old.remove();
 }
 
 function report(a, b) {
-  const fa = new Set(files(a)), fb = new Set(files(b));
+  const fa = new Set(siteFiles(a)), fb = new Set(siteFiles(b));
   const added = [...fb].filter((f) => !fa.has(f));
   const removed = [...fa].filter((f) => !fb.has(f));
-  const style = (html) => html.match(/<style>[\s\S]*?<\/style>/)?.[0] ?? "";
   const styles = new Set();
   const changed = [];
   for (const f of [...fb].filter((f) => fa.has(f))) {
@@ -52,9 +35,8 @@ function report(a, b) {
     if (x.equals(y)) continue;
     if (!f.endsWith(".html")) { changed.push([f, null]); continue; }
     const [hx, hy] = [x.toString(), y.toString()];
-    if (style(hx) !== style(hy)) styles.add(`${style(hx)}\u0000${style(hy)}`);
-    // 바닥글의 업데이트 시각은 커밋마다 다르므로 비교에서 뺀다. version.json 도 같은 이유로 뺀다.
-    const [bx, by] = [hx, hy].map((h) => h.replace(style(h), "").replace(/<p class="updated">[^<]*<\/p>/, "<p class=\"updated\"></p>"));
+    if (styleOf(hx) !== styleOf(hy)) styles.add(`${styleOf(hx)}\u0000${styleOf(hy)}`);
+    const [bx, by] = [hx, hy].map(bodyOf);
     if (bx !== by) changed.push([f, [bx, by]]);
   }
 
