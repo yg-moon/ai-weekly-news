@@ -122,6 +122,8 @@ header.site.compact { margin-bottom:.75rem; }
   display:block; font-size:1.05rem; font-weight:400; color:var(--muted);
   letter-spacing:-.01em; margin-top:.15rem; font-variant-numeric:tabular-nums;
 }
+/* 빠진 분기를 알리는 줄(연간호). 분기호의 기간과 같은 자리, 같은 모양이다. */
+.issue-note { margin:-.15rem 0 0; color:var(--muted); font-size:1.05rem; line-height:1.35; letter-spacing:-.01em; }
 .issue-meta { color:var(--muted); font-size:.875rem; margin:0 0 1rem; }
 
 /* 분야 */
