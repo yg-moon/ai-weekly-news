@@ -318,8 +318,10 @@
  },
  "2026-W51": {
   "facts": {"claims": 12040, "wrong": 664, "unconfirmed": 1190, "about": true, "label": {
-   "ko": "2026-W14~W51 전체 570건. 확인하지 못한 사실은 대부분 자동 접속을 막는 가디언 기사에서 왔습니다.",
-   "en": "All 570 items in 2026-W14 to W51. Most of the unconfirmed facts come from Guardian articles, which now block automated access."}},
+   "ko": "2026-W14~W51 전체 570건",
+   "en": "all 570 items in 2026-W14 to W51"}, "why": {
+   "ko": "확인 못 함은 맞는지 틀린지 판단하지 못했다는 뜻입니다. 대부분 가디언 기사에서 온 사실입니다. 글을 쓸 때는 열리던 기사지만 2026년 11월부터 자동 접속을 막아 다시 대조할 수 없었습니다.",
+   "en": "Unconfirmed means we could not tell whether the fact was right or wrong. Most of these facts come from Guardian articles. They opened when the briefings were written, but the site has blocked automated access since November 2026, so they could not be checked again."}},
   "names": {"전작권 전환": "Wartime operational control transfer"},
   "world": [
    {"topic":"G20 Miami summit","score":56,"papers":41,"ind":86,"cnn":43,"rank":3},
