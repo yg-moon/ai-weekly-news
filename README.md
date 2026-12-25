@@ -36,6 +36,7 @@
 
 ### 먼저 읽을 문서
 
+- [`docs/QNA.md`](docs/QNA.md): 주요 기술 결정을 요약한 Q&A
 - [`docs/INTENT.md`](docs/INTENT.md): 목적과 품질 기준
 - [`docs/DECISIONS.md`](docs/DECISIONS.md): 설계 결정과 버린 선택지
 - [`experiments/`](experiments/): 결정의 근거가 된 실험
