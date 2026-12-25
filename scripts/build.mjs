@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { marked } from "marked";
 import { OUTLETS_EN } from "./outlets-en.mjs";
 import { checkContent, checkSite } from "./build-checks.mjs";
-import { FIELDS as QUALITY_FIELDS, WEEKS_SHOWN, qualityWeeks, published, coverRate, missedOf, factChecks, namesMissing } from "./quality.mjs";
+import { FIELDS as QUALITY_FIELDS, WEEKS_SHOWN, qualityWeeks, published, coverRate, missedOf, factChecks, factRates, worldGap, namesMissing } from "./quality.mjs";
 import { itemsOf, findItems, positions } from "./search.mjs";
 import { keepNames, keepKorean } from "./linebreak.mjs";
 import { sortSources } from "./source-order.mjs";
@@ -112,8 +112,10 @@ const TEXT = {
       missed: "크게 다뤄졌지만 싣지 않은 사안", missedNone: "상위 다섯 사안을 모두 실었습니다.",
       why: { 예고: "예고 단계", 단발: "단발 사안", "국면 없음": "새 전개 없음", "원문 확인 불가": "원문 확인 불가", 발언: "발언 단계", 경계: "확정 전이거나 겹침", "연예·생활": "연예·생활" },
       acc: "사실 정확도", accLede: "다른 AI가 본문을 출처 원문과 한 문장씩 대조한 결과입니다. 어긋난 곳은 고쳤습니다.",
-      facts: ({ claims, wrong, unconfirmed, about }) => `${about ? "<small>약</small> " : ""}${comma(claims)}<small>개 사실 가운데 어긋남</small> ${comma(wrong)}<small>개, 확인 못 함${about ? " 약" : ""}</small> ${comma(unconfirmed)}<small>개</small>`,
-      scope: "전체 15건",
+      facts: ["맞음", "어긋남", "확인 못 함"],
+      scope: (week) => `${week} 전체 15건`,
+      factNote: (scope, { claims, about }) => `${scope}에서 뽑은 사실 ${about ? "약 " : ""}${comma(claims)}개 기준이며, 고치기 전의 값입니다.`,
+      gap: ({ missed, same }) => `해외가 낮은 가장 큰 이유는 계속되는 전쟁입니다. W51까지 싣지 않은 ${missed}건 가운데 ${same}건이 이란·가자·우크라이나 전쟁 소식으로, 지난주와 달라진 것이 없다고 보아 뺐습니다. W52부터는 계속되는 전쟁이어도 그 주 해외 보도량 1·2위면 싣습니다.`,
     },
   },
   en: {
@@ -171,8 +173,10 @@ const TEXT = {
       missed: "Widely covered but not published", missedNone: "All five of the biggest stories were published.",
       why: { 예고: "Not yet happened", 단발: "One-off event", "국면 없음": "No new development", "원문 확인 불가": "Sources unavailable", 발언: "Statements only", 경계: "Unsettled or overlapping", "연예·생활": "Entertainment or lifestyle" },
       acc: "Factual accuracy", accLede: "Another AI compared the text with its sources, sentence by sentence. Anything that did not match was corrected.",
-      facts: ({ claims, wrong, unconfirmed, about }) => `${about ? "<small>About</small> " : ""}${comma(claims)}<small> facts:</small> ${comma(wrong)}<small> did not match,${about ? " about" : ""}</small> ${comma(unconfirmed)}<small> unconfirmed</small>`,
-      scope: "all 15 items",
+      facts: ["Matched", "Did not match", "Unconfirmed"],
+      scope: (week) => `all 15 items in ${week}`,
+      factNote: (scope, { claims, about }) => `Based on ${about ? "about " : ""}${comma(claims)} facts from ${scope}, before corrections.`,
+      gap: ({ missed, same }) => `World is the lowest mainly because of ongoing wars. Of the ${missed} world stories left out through W51, ${same} were about the wars in Iran, Gaza and Ukraine, and were dropped because nothing had changed since the week before. From W52, the two most covered world stories are published even when they are about an ongoing war.`,
     },
   },
 };
@@ -920,7 +924,7 @@ function renderQuality(weeks, lang = "ko") {
   }).join("\n");
   const missed = missedOf(last);
   const hasWeek = PAGES[lang].has(`week/${last.week}/`);
-  const checks = factChecks(shown);
+  const checks = factChecks(shown), gap = worldGap(shown);
   return layout({
     title: `${T.stats} · ${Q.tabs[1]} — ${SITE_TITLE}`,
     description: Q.desc,
@@ -939,13 +943,14 @@ ${strip}
 <span></span><div class="cells" aria-hidden="true">${shown.map((w) => `<span class="wkl">${shortWeek(w.week)}</span>`).join("")}</div>
 </div>
 <p class="og-note">${Q.note(shown.length)}</p>
+${gap ? `<p class="sec-lede after-note">${Q.gap(gap)}</p>` : ""}
 <h2 class="sec">${Q.missed}</h2>
 <p class="sec-lede">${hasWeek ? `<a href="${base}week/${last.week}/">${last.week}</a>` : last.week}</p>
 ${missed.length ? `<ul class="missed">${missed.map((t) => `<li class="group--${t.field}"><b>${name[t.field]}</b><span>${escapeHtml(lang === "en" ? curly(t.en ?? t.topic) : t.topic)}</span><small>${Q.why[t.out] ?? t.out}</small></li>`).join("")}</ul>` : `<p>${Q.missedNone}</p>`}
 ${checks.length ? `<h2 class="sec">${Q.acc}</h2>
 <p class="sec-lede">${Q.accLede}</p>
-${checks.map((w) => `<p class="facts">${Q.facts(w.facts)}</p>
-<p class="og-note">${w.facts.label?.[lang] ?? `${w.week} ${Q.scope}`}</p>`).join("\n")}` : ""}`,
+${checks.map((w) => `<div class="tiles three facts">${factRates(w.facts).map((v, i) => `<div class="tile"><span class="k">${Q.facts[i]}</span><span class="v">${v}<small>%</small></span></div>`).join("")}</div>
+<p class="og-note">${Q.factNote(w.facts.label?.[lang] ?? Q.scope(w.week), w.facts)}</p>${w.facts.why ? `\n<p class="sec-lede after-note">${w.facts.why[lang]}</p>` : ""}`).join("\n")}` : ""}`,
   });
 }
 

@@ -198,7 +198,6 @@ html[lang="en"] .why .lbl { text-transform:uppercase; }
 /* 통계 페이지는 제목 바로 아래에 탭이 온다 */
 .issue-title + .tabs { margin:1rem 0 .875rem; }
 .tabs + h2.sec { margin-top:0; }
-.issue-title + .tabs:has(+ .tabs) { margin-bottom:.35rem; }
 .chip { padding:.15rem .75rem; border:1px solid var(--line); border-radius:999px; font-size:.85rem; color:var(--muted); text-decoration:none; }
 .chip:hover { color:var(--text); }
 .chip.on { background:var(--text); border-color:var(--text); color:var(--bg); font-weight:700; }
@@ -354,9 +353,11 @@ figure.chart svg { display:block; width:100%; height:auto; overflow:visible; }
 .missed li { display:flex; align-items:baseline; gap:.6rem; padding:.55rem 0; border-top:1px solid var(--line); font-size:.92rem; }
 .missed b { flex:none; min-width:2.4rem; color:var(--accent); font-size:.82rem; }
 .missed small { flex:none; max-width:40%; margin-left:auto; color:var(--muted); font-size:.82rem; text-align:right; }
-.facts { margin:.2rem 0 .1rem; font-size:2rem; font-weight:700; font-variant-numeric:tabular-nums; line-height:1.4; }
-.facts small { font-size:.95rem; font-weight:400; color:var(--dim); }
-.og-note + .facts { margin-top:2rem; }
+.sec-lede.after-note { margin-top:.6rem; }
+/* 사실 정확도의 숫자 칸. 근거를 적은 줄을 칸에 붙인다. */
+.tiles.facts { margin-bottom:.75rem; }
+.tiles.facts + .og-note { margin-top:0; }
+.og-note + .tiles.facts { margin-top:2rem; }
 .table-note { color:var(--muted); font-size:.8rem; margin:.6rem 0 0; }
 @media (max-width:30rem) {
   .tiles { grid-template-columns:repeat(2,1fr); gap:.5rem; }
