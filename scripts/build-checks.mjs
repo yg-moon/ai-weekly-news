@@ -6,6 +6,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { marked } from "marked";
+import { gluedWords, sentencesOf, wordCount } from "./en-text.mjs";
 import { OUTLETS_EN } from "./outlets-en.mjs";
 
 // 날짜 칸("9월 21일–26일 (월–토)", "6월 29일–7월 3일 (월–금)", "Sep 21–26 (Mon–Sat)", "Mar 31–Apr 2 (Tue–Thu)")을
@@ -97,13 +98,16 @@ export function checkContent({ SETS, TEXT, KINDS, CONTENT, placeOf }) {
     }
   if (badTranslations.length) errors.push(`영문판이 원본과 맞지 않는다:\n  ${badTranslations.join("\n  ")}`);
   // 영문 문장은 40단어까지 권한다. 비원어민이 한 번에 읽는 길이다(사용자 2026-10-01).
-  // 따옴표 안의 인용은 원문 문장을 지키므로 세지 않는다. 막지는 않고 알리기만 한다.
+  // 막지는 않고 알리기만 한다.
+  const proseOf = (d) => d.body.split("\n").filter((l) => !/^(#|- \*\*(Date|Sources|Basis)\*\*)/.test(l)).map((l) => l.trim().replace(/^- \*\*[^*]+\*\*: /, ""));
   const longSentences = KIND_NAMES.flatMap((kind) => SETS.en[kind].flatMap((d) =>
-    d.body.split("\n").filter((l) => !/^(#|- \*\*(Date|Sources|Basis)\*\*)/.test(l))
-      .flatMap((l) => l.trim().replace(/^- \*\*[^*]+\*\*: /, "").split(/(?<=[.!?”])\s+(?=[A-Z“])/))
-      .filter((s) => s.replace(/“[^”]*”/g, "").split(/\s+/).filter(Boolean).length > 40)
-      .map((s) => `en/${kind}/${d.id}: ${s.slice(0, 80)}…`)));
+    proseOf(d).flatMap(sentencesOf).filter((s) => wordCount(s) > 40).map((s) => `en/${kind}/${d.id}: ${s.slice(0, 80)}…`)));
   if (longSentences.length) warnings.push(`40단어가 넘는 영문 문장이 있다(나누기를 권한다):\n  ${longSentences.join("\n  ")}`);
+
+  // 빈칸이 빠져 붙은 낱말. 2026-W24 영문판에 "Kim Min-jeoncovered" 가 있었다(2026-12-25).
+  const enDocs = KIND_NAMES.flatMap((kind) => SETS.en[kind].map((d) => ({ at: `en/${kind}/${d.id}`, text: d.body.split("\n").filter((l) => !/^- \*\*(Date|Sources|Basis)\*\*/.test(l)).join("\n") })));
+  const glued = gluedWords(enDocs.map((d) => d.text)).map((w) => `${enDocs.find((d) => d.text.includes(w)).at} "${w}"`);
+  if (glued.length) warnings.push(`낱말이 붙은 것 같다(멀쩡한 낱말이면 en-text.mjs 의 FINE 에 더한다):\n  ${glued.join("\n  ")}`);
 
   // 영문판에 "this week" 같은 주 단위 상대 시점을 쓰면 빌드를 멈춘다(주간 런북 13절). 한국어판은
   // 품질 점검 3.3.4 가 보지만 영문판은 보지 않아, 번역에서 세 곳이 새로 생긴 적이 있다(2026-10-06).
