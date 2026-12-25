@@ -2,6 +2,8 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { topFive, qualityWeeks, published, coverRate, missedOf, factChecks, namesMissing } from "./quality.mjs";
 
 const list = (f) => [1, 2, 3, 4, 5].map((rank) => ({ topic: `t${rank}`, rank, ...f(6 - rank) }));
@@ -50,4 +52,19 @@ test("W52 부터 싣지 않은 상위 사안에 영어 이름이 없으면 찾�
   const miss = (en) => ({ world: [...world, { topic: "큰 일", score: 99, papers: 99, out: "단발", ...en }] });
   assert.deepEqual(namesMissing(qualityWeeks([run("2026-W51", miss()), run("2026-W52", miss())])), ['2026-W52: world "큰 일"']);
   assert.deepEqual(namesMissing(qualityWeeks([run("2026-W52", miss({ en: "Big story" }))])), []);
+});
+
+// 같은 숫자가 품질 페이지와 문서 두 곳에 있다. 다시 대조해 숫자를 바꾸며 문서를 빠뜨렸다(2026-12-25).
+test("문서에 적은 사실 정확도가 품질 페이지의 값과 같다", () => {
+  const read = (f) => readFileSync(join(import.meta.dirname, "..", f), "utf8");
+  const facts = Object.values(JSON.parse(read("data/quality-backfill.json"))).map((w) => w.facts).filter((f) => f?.label).at(-1);
+  const rate = String(Math.round((facts.wrong / facts.claims) * 1000) / 10), comma = (n) => n.toLocaleString("en-US");
+  const [, from, to, items] = facts.label.ko.match(/(W\d+)~(W\d+) 전체 ([\d,]+)건/);
+  assert.match(facts.label.en, new RegExp(`All ${items} items in \\d{4}-${from} to ${to}`));
+  const want = `${from}\\~${to} 의 ${items}건을 출처와 다시 대조하니 사실 약 ${comma(facts.claims)}개 가운데 ${comma(facts.wrong)}개(${rate}%)가`;
+  for (const f of ["docs/QNA.md", "docs/DECISIONS.md"]) {
+    const said = read(f).match(/W\d+\\~W\d+ ?의 [\d,]+건을 출처와 다시 대조하니 .*?%\)가/)?.[0];
+    assert.equal(said?.replace(/(W\d+)의/, "$1 의"), want, `${f} 의 숫자를 고친다. 문장을 바꿨으면 이 검사도 고친다`);
+  }
+  assert.equal(read("docs/QNA.md").match(/위의 ([\d.]+)%/)?.[1], rate);
 });

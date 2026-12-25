@@ -31,8 +31,9 @@ jobs:
           sudo apt-get install -y -q fonts-noto-cjk
           npm install --no-save playwright@1.63.0
           npx playwright install --with-deps chromium
-      - run: node scripts/check-layout.mjs --shots screenshots
-      # 기준 브랜치와 화면을 견줘 달라진 페이지만 전후 그림으로 남긴다. 병합 전에 이 그림을 본다.
+      # 종류마다 가장 나중 페이지와, 기준 브랜치와 달라진 페이지를 모두 잰다.
+      - run: node scripts/check-layout.mjs --base origin/${{ github.base_ref }} --shots screenshots
+      # 기준 브랜치와 화면을 견줘 달라진 곳만 전후 그림으로 남긴다. 병합 전에 이 그림을 본다.
       - if: always()
         run: node scripts/screens.mjs --base origin/${{ github.base_ref }} --out visual-diff
       - if: always()

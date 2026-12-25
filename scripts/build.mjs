@@ -11,6 +11,7 @@ import { checkContent, checkSite } from "./build-checks.mjs";
 import { FIELDS as QUALITY_FIELDS, WEEKS_SHOWN, qualityWeeks, published, coverRate, missedOf, factChecks, namesMissing } from "./quality.mjs";
 import { itemsOf, findItems, positions } from "./search.mjs";
 import { keepNames, keepKorean } from "./linebreak.mjs";
+import { yearNote } from "./year-note.mjs";
 import { VERSION_FILE, hashSite, kst, headCommit, pickUpdated, fetchLive } from "./site-version.mjs";
 
 // 취소선을 쓰지 않는다. GFM 은 한 문단의 물결표 두 개 사이를 취소선으로 바꾸는데,
@@ -110,7 +111,7 @@ const TEXT = {
       missed: "크게 다뤄졌지만 싣지 않은 사안", missedNone: "상위 다섯 사안을 모두 실었습니다.",
       why: { 예고: "예고 단계", 단발: "단발 사안", "국면 없음": "새 전개 없음", "원문 확인 불가": "원문 확인 불가", 발언: "발언 단계", 경계: "확정 전이거나 겹침", "연예·생활": "연예·생활" },
       acc: "사실 정확도", accLede: "다른 AI가 본문을 출처 원문과 한 문장씩 대조한 결과입니다. 어긋난 곳은 고쳤습니다.",
-      facts: ({ claims, wrong, unconfirmed, about }) => `${about ? "<small>약</small> " : ""}${comma(claims)}<small>개 사실 가운데 어긋남</small> ${wrong}<small>개, 확인 못 함${about ? " 약" : ""}</small> ${unconfirmed}<small>개</small>`,
+      facts: ({ claims, wrong, unconfirmed, about }) => `${about ? "<small>약</small> " : ""}${comma(claims)}<small>개 사실 가운데 어긋남</small> ${comma(wrong)}<small>개, 확인 못 함${about ? " 약" : ""}</small> ${comma(unconfirmed)}<small>개</small>`,
       scope: "전체 15건",
     },
   },
@@ -169,7 +170,7 @@ const TEXT = {
       missed: "Widely covered but not published", missedNone: "All five of the biggest stories were published.",
       why: { 예고: "Not yet happened", 단발: "One-off event", "국면 없음": "No new development", "원문 확인 불가": "Sources unavailable", 발언: "Statements only", 경계: "Unsettled or overlapping", "연예·생활": "Entertainment or lifestyle" },
       acc: "Factual accuracy", accLede: "Another AI compared the text with its sources, sentence by sentence. Anything that did not match was corrected.",
-      facts: ({ claims, wrong, unconfirmed, about }) => `${about ? "<small>About</small> " : ""}${comma(claims)}<small> facts checked,</small> ${wrong}<small> did not match,${about ? " about" : ""}</small> ${unconfirmed}<small> could not be confirmed</small>`,
+      facts: ({ claims, wrong, unconfirmed, about }) => `${about ? "<small>About</small> " : ""}${comma(claims)}<small> facts:</small> ${comma(wrong)}<small> did not match,${about ? " about" : ""}</small> ${comma(unconfirmed)}<small> unconfirmed</small>`,
       scope: "all 15 items",
     },
   },
@@ -650,9 +651,11 @@ function renderDoc(d, years) {
   const main = fallbackLinks((d.lang === "en" ? keepNames : keepKorean)(structure(marked.parse(d.body), T)), d.lang);
   // 목차를 둔다.
   const nav = toc(main, T);
+  // 빠진 분기가 있는 연간호는 제목 아래에 밝힌다(사용자 2026-12-25).
+  const note = d.kind === "year" ? yearNote(d.id, SETS.ko.quarter.map((x) => x.id), d.lang) : "";
   const body = `
 <p class="crumb"><a href="../../${listPath(p)}">← ${listTitle(p, d.lang)}</a></p>
-<h1 class="issue-title">${pageTitleHtml(d)}</h1>
+<h1 class="issue-title">${pageTitleHtml(d)}</h1>${note ? `\n<p class="issue-note">${note}</p>` : ""}
 ${isStandard(d) ? "" : `<p class="issue-meta">${counts(d)}</p>`}
 ${nav}
 ${main}

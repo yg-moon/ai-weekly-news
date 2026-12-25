@@ -19,6 +19,13 @@ test("한국어: % 와 ㎞ 같은 단위를 뒤의 조사와 붙인다", () => {
   assert.equal(keepKorean("약 40㎞가 826만㎡ 규모"), `약 4${nw("0㎞가")} 826${nw("만㎡")} 규모`);
 });
 
+test("한국어: 물결표 앞뒤를 붙이고, 이어진 단위·가운뎃점까지 묶는다", () => {
+  assert.equal(keepKorean("1인당 10만~60만 원"), `1인당 10${nw("만~6")}0만 원`);
+  assert.equal(keepKorean("서울역~수서역 연결"), `서울${nw("역~수")}서역 연결`);
+  assert.equal(keepKorean("3~4㎞를 40㎞~50㎞로"), `${nw("3~4㎞를")} 4${nw("0㎞~5")}${nw("0㎞로")}`);
+  assert.equal(keepKorean("3~4·6월, 약 ~ 뒤"), `${nw("3~4·")}6월, 약 ~ 뒤`);
+});
+
 test("한국어: 띄어 쓴 괄호, 마침표·쉼표 앞 닫는 괄호는 그대로 둔다", () => {
   assert.equal(keepKorean("BBC (Wikipedia)"), "BBC (Wikipedia)");
   assert.equal(keepKorean("(35). 그리고 (1), 둘"), "(35). 그리고 (1), 둘");

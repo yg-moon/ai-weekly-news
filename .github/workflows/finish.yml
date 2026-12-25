@@ -1,0 +1,25 @@
+name: Check finishing list
+
+# 원고를 5개 이상 고친 PR 이 본문에 마무리 점검의 결과를 적었는지 본다(scripts/check-finish.mjs).
+# 본문만 고쳐도 다시 돌아야 해서 오래 걸리는 check.yml 과 나눴다.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  finish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/check-finish.mjs --base origin/${{ github.base_ref }}
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}

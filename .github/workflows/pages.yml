@@ -41,8 +41,8 @@ jobs:
       - run: npm ci
       # 검사 규칙이 살아 있는지 본다(scripts/*.test.mjs). 몇 초 걸린다.
       - run: npm test
-      # 이번 푸시로 바뀐 발행물의 외부 링크를 연다. 깨진 링크가 있으면 배포하지 않는다.
-      # 이미 나간 호의 링크가 나중에 죽어도 새 호를 막지 않도록 바뀐 파일만 본다.
+      # 이번 푸시로 새로 들어온 외부 링크를 연다. 깨진 링크가 있으면 배포하지 않는다.
+      # 이미 나간 링크가 나중에 죽어도 배포를 막지 않도록 전에 있던 링크는 보지 않는다.
       # 수동 실행 때, 그리고 강제 푸시처럼 이전 커밋을 비교할 수 없을 때는 가장 최근 주간호를 본다.
       - name: Check links
         env:
@@ -50,12 +50,13 @@ jobs:
         run: |
           if [ "$GITHUB_EVENT_NAME" = push ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
             files=$(git diff --name-only --diff-filter=AM "$BEFORE" "$GITHUB_SHA" -- content | grep '\.md$' || true)
+            since="--since $BEFORE"
           else
             echo "바뀐 파일을 알 수 없어 가장 최근 주간호를 본다"
             files=$(ls content/week/*.md | sort | tail -1)
           fi
           if [ -z "$files" ]; then echo "바뀐 발행물이 없다"; exit 0; fi
-          node scripts/check-links.mjs $files
+          node scripts/check-links.mjs $since $files
       # 지금 배포본의 지문(version.json)과 견줘, 바뀐 것이 없으면 바닥글의 마지막 업데이트 시각을 이어 쓴다.
       - run: npm run build
         env:

@@ -3,7 +3,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseFront, parsePaper, parseYna, assertListing, wikiGroups, parseIndependent, parseCnn } from "./collect-headlines.mjs";
+import { parseFront, parsePaper, parseYna, assertListing, wikiGroups, parseIndependent, parseCnn, uaArgs } from "./collect-headlines.mjs";
 
 const brick = (page, links) => `
 <div class="newspaper_brick_item _start_page">
@@ -114,4 +114,9 @@ test("CNN 사이트맵에서 기사 주소와 발행일을 꺼낸다", () => {
   assert.deepEqual(parseCnn(xml), [
     { title: "russia ukraine prisoner swap intl", url: "https://www.cnn.com/2026/12/15/europe/russia-ukraine-prisoner-swap-intl", day: "2026-12-15" },
   ]);
+});
+
+test("Hacker News 에는 브라우저 UA 를 붙이지 않는다", () => {
+  assert.deepEqual(uaArgs("https://news.ycombinator.com/front?day=2026-12-21"), []);
+  assert.equal(uaArgs("https://www.cnn.com/sitemap/article/world/2026/12.xml")[0], "-A");
 });
