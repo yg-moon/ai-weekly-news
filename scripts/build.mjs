@@ -11,6 +11,7 @@ import { checkContent, checkSite } from "./build-checks.mjs";
 import { FIELDS as QUALITY_FIELDS, WEEKS_SHOWN, qualityWeeks, published, coverRate, missedOf, factChecks, namesMissing } from "./quality.mjs";
 import { itemsOf, findItems, positions } from "./search.mjs";
 import { keepNames, keepKorean } from "./linebreak.mjs";
+import { yearNote } from "./year-note.mjs";
 import { VERSION_FILE, hashSite, kst, headCommit, pickUpdated, fetchLive } from "./site-version.mjs";
 
 // 취소선을 쓰지 않는다. GFM 은 한 문단의 물결표 두 개 사이를 취소선으로 바꾸는데,
@@ -650,9 +651,11 @@ function renderDoc(d, years) {
   const main = fallbackLinks((d.lang === "en" ? keepNames : keepKorean)(structure(marked.parse(d.body), T)), d.lang);
   // 목차를 둔다.
   const nav = toc(main, T);
+  // 빠진 분기가 있는 연간호는 제목 아래에 밝힌다(사용자 2026-12-25).
+  const note = d.kind === "year" ? yearNote(d.id, SETS.ko.quarter.map((x) => x.id), d.lang) : "";
   const body = `
 <p class="crumb"><a href="../../${listPath(p)}">← ${listTitle(p, d.lang)}</a></p>
-<h1 class="issue-title">${pageTitleHtml(d)}</h1>
+<h1 class="issue-title">${pageTitleHtml(d)}</h1>${note ? `\n<p class="issue-note">${note}</p>` : ""}
 ${isStandard(d) ? "" : `<p class="issue-meta">${counts(d)}</p>`}
 ${nav}
 ${main}
