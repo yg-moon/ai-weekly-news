@@ -2,6 +2,10 @@
 //
 //   node scripts/check-links.mjs content/week/2026-W40.md      # 하나라도 깨지면 exit 1
 //   node scripts/check-links.mjs --report content/week/*.md    # 목록만 내고 exit 0
+//   node scripts/check-links.mjs --since <커밋> <md 파일...>     # 그 커밋의 같은 파일에 없던 링크만
+//
+// 배포는 --since 로 새 링크만 본다. 2026-12-25 원고 29개를 고친 배포가 링크 1,359개를 다시 여느라 오래 걸렸는데,
+// 새 링크는 2개였다. 전에 있던 링크가 죽었다고 고친 글의 배포를 막지도 않는다.
 //
 // 깨짐으로 보는 것: 404·410 같은 4xx, 세 번 시도해도 5xx·연결 거부·주소 없음,
 // 제목이 "없는 페이지"인 것, 기사 주소가 사이트 첫 화면으로 넘어가는 것.
@@ -12,7 +16,7 @@
 //
 // Node 의 fetch 는 일부 언론사 호스트에서 403 을 받아 curl 로 받는다(read-article.mjs 와 같다).
 
-import { execFile } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
 const UA =
@@ -23,16 +27,24 @@ const NOT_FOUND = /404|not found|페이지를 찾을 수 없|삭제된 기사|�
 
 const args = process.argv.slice(2);
 const report = args.includes("--report");
+const since = args.includes("--since") ? args.splice(args.indexOf("--since"), 2)[1] : undefined;
 const files = args.filter((a) => !a.startsWith("--"));
 if (!files.length) {
-  console.error("사용법: node scripts/check-links.mjs [--report] <md 파일...>");
+  console.error("사용법: node scripts/check-links.mjs [--report] [--since <커밋>] <md 파일...>");
   process.exit(2);
 }
 
+const linksIn = (text) => [...text.matchAll(/\]\((https?:\/\/[^)\s]+)\)/g)].map((m) => m[1]);
+const git = (...a) => execFileSync("git", a, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+// 그 커밋에 없던 파일은 모든 링크가 새 링크다.
+const textAt = (ref, f) => (git("ls-tree", "--name-only", ref, "--", f).trim() ? git("show", `${ref}:./${f}`) : "");
+const old = new Set(since ? files.flatMap((f) => linksIn(textAt(since, f))) : []);
+
 const where = new Map();
 for (const f of files)
-  for (const [, url] of readFileSync(f, "utf8").matchAll(/\]\((https?:\/\/[^)\s]+)\)/g))
-    where.set(url, [...(where.get(url) ?? []), f]);
+  for (const url of linksIn(readFileSync(f, "utf8")))
+    if (!old.has(url)) where.set(url, [...(where.get(url) ?? []), f]);
+if (since) console.log(`전에 있던 링크 ${old.size}개는 보지 않는다`);
 
 const curl = (url) =>
   new Promise((resolve) => {
