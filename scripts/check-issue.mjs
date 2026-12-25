@@ -140,7 +140,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (missing.length) stop.push("칸이 빠진 항목이 있다");
     show("3.1.1 한 덩어리로 쓴 본문", unsplit(md));
     show("3.2 출처 라벨과 실제 매체", [...naverLabels(md, curl), ...dashLabels(md)]);
-    script("3.2.1 출처 순서", "check-sources.mjs", "출처 순서 검사가 돌지 못했다");
+    script("3.2.1 출처 매체", "check-sources.mjs", "출처 매체 검사가 돌지 못했다");
     show("3.2.1 네이버 외 링크 — 매체 이름과 주소가 맞는지 읽는다", otherLinks(md));
     script("3.2.2 출처 링크가 열리는지", "check-links.mjs", "깨진 링크가 있거나 링크 검사가 돌지 못했다");
     script("3.2.3 본문이 출처 원문에 있는지", "check-figures.mjs", "수치 검사가 돌지 못했다");
