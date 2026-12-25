@@ -33,6 +33,10 @@ const WEEKDAYS = ["일","월","화","수","목","금","토"];
 
 // ---------- 공통 ----------
 
+// Hacker News 는 브라우저라고 밝힌 스크립트 요청에 "Sorry." 만 돌려준다(2026-W51 에 7일이 모두 비었다).
+// 그래서 이 호스트에는 UA 를 붙이지 않고 curl 의 이름 그대로 요청한다.
+export const uaArgs = (url) => (new URL(url).hostname === "news.ycombinator.com" ? [] : ["-A", UA]);
+
 function get(url, { binary = false, min = 3000, compressed = false } = {}) {
   // Node 의 fetch 는 일부 호스트에서 403 을 받는다. curl 로 받는다.
   // compressed 는 묻지 않아도 gzip 으로 보내는 호스트(The Independent)를 풀어 받는다.
@@ -41,7 +45,7 @@ function get(url, { binary = false, min = 3000, compressed = false } = {}) {
     try {
       const buf = execFileSync(
         "curl",
-        ["-sSL", ...(compressed ? ["--compressed"] : []), "-m", "25", "-A", UA, "-H", "Accept-Language: ko-KR,ko;q=0.9,en;q=0.8", url],
+        ["-sSL", ...(compressed ? ["--compressed"] : []), "-m", "25", ...uaArgs(url), "-H", "Accept-Language: ko-KR,ko;q=0.9,en;q=0.8", url],
         { maxBuffer: 64 * 1024 * 1024 }
       );
       if (buf.length < min) throw new Error(`응답이 짧다 (${buf.length}B)`);
