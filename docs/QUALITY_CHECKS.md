@@ -124,83 +124,41 @@ grep -n 'const PRIMARY\|const FEEDS' -A 20 scripts/collect-headlines.mjs
 
 ## 3. 발행물 — 기계로 보는 것
 
-`W=content/week/2026-W36.md` 처럼 대상 파일을 정하고 실행한다.
-
-### 3.1 건수와 항목 구성
+아래 명령이 이 절의 검사를 전부 돈다. 출력의 번호가 절 번호와 같다. 절마다 걸린 것을 어떻게 할지 적는다.
 
 ```bash
-node -e '
-const t=require("fs").readFileSync(process.argv[1],"utf8");
-for(const s of t.split(/\n## /).slice(1)) console.log(s.split("\n")[0], (s.match(/\n### /g)||[]).length+"건");
-for(const s of t.split(/\n### /).slice(1)){
-  const m=["날짜","무슨 일","왜 중요한가","출처"].filter(k=>!s.includes("**"+k+"**"));
-  if(m.length) console.log("누락:", s.split("\n")[0], "→", m.join(","));
-}' "$W"
+node scripts/check-issue.mjs content/week/<WEEK>.md
 ```
+
+분기호와 연간호를 주면 3.3 만 본다.
+
+### 3.1 건수와 항목 구성
 
 국내·해외·AI 가 각 5건이어야 한다. 모자라면 발행하지 않는다.
 
 ### 3.1.1 한 덩어리로 쓴 본문
 
-```bash
-node -e '
-const t=require("fs").readFileSync(process.argv[1],"utf8");
-for(const s of t.split(/\n### /).slice(1)){
-  const m=s.match(/\*\*무슨 일\*\*:([\s\S]*?)\n- \*\*왜/); if(!m) continue;
-  const paras=m[1].trim().split(/\n\s*\n/).length, sents=(m[1].match(/다\./g)||[]).length;
-  if(sents>4 && paras===1) console.log("문단 미분리:", s.split("\n")[0], `(${sents}문장)`);
-}' "$W"
-```
-
 서너 문장을 넘는 본문은 갈래가 바뀌는 곳에서 나눈다(`RUNBOOK_WEEKLY.md` 11절).
 
 ### 3.2 출처 라벨과 실제 매체 (네트워크 필요)
 
-```bash
-grep -o '\[[^]]*\](https://n\.news\.naver\.com/article/[0-9]*/[0-9]*)' "$W" | while read -r l; do
-  label=${l%%]*}; label=${label#\[}; url=${l##*\(}; url=${url%)}
-  real=$(curl -s -A "Mozilla/5.0" "$url" | grep -o 'og:article:author" content="[^"|]*' | head -1 | sed 's/.*content="//;s/ *$//')
-  case "$label" in "$real"*) ;; *) echo "불일치: $label / 실제 $real / $url" ;; esac
-done
-```
+네이버 링크는 매체가 URL 에 안 보여서 라벨이 틀려도 눈으로는 안 걸린다. 기사 페이지의 매체 이름과 견줘 다르면 `불일치`, 페이지를 못 받으면 `확인 못 함` 으로 낸다. `확인 못 함` 은 그 링크를 열어 매체를 확인한다. 네이버 외 링크는 3.2.1 의 목록에서 호스트를 직접 본다.
 
-네이버 링크는 매체가 URL 에 안 보여서 라벨이 틀려도 눈으로는 안 걸린다. 네이버 외 링크는 호스트를 직접 본다.
-
-같은 매체가 두 번 나오는 것은 정상이며 빌드가 번호 링크로 묶는다(`RUNBOOK_WEEKLY.md` 11절). 라벨에 엠대시 부연이 남아 있으면 옛 표기다.
-
-```bash
-grep -n -o '\[[^]]* — [^]]*\]' "$W" || echo "(없음)"
-```
+같은 매체가 두 번 나오는 것은 정상이며 빌드가 번호 링크로 묶는다(`RUNBOOK_WEEKLY.md` 11절). 엠대시 부연이 붙은 라벨이 나오면 옛 표기이므로 부연을 뺀다.
 
 ### 3.2.1 출처 순서
-
-```bash
-node scripts/check-sources.mjs "$W"
-```
 
 1차 출처 → 주요 매체 → 보조 매체 순이어야 한다(`RUNBOOK_WEEKLY.md` 11절). 분류는 7절 표에서 읽어 오므로 표를 고치면 검사도 따라 바뀐다.
 
 순서 말고 세 가지를 더 짚는다. 그 분야의 주요 매체가 하나도 없으면 걸린다. 해외 항목에 국내 매체만 있어도 걸리고, AI 는 연구소 1차 출처도 주요로 본다. 주요 매체에서 먼저 찾았는지 확인한다(`RUNBOOK_WEEKLY.md` 8절). 7절 차단 표의 매체를 쓰면 걸린다. 그 링크는 빼고, 그 매체에만 있던 사실은 받아지는 원문으로 다시 대조하거나 뺀다. 독립 매체가 한 곳뿐이면 같은 사실을 다룬 다른 매체를 찾아 본문과 대조하고 출처에 더한다(8절). 찾아도 없으면 그대로 둔다.
 
-**아래에 딸려 나오는 목록을 함께 읽는다.** 7절 표에 없는 이름은 발표 주체로 보는데, 매체 이름을 잘못 적었을 때도 여기로 떨어진다. 매체가 섞여 있으면 7절 표에 넣는다.
-
-```bash
-grep -o '\[[^]]*\](https\?://[^)]*)' "$W" | grep -v 'n\.news\.naver' | sed 's#\](# → #;s#^\[##;s#/[^/]*)$##'
-```
+**딸려 나오는 두 목록을 함께 읽는다.** 발표 주체로 본 이름과 네이버 외 링크다. 7절 표에 없는 이름은 발표 주체로 보는데, 매체 이름을 잘못 적었을 때도 여기로 떨어진다. 매체가 섞여 있으면 7절 표에 넣는다.
 
 ### 3.2.2 출처 링크가 열리는지 (네트워크 필요)
-
-```bash
-node scripts/check-links.mjs "$W"
-```
 
 깨진 링크가 있으면 멈춘다. 그 링크는 같은 사실을 담은 다른 출처로 바꾸거나 빼고, 그 출처에만 있던 사실은 받아지는 원문으로 다시 대조하거나 뺀다. "확인 못 함"은 자동 접속을 막거나 응답이 늦은 사이트라 실패로 치지 않는다. 배포 단계도 바뀐 발행물에 같은 검사를 돌려, 깨진 링크가 있으면 배포하지 않는다.
 
 ### 3.2.3 본문이 출처 원문에 있는지 (네트워크 필요)
-
-```bash
-node scripts/check-figures.mjs "$W"
-```
 
 원문을 다시 열어 확인할 곳을 셋으로 낸다. 걸린 줄마다 원문을 열고, 원문에 없으면 원문에 있는 것으로 고치거나 뺀다.
 
@@ -212,25 +170,13 @@ node scripts/check-figures.mjs "$W"
 
 ### 3.3 상투 표현
 
-```bash
-grep -n -o '관통했\|쏠림\|흔들었\|겨눴\|신호탄\|분수령\|불붙\|제동을 걸\|막을 올\|화두를 던\|촉각을 곤두\|지각변동\|판도를 바꾸\|사실상의 표준\|관전 지점\|눈에 띈다\|주목된다\|의미가 크다\|새로운 국면\|출구가 보이지\|갈랐\|맞물\|굳어\|축을 재편\|한 몸\|현실화\|짚었\|지평을 열' "$W"
-```
-
-새로 눈에 걸린 표현은 이 목록에 더한다. 규칙 자체는 `RUNBOOK_WEEKLY.md` 10절에 있다.
+새로 눈에 걸린 표현은 `scripts/check-issue.mjs` 의 목록에 더한다. 규칙 자체는 `RUNBOOK_WEEKLY.md` 10절에 있다.
 
 ### 3.3.1 본문에 들어간 매체 언급
-
-```bash
-command grep -n -o '.\{0,25\}\(에 따르면\|취재에 따르면\|보도됐다\|보도에 따르면\|가 보도\|로 전했다\).\{0,25\}' "$W" || echo "(없음)"
-```
 
 출처는 출처 줄에만 둔다(`RUNBOOK_WEEKLY.md` 11절). 걸린 줄은 매체 이름만 지우고 전언 표지는 남긴다. "Axios에 따르면 A가 B를 검토 중이다"는 "A가 B를 검토하는 것으로 알려졌다"로 고친다. "에 따르면"을 통째로 지우면 전언이 단정이 된다. "원고 측 변호인에 따르면", "외교부 발표에 따르면"처럼 사건 당사자를 밝힌 말은 그대로 둔다.
 
 ### 3.3.2 만드는 쪽의 용어와 측정값
-
-```bash
-command grep -n -o '.\{0,30\}\(대상 주\|수집 풀\|후보 풀\|보조 매체\|주요 매체\|1차 출처\|단일 매체\|주간호\|헤드라인\|빈도\|많이 다뤄\|크게 다뤄\|많이 등장\|많이 반복\|번 반복\|건이 다뤄\|많이 본\|최대 사안\|가장 큰 뉴스\|가장 큰 사안\).\{0,30\}' "$W" || echo "(없음)"
-```
 
 발행물의 독자는 이 저장소를 모른다(`RUNBOOK_WEEKLY.md` 10절). 걸린 줄은 전부 고친다. 시점은 날짜로 쓰고, 근거는 출처 줄이 답한다.
 
@@ -238,49 +184,13 @@ command grep -n -o '.\{0,30\}\(대상 주\|수집 풀\|후보 풀\|보조 매체
 
 ### 3.3.3 날짜순 연표로 쓴 본문
 
-```bash
-node -e '
-const t=require("fs").readFileSync(process.argv[1],"utf8");
-let hit=0;
-for(const s of t.split(/\n### /).slice(1)){
-  const m=s.match(/\*\*무슨 일\*\*:([\s\S]*?)\n- \*\*왜/); if(!m) continue;
-  const n=m[1].trim().split(/\n\s*\n/).filter(p=>/^\s*\d{1,2}일/.test(p)).length;
-  if(n>=2){ console.log("연표:", s.split("\n")[0], `(날짜로 시작하는 문단 ${n}개)`); hit++; }
-}
-if(!hit) console.log("(없음)");' "$W"
-```
-
 문단 여럿이 날짜로 시작하면 사안이 아니라 기사를 날짜순으로 옮긴 것이다(`RUNBOOK_WEEKLY.md` 11절). 갈래로 다시 묶는다. 시점은 `날짜` 필드가 이미 답한다.
 
 ### 3.3.4 상대 시점 표기
 
-```bash
-command grep -n -o '.\{0,20\}\(이번 주\|지난주\|다음 주\|이달\|지난달\|최근\).\{0,20\}' "$W" || echo "(없음)"
-```
-
 "이번 주", "최근" 같은 상대 표기는 쓰지 않는다(`RUNBOOK_WEEKLY.md` 13절). 걸린 줄은 날짜나 달로 바꾸고, 날짜를 알 수 없으면 상대 표현만 뺀다. 인용문 안의 말, 통계 기간("최근 2주 사망자"), 제도 용어("최근 2년 평균 소득")는 그대로 둔다.
 
 ### 3.4 대상 주를 벗어난 날짜
-
-```bash
-node -e '
-const f=process.argv[1], t=require("fs").readFileSync(f,"utf8");
-const [,y,w]=f.match(/(\d{4})-W(\d{2})/).map(Number);
-const j=new Date(Date.UTC(y,0,4)), mon=new Date(j);
-mon.setUTCDate(j.getUTCDate()-((j.getUTCDay()+6)%7)+(w-1)*7);
-const sun=new Date(mon); sun.setUTCDate(mon.getUTCDate()+6);
-console.log("주 범위", mon.toISOString().slice(0,10), "~", sun.toISOString().slice(0,10));
-const seen=new Set();
-for(const m of t.matchAll(/(\d{1,2})월 (\d{1,2})일/g))
-  if(new Date(Date.UTC(y,+m[1]-1,+m[2]))>sun && !seen.has(m[0])) seen.add(m[0]) && console.log("주 이후:", m[0]);
-const day=864e5;
-for(const l of t.split("\n").filter(l=>/^- \*\*날짜\*\*/.test(l))){
-  let mo; const ds=[...l.matchAll(/(?:(\d{1,2})월\s*)?(\d{1,2})일/g)].map(m=>{ if(m[1]) mo=+m[1];
-    const d=Date.UTC(y,mo-1,+m[2]); return d-mon>180*day ? d-365*day : mon-d>180*day ? d+365*day : d; });
-  if(ds.some(d=>d<mon||d>sun)) console.log("날짜 칸이 주 밖:", l.replace(/^- \*\*날짜\*\*:\s*/,""));
-}
-' "$W"
-```
 
 걸렸다고 바로 오류는 아니다. 그 주에 발표된 예정일과 시한은 써도 된다(`RUNBOOK_WEEKLY.md` 9절). **그 주에는 알 수 없었던 결과**가 들어갔는지를 본다.
 

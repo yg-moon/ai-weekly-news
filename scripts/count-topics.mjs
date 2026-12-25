@@ -1,14 +1,15 @@
 // 사안별 보도량을 센다. 사안 묶기는 사람이 정규식으로 하고, 세기는 이 도구가 한다.
 // 정기 발행과 백필이 같은 셈을 쓰게 한다. RUNBOOK_WEEKLY 2절·4절 참고.
 //
-//   node scripts/count-topics.mjs /tmp/<WEEK> <사안정의.json> [--detail] [--exclude <정규식>]
+//   node scripts/count-topics.mjs /tmp/<WEEK> <사안정의.json> [--detail] [--exclude <정규식>] [--fill <selection.json>]
 //
 // 입력 폴더는 collect-headlines 출력(front.md, papers.md, domestic.md, world.md, cnn.md, aimedia.md)이다.
 // 사안 정의는 JSON 배열이다. pattern·exclude 는 제목에 거는 정규식(대소문자 무시)이다.
 //   [{ "field": "korea|world|ai", "topic": "사안 이름", "pattern": "정규식", "exclude": "선택" }]
 // .tsv 도 받는다(사안<TAB>정규식[<TAB>제외], 분야는 korea). 실험 data 의 topics.tsv 형식이다.
 //
-// 출력(stdout)은 selection.json 에 그대로 옮길 수 있는 분야별 목록이다. 큰 순서로 정렬한다.
+// 출력(stdout)은 분야별 목록이다. 큰 순서로 정렬한다. --fill 은 selection.json 의 사안마다 이 숫자를 채워 넣는다.
+// 사안 이름이 정의와 같아야 하고, 없는 이름이 있으면 파일을 고치지 않고 멈춘다. rank·out·over 는 건드리지 않는다.
 // korea  days·outlets = 1면(front)에 실린 날 수·신문 수. 창은 수집기가 정해 front.md 에 담은 그대로다.
 //        click = [날, 곳] 네이버 랭킹(domestic). yna = 신문 없는 날 연합 주요뉴스에 걸린 건수(참고).
 //        articles = 1면 기사 수(참고).
@@ -21,7 +22,7 @@
 // --detail 은 사안마다 걸린 제목을 stderr 로 낸다(F 1면, Y 연합, C 클릭, P 신문 모든 면, I Independent, N CNN, A 매체).
 // 오탐은 정의의 exclude 나 --exclude(모든 사안에 적용)로 뺀다.
 
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -146,6 +147,29 @@ export function countTopics(items, defs, { exclude } = {}) {
   return { result, hits };
 }
 
+// 선정 기록에 담는 숫자. 나머지(yna, 국내 articles)는 참고로만 낸다.
+const RECORDED = { korea: ["days", "outlets", "click"], world: ["score", "papers", "ind", "cnn"], ai: ["days", "outlets", "articles"] };
+
+// 선정 기록의 사안마다 센 숫자를 채운다. 반환: { filled, problems }
+export function fillSelection(selection, result) {
+  const problems = [];
+  const filled = {};
+  for (const [field, list] of Object.entries(selection)) {
+    if (!RECORDED[field] || !Array.isArray(list)) {
+      problems.push(`분야 이름이나 모양이 다르다: ${field}`);
+      continue;
+    }
+    filled[field] = list.map((e) => {
+      const same = result[field].filter((t) => t.topic === e.topic);
+      if (same.length !== 1) problems.push(`${field} "${e.topic}": 사안 정의에 ${same.length ? "같은 이름이 둘 이상이다" : "없다"}`);
+      const { topic, ...rest } = e;
+      for (const k of RECORDED[field]) delete rest[k];
+      return { topic, ...Object.fromEntries(RECORDED[field].map((k) => [k, same[0]?.[k]])), ...rest };
+    });
+  }
+  return { filled, problems };
+}
+
 const MARK = { front: "F", yna: "Y", click: "C", paper: "P", independent: "I", cnn: "N", aimedia: "A" };
 export function formatDetail(hits) {
   const order = Object.keys(MARK);
@@ -163,9 +187,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
   const ei = args.indexOf("--exclude");
   const exclude = ei >= 0 ? args[ei + 1] : undefined;
-  const [dir, defsFile] = args.filter((a, i) => !a.startsWith("--") && !(ei >= 0 && i === ei + 1));
-  if (!dir || !defsFile) {
-    console.error("usage: node scripts/count-topics.mjs /tmp/<WEEK> <사안정의.json|.tsv> [--detail] [--exclude <정규식>]");
+  const fi = args.indexOf("--fill");
+  const fill = fi >= 0 ? args[fi + 1] : undefined;
+  const [dir, defsFile] = args.filter((a, i) => !a.startsWith("--") && !(ei >= 0 && i === ei + 1) && !(fi >= 0 && i === fi + 1));
+  if (!dir || !defsFile || (fi >= 0 && !fill)) {
+    console.error("usage: node scripts/count-topics.mjs /tmp/<WEEK> <사안정의.json|.tsv> [--detail] [--exclude <정규식>] [--fill <selection.json>]");
     process.exit(1);
   }
   const items = readdirSync(dir)
@@ -179,7 +205,17 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       console.error(`경고: ${dir} 에 ${kind} 항목이 없다. ${field === "world" ? "해외 보도량이 나머지로만 계산된다" : `${field} 의 그 값은 0 으로 나온다`}.`);
   const { result, hits } = countTopics(items, defs, { exclude });
   if (args.includes("--detail")) console.error(formatDetail(hits));
-  // 사안 하나를 한 줄로 낸다. selection.json 에 줄째 옮기기 쉽다.
+  // 사안 하나를 한 줄로 낸다.
   const block = (list) => (list.length ? `[\n${list.map((t) => `  ${JSON.stringify(t)}`).join(",\n")}\n ]` : "[]");
-  console.log(`{\n${Object.entries(result).map(([f, l]) => ` "${f}": ${block(l)}`).join(",\n")}\n}`);
+  const text = (sets) => `{\n${Object.entries(sets).map(([f, l]) => ` "${f}": ${block(l)}`).join(",\n")}\n}`;
+  console.log(text(result));
+  if (fill) {
+    const { filled, problems } = fillSelection(JSON.parse(readFileSync(fill, "utf8")), result);
+    if (problems.length) {
+      console.error(`${fill} 를 채우지 않았다:\n  ${problems.join("\n  ")}`);
+      process.exit(1);
+    }
+    writeFileSync(fill, text(filled) + "\n");
+    console.error(`${fill} 에 숫자를 채웠다.`);
+  }
 }

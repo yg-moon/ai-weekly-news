@@ -26,31 +26,18 @@
 | Q3 | W39 까지 |
 | Q4 | 그 해의 마지막 주까지 (52 또는 53) |
 
-```bash
-SUN=$(TZ=Asia/Seoul date -d 'last sunday' '+%Y-%m-%d')   # 직전에 끝난 주의 일요일
-WEEK=$(date -d "$SUN" '+%G-W%V')                          # 직전에 끝난 주
-Y=${WEEK%%-*}; N=$((10#${WEEK##*-W}))
-LAST=$(node -e 'const y=+process.argv[1],d=new Date(Date.UTC(y,0,1)).getUTCDay(),leap=y%4==0&&(y%100!=0||y%400==0);console.log(d==4||(leap&&d==3)?53:52)' "$Y")   # 그 해의 마지막 ISO 주차
-if   [ $N -eq $LAST ]; then Q=$Y-Q4
-elif [ $N -ge 39 ];    then Q=$Y-Q3
-elif [ $N -ge 26 ];    then Q=$Y-Q2
-elif [ $N -ge 13 ];    then Q=$Y-Q1
-else                        Q=$((Y-1))-Q4
-fi                                                        # 가장 최근에 끝난 분기
-```
-
-- **분기를 지정받으면** 그 분기를 대상으로 삼는다. 손으로 발행하거나 다시 낼 때다.
-- **지정이 없으면** 아래 순서로 본다.
-  1. **완성본.** 위의 `Q`, 가장 최근에 끝난 분기다. 그 분기 마지막 주차의 주간호가 있고, `content/quarter/<Q>.md` 가 없거나 `through:` 줄이 있는(진행 중인 판) 경우에 완성본을 쓴다. 진행 중인 판은 덮어쓴다.
-  2. **진행 중인 판.** 1에 해당하지 않으면 아래의 `CUR`, 직전에 끝난 주가 속한 분기를 본다. 그 주의 주간호가 있고, 그 분기 주간호가 4개 이상이고, 기존 판의 `through` 가 그 주가 아니면 진행 중인 판을 쓴다. 기준 주(`through`)는 직전에 끝난 주(`WEEK`)다. 다음 절 "진행 중인 판"을 함께 따른다.
-  3. 둘 다 아니면 아무것도 하지 않고 종료한다. 마지막 주간호가 아직 없으면 주간 실행이 늦어진 것이므로 다음 주 월요일에 다시 본다.
+아래 명령이 이번에 쓸 분기와 판을 정한다. "쓸 분기호가 없다"가 나오면 아무것도 하지 않고 종료한다.
 
 ```bash
-if [ $N -le 13 ]; then C=1; elif [ $N -le 26 ]; then C=2; elif [ $N -le 39 ]; then C=3; else C=4; fi
-CUR=$Y-Q$C                                                # 직전에 끝난 주가 속한 분기
-HAVE=$(node -e 'const [y,c]=process.argv[1].split("-Q"),q=(n)=>n<=13?1:n<=26?2:n<=39?3:4;console.log(require("fs").readdirSync("content/week").filter((f)=>f.startsWith(y+"-W")&&q(+f.slice(6,8))==c).length)' "$CUR")
-grep -h '^through:' content/quarter/$CUR.md 2>/dev/null   # 기존 판의 기준 주
+node scripts/start-quarter.mjs                 # 루틴이 돌 때
+node scripts/start-quarter.mjs <Y>-Q<분기>     # 분기를 지정받았을 때
 ```
+
+정하는 순서는 이렇다.
+
+1. **완성본.** 가장 최근에 끝난 분기의 마지막 주간호가 있고, 그 분기호가 없거나 `through:` 줄이 있는(진행 중인 판) 경우다. 진행 중인 판은 덮어쓴다.
+2. **진행 중인 판.** 1에 해당하지 않으면 직전에 끝난 주가 속한 분기를 본다. 그 주의 주간호가 있고, 그 분기 주간호가 4개 이상이고, 그 주를 `through` 로 쓴 판이 없는 경우다. 기준 주(`through`)는 직전에 끝난 주다. 다음 절 "진행 중인 판"을 함께 따른다.
+3. 둘 다 아니면 쓰지 않는다. 마지막 주간호가 아직 없으면 주간 실행이 늦어진 것이므로 다음 주 월요일에 다시 본다.
 
 - 사용자가 재발행을 지시하면 기존 본문과 실행 기록을 덮어쓰고 2절부터 그대로 한다.
 
@@ -216,7 +203,7 @@ period_end: 2026-09-27
 - 전개의 첫 문장이 분기 초, 마지막 문장이 분기 말의 상태인가.
 - 분기 밖에서 온 사실이 섞이지 않았는가.
 - 빌드가 멈추는 것: 근거가 그 분기 밖 주차나 없는 항목을 가리킬 때, 지난 분기호 링크가 앞선 분기호가 아니거나 둘 이상이거나 맨 앞이 아니거나 단발에 있을 때, 흐름의 근거가 두 주에 걸치지 않거나 단발의 근거가 두 주 이상일 때, 분야마다 다섯 건이 아닐 때, 한 항목의 근거에 같은 주가 두 번 있을 때, 한 주간호 항목을 두 번 쓸 때, 전개가 여덟 문장을 넘거나 세 문단이 아닐 때, 무슨 일이 네 문장을 넘을 때, 왜 중요한가가 없거나 두 문장을 넘을 때.
-- 주간호 10절 상투 표현이 있는가. `QUALITY_CHECKS.md` 3.3 의 명령을 대상 파일만 바꿔 돌린다.
+- 주간호 10절 상투 표현이 있는가. `node scripts/check-issue.mjs content/quarter/<Y>-Q<분기>.md` 로 찾는다.
 - 모든 발행물의 외부 링크를 한 번 연다. 이미 나간 호의 링크는 주간 발행 때 다시 보지 않아서, 나중에 죽은 링크는 여기서만 잡힌다. 발행은 막지 않는다. 깨진 링크가 있으면 `docs/PLAN.md` 에 목록을 적어 사람이 고치게 하고, 그 파일도 발행물과 같은 커밋에 넣는다.
 
   ```bash
@@ -247,15 +234,10 @@ git push -u origin claude/publish-<Y>-Q<분기>
 **배포된 페이지를 받아 본다.** CI 성공은 빌드가 끝났다는 뜻이지 페이지가 제대로 나왔다는 뜻이 아니다.
 
 ```bash
-SITE=https://yg-moon.github.io/ai-weekly-news
-curl -s "$SITE/quarter/<Y>-Q<분기>/" -o /tmp/pub.html -w '응답: %{http_code}\n'
-echo "항목: $(grep -c '<article class="item"' /tmp/pub.html)건"
-echo "목록: $(curl -s "$SITE/<Y>/Q<분기>/" | grep -c "quarter/<Y>-Q<분기>/")건"
-curl -s "$SITE/en/quarter/<Y>-Q<분기>/" -o /tmp/pub-en.html -w '영문 응답: %{http_code}\n'
-echo "영문 항목: $(grep -c '<article class="item"' /tmp/pub-en.html)건"
+node scripts/check-live.mjs <Y>-Q<분기>
 ```
 
-응답 200, 항목 15건, 목록 1건이어야 한다. 영문도 응답 200, 같은 항목 수여야 한다. 하나라도 다르면 배포가 아직 안 끝났거나 빌드가 그 분기를 빠뜨린 것이다. 잠시 뒤 다시 보고, 그래도 같으면 CI 로그를 읽는다.
+하나라도 다르면 배포가 아직 안 끝났거나 빌드가 그 분기를 빠뜨린 것이다. 잠시 뒤 다시 보고, 그래도 같으면 CI 로그를 읽는다.
 
 ## 9. 연말 연간호
 
