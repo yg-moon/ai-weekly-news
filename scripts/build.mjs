@@ -11,6 +11,7 @@ import { checkContent, checkSite } from "./build-checks.mjs";
 import { FIELDS as QUALITY_FIELDS, WEEKS_SHOWN, qualityWeeks, published, coverRate, missedOf, factChecks, namesMissing } from "./quality.mjs";
 import { itemsOf, findItems, positions } from "./search.mjs";
 import { keepNames, keepKorean } from "./linebreak.mjs";
+import { sortSources } from "./source-order.mjs";
 import { yearNote } from "./year-note.mjs";
 import { VERSION_FILE, hashSite, kst, headCommit, pickUpdated, fetchLive } from "./site-version.mjs";
 
@@ -262,7 +263,8 @@ function paragraphs(html) {
 // 같은 매체가 한 항목에 여러 번 나오면 이름을 한 번만 쓰고 링크마다 번호를 붙인다.
 // 위키백과가 여러 번 인용된 출처를 하나로 묶고 번호 링크를 다는 방식과 같다.
 // 매체 이름을 되풀이하지 않으면서 링크는 하나도 잃지 않는다.
-function sources(html) {
+// 주간호의 출처는 종류와 이름으로 정렬한다. 분기호·연간호의 근거는 주차순으로 쓴 그대로 둔다.
+function sources(html, lang) {
   // 링크 말고 다른 글이 섞여 있으면 손대지 않는다. 묶다가 조용히 지우는 것보다 낫다.
   const rest = html.replace(/<a\b[^>]*>[\s\S]*?<\/a>/g, "").replace(/[\s/·]/g, "");
   if (rest) return html;
@@ -276,7 +278,7 @@ function sources(html) {
   }
   if (!groups.size) return html;
 
-  return [...groups]
+  return (lang ? sortSources([...groups], lang) : [...groups])
     .map(([label, urls]) =>
       urls.length === 1
         ? `<a href="${urls[0]}">${label}</a>`
@@ -308,7 +310,7 @@ function buildItem(slug, num, title, listHtml, T) {
   // 분기호·연간호의 근거 링크도 화면에서는 주간호와 같이 "출처"로 부른다.
   for (const label of ["출처", "근거"])
     if (fields[label])
-      parts.push(`<p class="src"><span class="lbl">${T.src}</span>${sources(fields[label].join(" "))}</p>`);
+      parts.push(`<p class="src"><span class="lbl">${T.src}</span>${sources(fields[label].join(" "), label === "출처" && (T === TEXT.en ? "en" : "ko"))}</p>`);
 
   // 분기 인사이트가 개별 항목을 가리킨다. 앵커는 `<분야>-<번호>` 다.
   return `<article class="item" id="${slug}-${num}">${parts.join("")}</article>`;
