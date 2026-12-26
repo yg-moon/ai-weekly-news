@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -58,6 +58,20 @@ test("실행 기록: 한 세션이 두 발행물을 이어서 내면 앞 발행�
   const { rec } = r.run("2098", "s");
   assert.equal(rec.cost_usd, 4);
   assert.equal(rec.started, "2027-01-04T08:30:00+09:00");
+});
+
+// 연간호의 표를 아무 말 없이 버렸다(2026-12-27 리허설).
+test("실행 기록: 연간호의 순위 표를 담고, 없으면 알린다", (t) => {
+  const r = repo(t);
+  const dir = "/tmp/2098";
+  assert.ok(!existsSync(dir), `${dir} 가 이미 있어 시험할 수 없다`);
+  r.log("s", [["2027-01-03T22:00:00Z", "claude-opus-5-6"]]);
+  assert.match(r.run("2098", "s").err, /순위 표를 남기지 않는다/);
+  mkdirSync(dir);
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const ranking = { korea: [{ topic: "A", refs: ["2098-Q4#korea-1"], rank: 1 }] };
+  writeFileSync(join(dir, "ranking.json"), JSON.stringify(ranking));
+  assert.deepEqual(r.run("2098", "s").rec.ranking, ranking);
 });
 
 // Haiku 5.5 는 한 호출의 입력이 10만 토큰을 넘으면 정가가 다섯 배다(2026-12-26 확인).

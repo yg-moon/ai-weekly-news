@@ -17,7 +17,7 @@
 // 읽은 헤드라인은 2절이 /tmp/<WEEK>/ 에 받아 둔 여섯 목록의 항목 수다. 이 세션이 시작되기
 // 전에 만들어진 목록은 다른 주차의 것일 수 있어 세지 않는다.
 // 선정 기록은 4절이 /tmp/<WEEK>/selection.json 에 적은 것을 selection 으로 담는다(주간호만).
-// 분기호 순위 표는 분기 런북 3절이 /tmp/<Y>-Q<분기>/ranking.json 에 적은 것을 ranking 으로 담는다.
+// 순위 표는 분기 런북 3절과 연간 런북 3절이 /tmp/<ID>/ranking.json 에 적은 것을 ranking 으로 담는다.
 // 사실 검사는 14절이 /tmp/<WEEK>/facts.json 에 적은 것을 facts 로 담는다(주간호만). agents 에 적은 하위 에이전트가
 // 쓴 비용을 따로 세어 cost_usd 로 바꿔 넣는다. 전체 비용에도 그대로 들어 있다.
 // 화면 확인은 14절이 /tmp/<ID>/screens.json 에 적은 것을 screens 로 담는다. --add 면 이번 판의 확인이다.
@@ -191,19 +191,20 @@ if (!quarterly && existsSync(factsFile)) {
   }
 }
 
-// ---------- 분기호 순위 표 ----------
+// ---------- 분기호와 연간호의 순위 표 ----------
 
 // 분기 런북 3절이 적은 분야별 후보와 순위. 없으면 넣지 않고, 빌드가 막는다(2026-12-11 뒤 분기호).
+// 연간호의 표는 빌드가 보지 않으므로, 없으면 여기서 알린다.
 // --add 면 이번 판의 표이고, 지난 판의 표는 previous 로 남긴다. 빌드가 둘을 견준다.
 let ranking;
 const rankFile = `/tmp/${week}/ranking.json`;
-if (/-Q/.test(week) && existsSync(rankFile)) {
+if (existsSync(rankFile)) {
   try {
     ranking = JSON.parse(readFileSync(rankFile, "utf8"));
   } catch (e) {
     fail(`${rankFile} 를 읽을 수 없다 (${e.message})`);
   }
-}
+} else if (/^\d{4}$/.test(week)) console.error(`경고: ${rankFile} 가 없어 연간호의 순위 표를 남기지 않는다. 연간 런북 3절을 본다.`);
 
 // ---------- 화면 확인 ----------
 
