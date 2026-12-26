@@ -12,6 +12,7 @@
 // 바뀌었으면 세 쪽만 찍는다. --pages a/,b/ 로 더할 수 있다.
 // 달라진 곳은 페이지 끝까지 찾는다. 앞에서 한 줄이 늘어 아래가 밀린 것은 달라진 것으로 치지 않는다.
 // 2026-12-25 까지는 긴 페이지의 앞 1600px 만 남겨, 지난 호를 고친 PR 에서 뒤쪽을 아무도 보지 못했다.
+// 긴 페이지는 열로 나눠 붙이고, 한 장을 넘으면 -1, -2 를 붙여 잇는다.
 // 바닥글의 마지막 업데이트 시각은 커밋마다 달라 가리고 찍는다.
 // 결과 목록은 <폴더>/summary.txt 에 쓰고 화면에도 낸다. 달라진 화면이 있어도 종료 코드는 0 이다.
 // 볼지 말지는 사람이 정한다.
@@ -21,7 +22,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, writ
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ROOT, SITE, buildAt, changedPages, launch, openPage, pool, serve } from "./site-tools.mjs";
-import { hunksOf, stripsOf } from "./screen-diff.mjs";
+import { columnsOf, hunksOf, stripsOf } from "./screen-diff.mjs";
 
 const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; };
 const BASE = arg("--base");
@@ -108,22 +109,43 @@ async function compare(before, after, label) {
   } finally { await page.close(); }
 }
 
+// 긴 화면을 열로 나눠 붙인 그림들. 나눌 것이 없으면 그대로 한 장이다.
+async function fold(png) {
+  const width = png.readUInt32BE(16), height = png.readUInt32BE(20), images = columnsOf(width, height);
+  if (images.length === 1 && images[0].length === 1) return [png];
+  const page = await browser.newPage({ viewport: { width: 400, height: 400 } });
+  try {
+    const out = await page.evaluate(async ([src, images, width]) => {
+      const img = await new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.src = src; });
+      return Promise.all(images.map(async (cols) => {
+        const c = new OffscreenCanvas(cols.length * (width + 16) - 16, Math.max(...cols.map(([p, q]) => q - p))), x = c.getContext("2d");
+        x.fillStyle = "#888"; x.fillRect(0, 0, c.width, c.height);
+        cols.forEach(([p, q], i) => x.drawImage(img, 0, p, width, q - p, i * (width + 16), 0, width, q - p));
+        const bytes = new Uint8Array(await (await c.convertToBlob({ type: "image/png" })).arrayBuffer());
+        let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+        return btoa(s);
+      }));
+    }, [`data:image/png;base64,${png.toString("base64")}`, images, width]);
+    return out.map((b) => Buffer.from(b, "base64"));
+  } finally { await page.close(); }
+}
+
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 const name = (path, width) => `${(path || "home").replace(/\/$/, "").replace(/\//g, "_")}-${width}`;
-const save = (file, png) => { writeFileSync(join(OUT, file), png); return file; };
+const save = (stem, pngs) => pngs.map((png, i) => { const file = `${stem}${pngs.length > 1 ? `-${i + 1}` : ""}.png`; writeFileSync(join(OUT, file), png); return file; }).join(", ");
 const head = await serve(SITE), base = old && (await serve(old.site));
 let changed = 0, saved = 0;
 lines.push(...await pool([...pages].flatMap((p) => WIDTHS.map((w) => [p, w])), async ([path, width]) => {
   const at = `${path || "/"} ${width}px`, after = await shot(head, path, width);
   if (!after) return `없음  ${at}`;
-  if (!base) return `찍음  ${at} → ${save(`${name(path, width)}.png`, after)}`;
+  if (!base) return `찍음  ${at} → ${save(name(path, width), await fold(after))}`;
   const before = await shot(base, path, width);
-  if (!before) { changed++; saved++; return `새 페이지  ${at} → ${save(`${name(path, width)}-new.png`, after)}`; }
+  if (!before) { const files = await fold(after); changed++; saved += files.length; return `새 페이지  ${at} → ${save(`${name(path, width)}-new`, files)}`; }
   const { count, files } = await compare(before, after, at);
   if (!count) return `같음  ${at}`;
   changed++; saved += files.length;
-  return `달라짐  ${at} (${count}곳) → ${files.map((f, i) => save(`${name(path, width)}-diff${files.length > 1 ? `-${i + 1}` : ""}.png`, f)).join(", ")}`;
+  return `달라짐  ${at} (${count}곳) → ${save(`${name(path, width)}-diff`, files)}`;
 }));
 await browser.close();
 head.close();

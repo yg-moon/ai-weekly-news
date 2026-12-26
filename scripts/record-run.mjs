@@ -40,8 +40,11 @@ const PRICE = {
   "claude-sonnet-5": [2, 10, 0.2],
   "claude-fable-5-2": [8, 40, 0.2],
   "claude-fable-5-1": [10, 50, 0.25],
+  "claude-haiku-5-5": [0.1, 0.5, 0.01],
   "claude-haiku-4-5": [1, 5, 0.1],
 };
+// 입력이 길면 정가가 오르는 모델. 한 호출의 입력(캐시 포함)이 over 를 넘으면 그 호출 전체를 price 로 센다.
+const LONG = { "claude-haiku-5-5": { over: 1e5, price: [0.5, 2.5, 0.05] } };
 
 const args = process.argv.slice(2);
 // 주간호(2026-W39), 분기호(2026-Q3), 연간호(2026)를 기록한다. 필드 이름 week 는 주간호만
@@ -129,11 +132,12 @@ function priceOf(model) {
   return PRICE[near];
 }
 for (const { model, u, file } of calls.values()) {
-  const p = priceOf(model);
   const w = u.cache_creation ?? { ephemeral_5m_input_tokens: u.cache_creation_input_tokens ?? 0 };
   const w5 = w.ephemeral_5m_input_tokens ?? 0;
   const w1 = w.ephemeral_1h_input_tokens ?? 0;
   const t = { input: u.input_tokens ?? 0, output: u.output_tokens ?? 0, cache_read: u.cache_read_input_tokens ?? 0 };
+  const long = LONG[model] && t.input + t.cache_read + w5 + w1 > LONG[model].over;
+  const p = long ? LONG[model].price : priceOf(model);
   tokens.input += t.input;
   tokens.output += t.output;
   tokens.cache_read += t.cache_read;

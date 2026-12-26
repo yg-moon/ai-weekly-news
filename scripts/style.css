@@ -357,7 +357,7 @@ figure.chart svg { display:block; width:100%; height:auto; overflow:visible; }
 /* 사실 정확도의 숫자 칸. 근거를 적은 줄을 칸에 붙인다. */
 .tiles.facts { margin-bottom:.75rem; }
 .tiles.facts + .og-note { margin-top:0; }
-.og-note + .tiles.facts { margin-top:2rem; }
+.og-note + .tiles.facts { margin-top:1.75rem; }
 .table-note { color:var(--muted); font-size:.8rem; margin:.6rem 0 0; }
 @media (max-width:30rem) {
   .tiles { grid-template-columns:repeat(2,1fr); gap:.5rem; }
