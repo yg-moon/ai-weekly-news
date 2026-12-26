@@ -344,11 +344,11 @@ figure.chart svg { display:block; width:100%; height:auto; overflow:visible; }
 .tiles.three { grid-template-columns:repeat(3,1fr); }
 .strip { display:grid; grid-template-columns:auto 1fr; gap:.9rem 1rem; align-items:center; margin:0 0 .5rem; }
 .strip b { font-size:.9rem; color:var(--accent); }
-.cells { display:grid; grid-template-columns:repeat(var(--n),1fr); gap:4px; }
+.cells { display:grid; grid-template-columns:repeat(var(--n),minmax(0,1fr)); gap:4px; }
 .cell { display:flex; flex-direction:column-reverse; gap:2px; }
 .cell i { height:9px; border-radius:2px; background:var(--sunken); box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--line) 45%,transparent); }
 .cell i.f { background:var(--accent); box-shadow:none; }
-.wkl { font-size:.68rem; color:var(--muted); text-align:center; }
+.wkl { justify-self:center; font-size:.68rem; color:var(--muted); white-space:nowrap; }
 .missed { list-style:none; margin:0; padding:0; }
 .missed li { display:flex; align-items:baseline; gap:.6rem; padding:.55rem 0; border-top:1px solid var(--line); font-size:.92rem; }
 .missed b { flex:none; min-width:2.4rem; color:var(--accent); font-size:.82rem; }
@@ -357,12 +357,14 @@ figure.chart svg { display:block; width:100%; height:auto; overflow:visible; }
 /* 사실 정확도의 숫자 칸. 근거를 적은 줄을 칸에 붙인다. */
 .tiles.facts { margin-bottom:.75rem; }
 .tiles.facts + .og-note { margin-top:0; }
-.og-note + .tiles.facts { margin-top:2rem; }
+.og-note + .tiles.facts { margin-top:1.75rem; }
 .table-note { color:var(--muted); font-size:.8rem; margin:.6rem 0 0; }
 @media (max-width:30rem) {
   .tiles { grid-template-columns:repeat(2,1fr); gap:.5rem; }
   .strip { gap:.75rem .6rem; }
   .cells { gap:3px; }
+  /* 13주가 차면 칸이 주 이름보다 좁다. 차트처럼 하나 걸러 보인다. */
+  .wkl.alt { visibility:hidden; }
   .tile { padding:.6rem .7rem; }
   .tile .v { font-size:1.2rem; }
   /* 차트는 화면 폭에 맞춰 줄어든다. 글자는 줄어든 만큼 키워 둔다. */

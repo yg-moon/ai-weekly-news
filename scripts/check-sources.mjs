@@ -42,6 +42,6 @@ if (flags.length) {
   for (const f of flags) console.log("  " + f);
 }
 
-console.log("\n발표 주체로 본 이름 — 매체가 섞여 있으면 7절 표에 넣는다");
+console.log("\n발표 주체로 본 이름 — 매체가 섞여 있으면 7절 표 안의 매체로 바꾼다");
 for (const [n, c] of [...primary].sort((a, b) => b[1] - a[1]))
   console.log(`  ${n} (${c}회)`);

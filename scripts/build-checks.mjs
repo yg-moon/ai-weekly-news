@@ -505,12 +505,29 @@ export function badSelections(runs) {
     .sort();
 }
 
+// 호마다 갖춰야 할 것. 주간호는 분야마다 5건이고 항목마다 출처가 있다. 어느 호든 영문판이 함께 있다.
+// 발행 전의 check-issue 와 배포 뒤의 check-live 도 보지만, 그 단계를 건너뛴 PR 은 여기서 막는다.
+export function incomplete(SETS, groups) {
+  const out = [];
+  for (const [kind, docs] of Object.entries(SETS.ko))
+    for (const d of docs) {
+      if (!SETS.en[kind].some((e) => e.id === d.id)) out.push(`${d.id} 영문판이 없다`);
+      if (kind !== "week") continue;
+      for (const g of groups) if (d.n[g] !== 5) out.push(`${d.id} ${g} ${d.n[g] ?? 0}건(5건이어야 한다)`);
+      for (const item of d.body.split(/^### /m).slice(1))
+        if (!/^- \*\*출처\*\*: .*\]\(http/m.test(item)) out.push(`${d.id} 출처가 없다: ${item.split("\n")[0]}`);
+    }
+  return out;
+}
+
 // 만든 사이트 검사. SITE 에 페이지를 다 쓴 뒤에 부른다.
 export function checkSite({ SETS, TEXT, KINDS, SITE, CSS, runs, statViews, placeOf }) {
   const KIND_NAMES = Object.keys(KINDS);
   const LANG_NAMES = Object.keys(TEXT);
   const errors = [];
 
+  const short = incomplete(SETS, Object.keys(TEXT.ko.groups));
+  if (short.length) errors.push(`호가 덜 갖춰졌다:\n  ${short.join("\n  ")}`);
   const noRun = missingRuns(LANG_NAMES.flatMap((lang) => KIND_NAMES.flatMap((kind) => SETS[lang][kind].map((d) => d.id))), runs);
   if (noRun.length) errors.push(`실행 기록이 없는 발행물: ${noRun.join(", ")}. node scripts/record-run.mjs <호> 로 남긴다.`);
   const noSel = badSelections(runs);
@@ -554,6 +571,7 @@ export function checkSite({ SETS, TEXT, KINDS, SITE, CSS, runs, statViews, place
     "year", // 연간호가 있을 때
     "empty", // 목록이나 기록이 비었을 때
     "pending", "note", // 새 분기의 1~3주차, 진행 중 분기호가 나오기 전
+    "missed", // 최신 호에 싣지 않은 상위 사안이 있을 때
     "counts", "issue-meta", // 건수가 국내·해외·AI 5건씩이 아닌 호
     "issue-note", // 빠진 분기가 있는 연간호
     "wide", "plot", "yaxis", "scroll", // 한 그래프의 막대가 본문 폭을 넘을 때

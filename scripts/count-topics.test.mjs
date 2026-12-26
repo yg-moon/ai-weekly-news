@@ -195,3 +195,9 @@ test("선정 기록 채우기: 숫자만 갈아 넣고 판단은 그대로 둔�
   assert.equal(fillSelection({ korea: [{ topic: "지뢰", rank: 1 }] }, { ...result, korea: [...result.korea, ...result.korea] }).problems.length, 1);
   assert.equal(fillSelection({ 국내: [] }, result).problems.length, 1);
 });
+
+test("선정 기록: 보도량 상위 다섯인데 기록에 없는 사안을 알린다", () => {
+  const world = ["가", "나", "다", "라", "마", "바"].map((topic, i) => ({ topic, score: 60 - i * 10 }));
+  const { missing } = fillSelection({ world: world.filter((t) => !["다", "바"].includes(t.topic)).map(({ topic }) => ({ topic })) }, { world });
+  assert.deepEqual(missing, ['world 3위 "다"']);
+});

@@ -1,9 +1,9 @@
 // 주차와 분기 계산, 시작 단계의 판정을 본다. 파일과 네트워크는 쓰지 않는다.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isWeek, lastQuarter, lastWeek, quarterOf, quarterWeeks, weekOf, weekRange, weeksIn } from "./period.mjs";
+import { isWeek, lastQuarter, lastWeek, quarterOf, quarterWeeks, skippedWeeks, weekOf, weekRange, weeksIn } from "./period.mjs";
 import { SOURCES, parseArgs } from "./start-week.mjs";
-import { decide } from "./start-quarter.mjs";
+import { decide, unfinished } from "./start-quarter.mjs";
 
 const at = (kst) => Date.parse(`${kst}+09:00`);
 
@@ -67,4 +67,19 @@ test("분기호 판정: 지정받은 분기와 빠진 주차", () => {
   assert.deepEqual(decide({ week: "2026-W52", weeks, edition, given: "2026-Q3" }).missing, ["2026-W30"]);
   assert.equal(decide({ week: "2026-W52", weeks, edition, given: "2026-Q4" }).through, "2026-W52");
   assert.match(decide({ week: "2026-W52", weeks, edition, given: "2027-Q1" }).why, /시작하지/);
+});
+
+test("거른 주와 완성본이 없는 끝난 분기를 알린다", () => {
+  const skip = (last, gone) => until(last).filter((w) => w !== gone);
+  assert.deepEqual(skippedWeeks(until("2026-W52"), "2026-W53"), []);
+  assert.deepEqual(skippedWeeks(skip("2026-W52", "2026-W52"), "2026-W52"), []); // 이번에 만들 주는 거른 주가 아니다
+  assert.deepEqual(skippedWeeks(skip("2027-W01", "2026-W53"), "2027-W02"), ["2026-W53"]);
+  assert.deepEqual(skippedWeeks([], "2026-W52"), []);
+  // W53 이 끝내 안 나오면 판정은 새 분기로 넘어간다. 완성본이 빠진 것은 unfinished 가 알린다.
+  const edition = editions({ "2026-Q2": null, "2026-Q3": null, "2026-Q4": "2026-W52" });
+  const late = { week: "2027-W01", weeks: skip("2027-W01", "2026-W53"), edition };
+  assert.match(decide(late).why, /2027-Q1/);
+  assert.deepEqual(unfinished(late), ["2026-Q4"]);
+  assert.deepEqual(unfinished({ week: "2026-W52", weeks: until("2026-W52"), edition }), []); // 아직 안 끝난 분기
+  assert.deepEqual(unfinished({ ...late, edition: editions({ "2026-Q2": null, "2026-Q3": null, "2026-Q4": null }) }), []);
 });

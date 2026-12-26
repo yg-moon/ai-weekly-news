@@ -3,7 +3,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseFront, parsePaper, parseYna, assertListing, wikiGroups, parseIndependent, parseCnn, uaArgs } from "./collect-headlines.mjs";
+import { parseFront, parsePaper, parseYna, assertListing, wikiGroups, parseIndependent, parseCnn, uaArgs, bodyOf } from "./collect-headlines.mjs";
 
 const brick = (page, links) => `
 <div class="newspaper_brick_item _start_page">
@@ -119,4 +119,13 @@ test("CNN 사이트맵에서 기사 주소와 발행일을 꺼낸다", () => {
 test("Hacker News 에는 브라우저 UA 를 붙이지 않는다", () => {
   assert.deepEqual(uaArgs("https://news.ycombinator.com/front?day=2026-12-21"), []);
   assert.equal(uaArgs("https://www.cnn.com/sitemap/article/world/2026/12.xml")[0], "-A");
+});
+
+test("요청이 몰려 거절된 응답은 길어도 본문으로 받지 않는다", () => {
+  const res = (body, code) => Buffer.from(`${body}\n${code}`);
+  assert.equal(bodyOf(res("a".repeat(3000), 200), 3000).toString(), "a".repeat(3000));
+  assert.throws(() => bodyOf(res("a".repeat(3356), 429), 3000), (e) => /HTTP 429/.test(e.message) && e.wait);
+  assert.throws(() => bodyOf(res("a".repeat(3356), 503), 3000), /HTTP 503/);
+  assert.throws(() => bodyOf(res("a", 200), 3000), /응답이 짧다 \(1B\)/);
+  assert.throws(() => bodyOf(Buffer.alloc(0), 3000), /응답이 짧다/);
 });
