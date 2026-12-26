@@ -53,3 +53,12 @@ export function lastQuarter(week) {
   const [y, q] = cur.split("-Q").map(Number);
   return q === 1 ? `${y - 1}-Q4` : `${y}-Q${q - 1}`;
 }
+
+// 처음 발행한 주부터 until 앞까지 가운데 weeks 에 없는 주.
+export function skippedWeeks(weeks, until) {
+  const out = [];
+  const [first] = [...weeks].sort();
+  if (!first) return out;
+  for (let w = first; w < until; w = weekOf(iso(ms(weekRange(w).to) + DAY))) if (!weeks.includes(w)) out.push(w);
+  return out;
+}
