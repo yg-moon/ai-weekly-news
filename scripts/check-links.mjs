@@ -97,6 +97,8 @@ await new Promise((done) => {
       active++;
       check(url).then((r) => {
         result.set(url, r);
+        // 결과는 끝에 한 번 나온다. 이천 개를 열면 이십 분이 넘어, 멈춘 것이 아님을 알린다.
+        if (result.size % 200 === 0) console.error(`${result.size}/${where.size} 봄`);
         busy[host]--;
         active--;
         next();
