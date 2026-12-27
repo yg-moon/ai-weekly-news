@@ -215,6 +215,16 @@ test("진행 중 분기호의 기준 주와 흐름 수를 본다", () => {
   // 연간호도 순위대로 번호를 매긴다. 단발의 근거가 여러 분기면 걸린다.
   const wide = year.body.replace("#korea-1)\n", "#korea-1) / [Q2](../../quarter/2026-Q2/#korea-1)\n");
   assert.match(run({ ko: { week: weeks, quarter: [q(null, ok)], year: [{ ...year, body: wide }] } }), /단발인데 근거가 여러 분기에 걸친다/);
+  // 분기호에서 전개로 쓴 사안은 한 분기에만 실렸어도 전개로 쓸 수 있다. 분기호에서 무슨 일이던 사안은 안 된다.
+  const inYear = (body) => run({ ko: { week: weeks, quarter: [q(null, ok)], year: [{ ...year, body: `\n## 국내\n${body}` }] } });
+  const long = (n, a) => flow(n, "W27", "W28").replace(/- \*\*근거\*\*.*/, `- **근거**: [Q3](../../quarter/2026-Q3/#korea-${a})`);
+  assert.equal(inYear(long(1, 1) + filler(4, 2, "Q3", "quarter")), "");
+  assert.match(inYear(filler(1, 1, "Q3", "quarter").replace("#korea-2", "#korea-1") + long(2, 2) + filler(3, 3, "Q3", "quarter").replace("#korea-2", "#korea-5")), /국내 2: 흐름인데 근거가 두 분기에 걸치지 않고 분기호에서도 전개가 아니다/);
+  // 분기호에 없는 사실은 그 해 주간호로 근거를 건다. 없는 항목이나 다른 해 주간호는 걸린다.
+  const more = (id) => inYear(long(1, 1).replace("#korea-1)", `#korea-1) / [x](../../week/${id})`) + filler(4, 2, "Q3", "quarter"));
+  assert.equal(more("2026-W30/#korea-1"), "");
+  assert.match(more("2026-W30/#korea-9"), /범위 밖이다/);
+  assert.match(more("2025-W30/#korea-1"), /범위 밖이다/);
 });
 
 test("고른 탭·칩에 배경이 없으면 걸린다", () => {

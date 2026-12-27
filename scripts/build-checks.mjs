@@ -177,7 +177,7 @@ export function checkContent({ SETS, TEXT, KINDS, CONTENT, placeOf }) {
   if (badDates.length) errors.push(`날짜 칸이 맞지 않는다:\n  ${badDates.join("\n  ")}`);
 
   // 분기호와 연간호의 근거 링크가 실제 항목을 가리키는지 본다. 분기호는 그 분기의
-  // 주간호와 앞선 분기호만, 연간호는 그 해의 분기호와 앞선 연간호만 가리킨다. 앵커가 없는 항목으로 가면
+  // 주간호와 앞선 분기호만, 연간호는 그 해의 분기호·주간호와 앞선 연간호만 가리킨다. 앵커가 없는 항목으로 가면
   // 브라우저는 오류 없이 페이지 맨 위를 연다.
   const NAME_OF = Object.fromEntries(Object.entries(KINDS.week.groups).map(([name, slug]) => [slug, name]));
   const SOURCE = { quarter: "week", year: "quarter" };
@@ -188,7 +188,7 @@ export function checkContent({ SETS, TEXT, KINDS, CONTENT, placeOf }) {
         const count = target?.n[NAME_OF[slug]] ?? 0;
         const at = placeOf({ kind: k, id }), here = placeOf(d);
         const earlier = Number(at.year) < Number(here.year) || (at.year === here.year && at.q < here.q);
-        const inside = k === SOURCE[kind]
+        const inside = k === SOURCE[kind] || (kind === "year" && k === "week")
           ? at.year === here.year && (kind === "year" || at.q === here.q)
           : k === kind && earlier;
         // 진행 중인 분기호는 근거로 걸 수 없고, 진행 중인 판은 기준 주 뒤의 주간호를 걸 수 없다.
@@ -210,12 +210,19 @@ export function checkContent({ SETS, TEXT, KINDS, CONTENT, placeOf }) {
   // 불어나고 전개가 연표가 된 것을 막는다(분기 런북 3·5절).
   // - 분야마다 5건이다. 건수가 다르면 홈 카드에 건수가 붙어 다른 호와 모양이 달라진다(사용자 2026-10-26).
   // - 흐름은 서로 다른 주(연간호는 분기) 둘 이상에, 단발은 한 주(연간호는 한 분기)에 근거가 있다.
+  //   분기호에서 전개로 쓴 사안은 한 분기에만 실렸어도 연간호에서 전개로 쓸 수 있다(사용자 2026-12-27).
+  // - 연간호는 분기호에 없는 사실의 근거로 그 해 주간호도 건다. 주간호 링크는 분기 수에 넣지 않는다.
   // - 한 항목의 근거는 주마다 하나다. 같은 주 항목을 더 붙여 흐름을 키우지 않는다.
   // - 한 주간호 항목은 한 번만 쓴다. 한 사안을 흐름과 단발에 나눠 싣지 않는다.
   // - 지난 분기호(연간호는 지난 연간호) 링크는 흐름에만, 근거 맨 앞에 하나까지 단다.
   // - 전개는 여덟 문장, 세 문단이다(배경·전환점·분기 말). 무슨 일은 네 문장까지다. 한 호가 주간호 한 호
   //   길이를 넘지 않게 한다(사용자 2026-10-04).
   // - 흐름과 단발 모두 왜 중요한가를 두 문장까지 둔다. 연간호도 분기호와 같다(사용자 2026-10-01).
+  const developed = ({ id, a }) => {
+    const [slug, num] = a.split("-");
+    const part = sets.quarter.find((d) => d.id === id)?.body.split(/^## /m).find((c) => c.split("\n")[0].trim() === NAME_OF[slug]);
+    return /\*\*전개\*\*/.test(part?.split(/^### /m).find((i) => i.startsWith(`${num}.`)) ?? "");
+  };
   const sentences = (t) => (t.match(/다\.["”’')]*(?=\s|$)/g) ?? []).length;
   const badShape = ["quarter", "year"].flatMap((kind) =>
     sets[kind].flatMap((d) => {
@@ -240,7 +247,7 @@ export function checkContent({ SETS, TEXT, KINDS, CONTENT, placeOf }) {
           if (past.length && !flow) out.push(`${at}: 단발에 지난 ${kind === "quarter" ? "분기호" : "연간호"} 링크가 있다`);
           const ids = own.map((l) => l.id);
           if (new Set(ids).size !== ids.length) out.push(`${at}: 근거에 같은 ${kind === "quarter" ? "주" : "분기"}가 두 번 있다`);
-          if (flow && new Set(ids).size < 2) out.push(`${at}: 흐름인데 근거가 ${kind === "quarter" ? "두 주" : "두 분기"}에 걸치지 않는다`);
+          if (flow && new Set(ids).size < 2 && !(kind === "year" && own.some(developed))) out.push(`${at}: 흐름인데 근거가 ${kind === "quarter" ? "두 주에 걸치지 않는다" : "두 분기에 걸치지 않고 분기호에서도 전개가 아니다"}`);
           if (!flow && new Set(ids).size > 1) out.push(`${at}: 단발인데 근거가 여러 ${kind === "quarter" ? "주" : "분기"}에 걸친다(전개로 쓴다)`);
           for (const l of own) {
             const key = `${l.id}#${l.a}`;
@@ -291,7 +298,7 @@ export function badScreens(runs) {
     });
 }
 
-// 사실 검사 기록의 모양이 틀린 실행. 검사는 시험 중이라 없는 것은 막지 않는다(주간 런북 14절).
+// 사실 검사 기록의 모양이 틀린 실행. 검사를 못 돌린 주도 발행하므로 없는 것은 막지 않는다(주간 런북 14절).
 // claims 는 대조한 사실의 수, wrong 은 원문과 달라 고친 수, unconfirmed 는 원문에서 찾지 못한 수다.
 export function badFacts(runs) {
   const count = (n) => Number.isInteger(n) && n >= 0;

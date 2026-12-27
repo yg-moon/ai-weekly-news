@@ -180,6 +180,7 @@ if (!quarterly && existsSync(selFile)) {
 // 없으면 넣지 않는다. 있으면 모양은 빌드가 본다.
 let facts;
 const factsFile = `/tmp/${week}/facts.json`;
+if (!quarterly && !existsSync(factsFile)) console.error(`경고: ${factsFile} 가 없다. 사실 검사를 돌리지 못했으면 그 이유를 알림에 적는다(주간 런북 14절).`);
 if (!quarterly && existsSync(factsFile)) {
   try {
     const { agents = [], ...rest } = JSON.parse(readFileSync(factsFile, "utf8"));
