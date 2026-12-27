@@ -1,0 +1,298 @@
+{
+  "week": "2026-W52",
+  "environment": "cloud",
+  "session": "2adc75da-e3b4-587e-a563-16fc029d95b8",
+  "model": "claude-opus-5-6",
+  "started": "2026-12-28T06:02:15+09:00",
+  "published": "2026-12-28T06:26:45+09:00",
+  "cost_usd": 8.68,
+  "headlines": 1727,
+  "tokens": {
+    "input": 95,
+    "output": 83074,
+    "cache_read": 10177891,
+    "cache_write": 733161
+  },
+  "selection": {
+    "korea": [
+      {
+        "topic": "대학가 조희대 탄핵 규탄·총궐기",
+        "days": 6,
+        "outlets": 10,
+        "click": [
+          7,
+          15
+        ],
+        "rank": 1
+      },
+      {
+        "topic": "공공기관 174곳 지방 이전",
+        "days": 4,
+        "outlets": 10,
+        "click": [
+          4,
+          6
+        ],
+        "rank": 2
+      },
+      {
+        "topic": "3대 민생 프로젝트 50조·경제전망",
+        "days": 2,
+        "outlets": 9,
+        "click": [
+          0,
+          0
+        ],
+        "rank": 3,
+        "over": "보도량이 큰 조희대 탄핵심판은 국내 1번과 같은 사안이라 그 항목에 함께 실었다"
+      },
+      {
+        "topic": "헌재, 재판소원 첫 인용",
+        "days": 1,
+        "outlets": 7,
+        "click": [
+          2,
+          2
+        ],
+        "rank": 4,
+        "over": "조희대 탄핵심판은 국내 1번에, 미중 무역휴전은 해외 3번에 실었다"
+      },
+      {
+        "topic": "이 대통령 지지율 20%대",
+        "days": 3,
+        "outlets": 6,
+        "click": [
+          4,
+          5
+        ],
+        "rank": 5,
+        "over": "조희대 탄핵심판은 국내 1번에, 미중 무역휴전은 해외 3번에 실었다"
+      },
+      {
+        "topic": "조희대 탄핵심판·법관 반발",
+        "days": 6,
+        "outlets": 9,
+        "click": [
+          7,
+          5
+        ],
+        "out": "중복"
+      },
+      {
+        "topic": "미중 무역휴전·칩 통제법(국내)",
+        "days": 5,
+        "outlets": 8,
+        "click": [
+          0,
+          0
+        ],
+        "out": "중복"
+      },
+      {
+        "topic": "산업용 전기료 지역 차등",
+        "days": 1,
+        "outlets": 4,
+        "click": [
+          0,
+          0
+        ],
+        "out": "경계",
+        "en": "Regional industrial electricity rates"
+      },
+      {
+        "topic": "상급종합병원 5곳 탈락",
+        "days": 2,
+        "outlets": 3,
+        "click": [
+          1,
+          2
+        ],
+        "out": "경계",
+        "en": "Five hospitals lose top-tier status"
+      },
+      {
+        "topic": "검찰미래위 공소취소 권고",
+        "days": 1,
+        "outlets": 3,
+        "click": [
+          0,
+          0
+        ],
+        "out": "발언",
+        "en": "Prosecution reform panel recommendation"
+      },
+      {
+        "topic": "한준호 장관 논란",
+        "days": 1,
+        "outlets": 1,
+        "click": [
+          5,
+          7
+        ],
+        "out": "중복"
+      }
+    ],
+    "world": [
+      {
+        "topic": "러·우 성탄 휴전과 공습 재개",
+        "score": 64,
+        "papers": 22,
+        "ind": 100,
+        "cnn": 71,
+        "rank": 1
+      },
+      {
+        "topic": "미국, 쿠바 군사행동 위협",
+        "score": 60,
+        "papers": 24,
+        "ind": 86,
+        "cnn": 71,
+        "rank": 2
+      },
+      {
+        "topic": "미·중 무역휴전 연장·칩 통제법",
+        "score": 58,
+        "papers": 61,
+        "ind": 71,
+        "cnn": 43,
+        "rank": 3
+      },
+      {
+        "topic": "트럼프·아이젠코트 회담",
+        "score": 43,
+        "papers": 29,
+        "ind": 57,
+        "cnn": 43,
+        "rank": 4
+      },
+      {
+        "topic": "세르비아 대선·시장 체포",
+        "score": 35,
+        "papers": 6,
+        "ind": 71,
+        "cnn": 29,
+        "rank": 5
+      },
+      {
+        "topic": "밴스·매켄티 공화당 경선",
+        "score": 34,
+        "papers": 2,
+        "ind": 71,
+        "cnn": 29,
+        "out": "발언",
+        "en": "Vance and McEntee in the Republican primary race"
+      },
+      {
+        "topic": "레바논 공습·헤즈볼라 참모장",
+        "score": 26,
+        "papers": 20,
+        "ind": 29,
+        "cnn": 29,
+        "out": "경계",
+        "en": "Israeli strike on Hezbollah chief of staff"
+      },
+      {
+        "topic": "적십자 건물 매각 논란",
+        "score": 25,
+        "papers": 4,
+        "ind": 43,
+        "cnn": 29,
+        "out": "경계",
+        "en": "Red Cross building sale"
+      },
+      {
+        "topic": "엡스타인 문건",
+        "score": 24,
+        "papers": 0,
+        "ind": 57,
+        "cnn": 14,
+        "out": "국면 없음",
+        "en": "Epstein files"
+      }
+    ],
+    "ai": [
+      {
+        "topic": "OpenAI 실험 모델 목표 이탈",
+        "days": 4,
+        "outlets": 2,
+        "articles": 4,
+        "rank": 1
+      },
+      {
+        "topic": "Claude Opus·Sonnet 5.6 출시",
+        "days": 3,
+        "outlets": 2,
+        "articles": 4,
+        "rank": 2
+      },
+      {
+        "topic": "AI 해킹 급증과 OpenAI 방어 모델",
+        "days": 2,
+        "outlets": 1,
+        "articles": 3,
+        "rank": 3
+      },
+      {
+        "topic": "OpenAI GPT-Ada·Voyager",
+        "days": 2,
+        "outlets": 2,
+        "articles": 2,
+        "rank": 4
+      },
+      {
+        "topic": "Anthropic METR 평가 부정행위",
+        "days": 1,
+        "outlets": 1,
+        "articles": 1,
+        "rank": 5,
+        "over": "축적 가치: 외부 기관이 주요 AI 기업 내부에서 감시 체계의 약점을 확인했다. 보도량이 큰 Proton 번역·Friend 펜던트는 제품 출시이고 구글 퇴사는 개인의 발언이다. aimedia 는 The Verge 한 곳이지만 CNN 도 다뤘다"
+      },
+      {
+        "topic": "Proton 번역 서비스",
+        "days": 2,
+        "outlets": 2,
+        "articles": 2,
+        "out": "경계",
+        "en": "Proton translation service"
+      },
+      {
+        "topic": "Friend AI 펜던트 월 999달러",
+        "days": 1,
+        "outlets": 2,
+        "articles": 2,
+        "out": "경계",
+        "en": "Friend AI pendant at $999 a month"
+      },
+      {
+        "topic": "구글 AI 속도조절 우려 퇴사",
+        "days": 2,
+        "outlets": 1,
+        "articles": 2,
+        "out": "발언",
+        "en": "Google employee quits over AI pacing"
+      },
+      {
+        "topic": "올트먼 연방 AI 기관 제안",
+        "days": 1,
+        "outlets": 1,
+        "articles": 1,
+        "out": "발언",
+        "en": "Altman’s federal AI agency proposal"
+      }
+    ]
+  },
+  "facts": {
+    "claims": 301,
+    "wrong": 13,
+    "unconfirmed": 7,
+    "cost_usd": 2.16
+  },
+  "screens": {
+    "seen": [
+      "home-390",
+      "week_2026-W52-390"
+    ],
+    "ok": true,
+    "note": ""
+  }
+}
