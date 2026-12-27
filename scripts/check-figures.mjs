@@ -18,8 +18,10 @@
 //    있으면 그 링크를 낸다. 그 호 원문 셋 이상에 나오는 흔한 말은 세지 않는다. 한국어 낱말은 항목 원문의
 //    절반 넘게가 한국어일 때만 본다. 2026-W14~W39 에서 호당 0.7건이 걸렸고 절반이 실제로 출처가 빠졌었다.
 //
-// 받기는 했어도 글자가 500자보다 적은 원문은 받지 못한 것으로 친다. openai.com 은 응답은 오지만 본문을
-// 스크립트로 그려 글자가 0자다.
+// 받기는 했어도 글자가 500자보다 적은 원문은 받지 못한 것으로 친다. openai.com 이 한동안 응답만 오고
+// 글자는 0자였다. 출처 가운데 일부를 못 받은 항목에서 못 찾은 수치는 못 받은 원문에 있을 수 있으므로
+// "못 찾음" 이 아니라 "확인 못 함" 으로 센다. 2026-W52 리허설에서 네이버 응답이 늦을 때마다 같은 원고의
+// "못 찾음" 이 0, 1, 7개로 바뀌었다(2026-12-26). 연결 오류는 두 번 더 받아 본다.
 
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
@@ -66,12 +68,15 @@ async function load(url) {
   const path = cacheDir && join(cacheDir, key(url) + ".json");
   if (path && existsSync(path)) return JSON.parse(readFileSync(path, "utf8"));
   let r;
-  try {
-    // text 는 페이지 전체(all), body 는 본문만이다. 관련기사 칸은 받는 날마다 바뀌어서 받은 때를 함께 둔다.
-    const a = await fetchArticle(url);
-    r = { ok: true, text: a.all, body: a.body, date: a.date, fetchedAt: new Date().toISOString() };
-  } catch (e) {
-    r = { ok: false, why: e.message };
+  for (let tries = 1; !r?.ok && tries <= 3; tries++) {
+    if (r) await new Promise((go) => setTimeout(go, 3000));
+    try {
+      // text 는 페이지 전체(all), body 는 본문만이다. 관련기사 칸은 받는 날마다 바뀌어서 받은 때를 함께 둔다.
+      const a = await fetchArticle(url);
+      r = { ok: true, text: a.all, body: a.body, date: a.date, fetchedAt: new Date().toISOString() };
+    } catch (e) {
+      r = { ok: false, why: e.message };
+    }
   }
   if (path) writeFileSync(path, JSON.stringify(r));
   return r;
@@ -125,6 +130,7 @@ function prep(url) {
   }
   return prepared.get(url);
 }
+const whyLost = (u) => `    못 받은 원문 — ${u} (${pages.get(u).ok ? "글자가 거의 없다" : pages.get(u).why})`;
 const short = (s) => (s.length > 60 ? s.slice(0, 60) + "…" : s);
 
 let total = 0, missing = 0, offFig = 0, blind = 0, offSent = 0, crossHits = 0;
@@ -135,14 +141,13 @@ for (const d of docs) {
   const spread = (w) => common.get(w.key) ?? common.set(w.key, issue.filter((p) => hasWord(w, p.all)).length).get(w.key);
   for (const it of d.items) {
     const got = it.urls.filter((u) => usable(pages.get(u))).map(prep);
-    const empty = it.urls.filter((u) => pages.get(u).ok && !usable(pages.get(u)));
+    const lost = it.urls.filter((u) => !usable(pages.get(u)));
     const figs = itemFigures(it.body);
     total += figs.length;
     if (!got.length) {
       if (!figs.length) continue;
       blind += figs.length;
-      const why = empty.length ? ` (빈 원문: ${empty.join(" ")})` : "";
-      lines.push(`  ${it.group} ${it.title}\n    원문을 하나도 받지 못해 수치 ${figs.length}개를 확인하지 못했다${why}`);
+      lines.push(`  ${it.group} ${it.title}\n    원문을 하나도 받지 못해 수치 ${figs.length}개를 확인하지 못했다`, ...lost.map(whyLost));
       continue;
     }
     const out = [];
@@ -152,7 +157,10 @@ for (const d of docs) {
     const values = valuesIn(got.map((p) => p.all.text).join("\n"));
     const bodied = got.filter((p) => p.body);
     for (const f of figs) {
-      if (!found(f, it.body, values)) { missing++; out.push(`    ${f.raw.padEnd(10)} …${ctx(f)}…`); }
+      if (!found(f, it.body, values)) {
+        if (lost.length) blind++; else missing++;
+        out.push(`    ${f.raw.padEnd(10)} …${ctx(f)}…${lost.length ? "  (못 받은 원문에 있을 수 있음)" : ""}`);
+      }
       else if (bodied.length === got.length && !bodied.some((p) => found(f, it.body, p.bodyValues))) {
         offFig++; out.push(`    ${f.raw.padEnd(10)} …${ctx(f)}…  (본문 밖에서만 찾음)`);
       }
@@ -186,8 +194,7 @@ for (const d of docs) {
       }
     }
     if (!out.length) continue;
-    const note = empty.length ? `, 빈 원문 ${empty.length}건` : "";
-    lines.push(`  ${it.group} ${it.title}  (원문 ${got.length}/${it.urls.length}${note})`, ...out);
+    lines.push(`  ${it.group} ${it.title}  (원문 ${got.length}/${it.urls.length})`, ...out, ...lost.map(whyLost));
   }
   if (lines.length) console.log(`== ${d.file}\n${lines.join("\n")}`);
 }

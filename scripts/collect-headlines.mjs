@@ -37,18 +37,28 @@ const WEEKDAYS = ["일","월","화","수","목","금","토"];
 // 그래서 이 호스트에는 UA 를 붙이지 않고 curl 의 이름 그대로 요청한다.
 export const uaArgs = (url) => (new URL(url).hostname === "news.ycombinator.com" ? [] : ["-A", UA]);
 
+// curl 이 끝에 붙인 응답 코드를 떼고 본문을 준다. 요청이 몰리면 위키가 429 로 거절하는데, 그 오류 페이지가 3KB 를 넘어
+// 길이로는 걸러지지 않았다(2026-12-26). 그 밖의 4xx 는 소스마다 뜻이 달라 받는 쪽이 본문으로 판단한다.
+export function bodyOf(buf, min) {
+  const code = Number(buf.subarray(-3).toString());
+  if (code === 429 || code >= 500) throw Object.assign(new Error(`HTTP ${code}`), { wait: true });
+  const body = buf.subarray(0, -4);
+  if (body.length < min) throw new Error(`응답이 짧다 (${body.length}B)`);
+  return body;
+}
+
 function get(url, { binary = false, min = 3000, compressed = false } = {}) {
   // Node 의 fetch 는 일부 호스트에서 403 을 받는다. curl 로 받는다.
   // compressed 는 묻지 않아도 gzip 으로 보내는 호스트(The Independent)를 풀어 받는다.
   let last;
   for (let i = 0; i < 3; i++) {
+    if (last?.wait) execFileSync("sleep", ["5"]);
     try {
-      const buf = execFileSync(
+      const buf = bodyOf(execFileSync(
         "curl",
-        ["-sSL", ...(compressed ? ["--compressed"] : []), "-m", "25", ...uaArgs(url), "-H", "Accept-Language: ko-KR,ko;q=0.9,en;q=0.8", url],
+        ["-sSL", "-w", "\n%{http_code}", ...(compressed ? ["--compressed"] : []), "-m", "25", ...uaArgs(url), "-H", "Accept-Language: ko-KR,ko;q=0.9,en;q=0.8", url],
         { maxBuffer: 64 * 1024 * 1024 }
-      );
-      if (buf.length < min) throw new Error(`응답이 짧다 (${buf.length}B)`);
+      ), min);
       return binary ? buf : buf.toString("utf8");
     } catch (e) {
       last = e;
@@ -272,7 +282,9 @@ export function assertListing(html, marker, name) {
 const kstDay = (iso) => new Date(new Date(iso).getTime() + 9 * 3600e3).toISOString().slice(0, 10);
 
 function techcrunch(from, to) {
-  const a = new Date(from + "T00:00:00+09:00").toISOString().slice(0, 19);
+  // WordPress 의 after/before 는 사이트 시간대(미국)로 읽힌다. 하루 앞에서 받아 KST 날짜로 자른다(aimedia).
+  // 그러지 않으면 대상 주 월요일 기사가 빠진다(2026-12-26 에 찾았다).
+  const a = new Date(new Date(from + "T00:00:00+09:00").getTime() - 864e5).toISOString().slice(0, 19);
   const b = new Date(new Date(to + "T00:00:00+09:00").getTime() + 864e5).toISOString().slice(0, 19);
   const out = [];
   for (let page = 1; ; page++) {
@@ -294,7 +306,8 @@ function techcrunch(from, to) {
 // 뒤늦게 고친 기사는 날짜가 밀린다.
 function verge(from, to) {
   const months = new Set();
-  for (let dt = new Date(from + "T00:00:00Z"); dt <= new Date(to + "T00:00:00Z"); dt.setUTCDate(dt.getUTCDate() + 1))
+  // 월요일이 1일이면 KST 새벽 기사가 앞달 목록에 있다. 하루 앞부터 센다.
+  for (let dt = new Date(Date.parse(from + "T00:00:00Z") - 864e5); dt <= new Date(to + "T00:00:00Z"); dt.setUTCDate(dt.getUTCDate() + 1))
     months.add(`${dt.getUTCFullYear()}/${dt.getUTCMonth() + 1}`);
   const out = [];
   for (const mo of months) {
@@ -311,7 +324,7 @@ function aimedia(from, to) {
   const all = [];
   for (const [name, fn] of [["TechCrunch", techcrunch], ["The Verge", verge]]) {
     try {
-      // WordPress 의 after/before 는 사이트 시간대로 읽혀 대상 주 밖 기사가 섞인다(2026-10-11). KST 날짜로 다시 자른다.
+      // 두 매체 모두 대상 주 밖 기사까지 받아 온다. KST 날짜로 자른다.
       for (const i of fn(from, to)) if (i.day >= from && i.day <= to) all.push({ ...i, name });
     } catch (e) {
       console.error(`경고: aimedia ${name} 를 못 받았다 (${e.message}). 보도량 세기에서 이 매체가 빠진다.`);

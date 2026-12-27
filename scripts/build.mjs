@@ -940,7 +940,7 @@ ${sectionTabs(1, base, lang)}
 <div class="tiles three">${tiles}</div>
 <div class="strip" style="--n:${shown.length}">
 ${strip}
-<span></span><div class="cells" aria-hidden="true">${shown.map((w) => `<span class="wkl">${shortWeek(w.week)}</span>`).join("")}</div>
+<span></span><div class="cells" aria-hidden="true">${shown.map((w, i) => `<span class="wkl${(shown.length - 1 - i) % 2 ? " alt" : ""}">${shortWeek(w.week)}</span>`).join("")}</div>
 </div>
 <p class="og-note">${Q.note(shown.length)}</p>
 ${gap ? `<p class="sec-lede after-note">${Q.gap(gap)}</p>` : ""}

@@ -36,3 +36,14 @@ export function stripsOf(hunks, heightA, heightB) {
   }
   return images;
 }
+
+// 긴 화면 하나를 여러 장에 나눠 담는다. 폰 폭은 네 열까지 나란히 붙인다. 잘린 줄도 한쪽에서는 온전히 보이게
+// 조금씩 겹친다. 2026-W52 폰 화면이 390x17123px 이라 한 번에 열면 글을 읽을 수 없었다(2026-12-26 리허설).
+export function columnsOf(width, height, { gap = 16, wide = 1700, overlap = 40 } = {}) {
+  if (height <= TALL * 1.25) return [[[0, height]]];
+  const cols = [];
+  for (let y = 0; y + overlap < height; y += TALL - overlap) cols.push([y, Math.min(y + TALL, height)]);
+  const per = Math.max(1, Math.floor((wide + gap) / (width + gap))), images = [];
+  for (let i = 0; i < cols.length; i += per) images.push(cols.slice(i, i + per));
+  return images;
+}

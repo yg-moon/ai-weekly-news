@@ -41,6 +41,12 @@ export function decide({ week, weeks, edition, given }) {
   return plan(cur, week);
 }
 
+// 끝났는데 분기호가 아직 진행 중인 판인 분기. 마지막 주간호가 끝내 안 나오면 decide 는 다음 분기로 넘어가므로,
+// 완성본과 연간호가 빠진 것을 따로 알린다.
+export function unfinished({ week, weeks, edition }) {
+  return [...new Set(weeks.map(quarterOf))].sort().filter((q) => quarterWeeks(q).at(-1) <= week && edition(q));
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [given, ...more] = process.argv.slice(2);
   if (more.length || (given && !isQuarter(given))) {
@@ -48,15 +54,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.exit(2);
   }
   const week = lastWeek();
-  const p = decide({
-    week,
-    given,
-    weeks: readdirSync("content/week").filter((f) => f.endsWith(".md")).map((f) => f.slice(0, -3)),
-    edition: (q) => {
-      const f = `content/quarter/${q}.md`;
-      return existsSync(f) ? readFileSync(f, "utf8").match(/^through:\s*(\S+)/m)?.[1] ?? null : undefined;
-    },
-  });
+  const weeks = readdirSync("content/week").filter((f) => f.endsWith(".md")).map((f) => f.slice(0, -3));
+  const edition = (q) => {
+    const f = `content/quarter/${q}.md`;
+    return existsSync(f) ? readFileSync(f, "utf8").match(/^through:\s*(\S+)/m)?.[1] ?? null : undefined;
+  };
+  const p = decide({ week, given, weeks, edition });
   console.log(`직전에 끝난 주 ${week}`);
   if (p.why) {
     console.log(`쓸 분기호가 없다: ${p.why}. 아무것도 하지 않고 끝낸다.`);
@@ -65,5 +68,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.log(`쓸 분기호 ${p.quarter} ${p.through ? `진행 중인 판 (through: ${p.through})` : "완성본"}`);
     console.log(`period_start: ${weekRange(a).from}\nperiod_end: ${weekRange(b).to}`);
     console.log(`읽을 주간호 ${a}~${b} ${p.weeks.length - p.missing.length}개${p.missing.length ? `, 빠진 주차 ${p.missing.join(", ")}` : ""}`);
+  }
+  for (const q of unfinished({ week, weeks, edition })) {
+    if (q === p.quarter) continue;
+    const last = quarterWeeks(q).at(-1);
+    console.log(`완성본이 없는 끝난 분기 ${q}: 마지막 주간호 ${last} 가 ${weeks.includes(last) ? "늦게 나왔다" : "없다"}. 이번 실행에서 만들지 않고 알림에 적는다.`);
   }
 }

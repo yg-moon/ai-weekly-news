@@ -42,6 +42,8 @@ const STOP_EN = new Set([
    independent telegraph journal herald observer today online magazine network`,
   // Hacker News 게시글 접두사
   `show ask launch tell hiring`,
+  // CNN 주소 끝에 붙는 판 표시
+  `intl latam hnk hfr explainer analysis vis video live updates trnd wellness`,
   // 사건 서술에 늘 붙는 일반어
   `people killed injured dead death toll least others wounded missing rescue
    president minister government official officials state states united country countries
@@ -80,9 +82,11 @@ for (const h of heads) {
     freq.set(t, (freq.get(t) ?? 0) + 1);
     if (!sample.has(t)) sample.set(t, h);
   }
-  // 영어 — 소문자로 세고 표시는 원형을 쓴다
+  // 영어 — 소문자로 세고 표시는 원형을 쓴다. 고유명사만 센다. CNN 과 The Independent 는 제목이 주소에서
+  // 나와 대문자가 없으므로, 그런 줄은 낱말을 모두 센다.
+  const slug = !/[A-Z]/.test(h);
   for (const raw of h.match(/[A-Za-z][A-Za-z'-]{2,}/g) ?? []) {
-    if (!/^[A-Z]/.test(raw)) continue; // 고유명사만
+    if (!slug && !/^[A-Z]/.test(raw)) continue;
     const key = raw.toLowerCase();
     if (key.length < 3 || STOP_EN.has(key) || seen.has(key)) continue;
     seen.add(key);

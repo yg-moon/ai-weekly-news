@@ -25,7 +25,7 @@ export const wordCount = (s) => s.replace(/“[^”]*”/g, "").split(/\s+/).fil
 const FRONT = new Set("the and that this with from was were has had have said its his her are but which will would".split(" "));
 const BACK = new Set([...FRONT, ..."of to in on by at is after before not".split(" ")]);
 const NAME_END = new Set(["son", "land", "had", "sol"]); // Johnson, Finland, Rashad, Asansol
-const FINE = new Set(["Fallon", "onto"]);
+const FINE = new Set(["Fallon", "onto", "Promotion"]);
 export function gluedWords(texts) {
   const count = new Map(), plain = texts.map((t) => t.replace(/\]\([^)]*\)/g, "]"));
   for (const t of plain) for (const w of t.match(/[A-Za-z]+(?:[-’][A-Za-z]+)*/g) ?? []) { const k = w.replace(/’s?$/, ""); count.set(k, (count.get(k) ?? 0) + 1); }

@@ -7,7 +7,7 @@ import { createHash } from "node:crypto";
 import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { checkContent, unsafeMarkup, dateProblems, checkSelectedFill, checkThemeContrast, checkStickyHover, missingRuns, badSelections, badScreens, badFacts, badRankings, changedTopics, rankScore } from "./build-checks.mjs";
+import { checkContent, unsafeMarkup, dateProblems, checkSelectedFill, checkThemeContrast, checkStickyHover, incomplete, missingRuns, badSelections, badScreens, badFacts, badRankings, changedTopics, rankScore } from "./build-checks.mjs";
 
 const GROUPS = { 국내: "korea", 해외: "world", AI: "ai" };
 const KINDS = { week: { groups: GROUPS }, quarter: { groups: GROUPS }, year: { groups: GROUPS } };
@@ -240,6 +240,16 @@ test("배경을 바꾸는 호버가 마우스 전용이 아니면 걸린다", ()
   assert.deepEqual(checkStickyHover("@media (hover:hover) { .a:hover { background:red; } }\n.b:hover { color:red; }"), []);
   assert.match(checkStickyHover(".a:hover, .a[aria-current] { background:red; }").join(), /\.a:hover/);
   assert.match(checkStickyHover("@media (max-width:460px) { .c:hover { background:red; } }").join(), /\.c:hover/);
+});
+
+test("영문판이 없거나 5건이 아니거나 출처가 빈 호를 잡는다", () => {
+  const groups = Object.keys(GROUPS);
+  const body = groups.map((g) => `\n## ${g}\n${[1, 2, 3, 4, 5].map((i) => `\n### ${i}. ${g} 사안 ${i}\n\n- **출처**: [연합뉴스](https://example.com/${i})\n`).join("")}`).join("");
+  const check = (b, en = [{ id: "2026-W39" }]) => incomplete({ ko: { week: [doc("week", "2026-W39", b)] }, en: { week: en } }, groups);
+  assert.deepEqual(check(body), []);
+  assert.deepEqual(check(body, []), ["2026-W39 영문판이 없다"]);
+  assert.deepEqual(check(body.replace(/\n### 5\. 해외[\s\S]*?(?=\n## AI)/, "\n")), ["2026-W39 해외 4건(5건이어야 한다)"]);
+  assert.deepEqual(check(body.replace("[연합뉴스](https://example.com/1)", "")), ["2026-W39 출처가 없다: 1. 국내 사안 1"]);
 });
 
 test("실행 기록이 없는 발행물을 잡는다", () => {

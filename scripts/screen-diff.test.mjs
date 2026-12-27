@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { hunksOf, stripsOf } from "./screen-diff.mjs";
+import { columnsOf, hunksOf, stripsOf } from "./screen-diff.mjs";
 
 const rows = (n, from = 0) => Array.from({ length: n }, (_, i) => String(i + from));
 
@@ -25,4 +25,16 @@ test("긴 곳은 여러 그림에 나눠 담고 끝까지 남긴다", () => {
   for (let i = 1; i < all.length - 1; i++) assert.equal(all[i].b[0], all[i - 1].b[1]);
   assert.equal(all.at(-2).b[1], 9460);
   assert.deepEqual(all.at(-1), { a: [9740, 9870], b: [10140, 10270], h: 130 });
+});
+
+test("긴 화면: 짧으면 한 장 그대로, 길면 열로 나누고 빠지는 줄이 없다", () => {
+  assert.deepEqual(columnsOf(390, 2200), [[[0, 2200]]]);
+  for (const [w, h] of [[390, 17123], [390, 2251], [390, 1800 * 3 - 80], [1280, 9000]]) {
+    const cols = columnsOf(w, h).flat();
+    assert.equal(cols[0][0], 0);
+    assert.equal(cols.at(-1)[1], h);
+    cols.slice(1).forEach(([p], i) => assert.ok(p < cols[i][1], `${w}x${h}: ${cols[i][1]} 다음이 ${p} 다`));
+  }
+  assert.deepEqual(columnsOf(390, 17123).map((c) => c.length), [4, 4, 2]);
+  assert.ok(columnsOf(1280, 9000).every((c) => c.length === 1));
 });

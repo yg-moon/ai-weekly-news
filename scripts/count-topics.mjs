@@ -150,7 +150,8 @@ export function countTopics(items, defs, { exclude } = {}) {
 // 선정 기록에 담는 숫자. 나머지(yna, 국내 articles)는 참고로만 낸다.
 const RECORDED = { korea: ["days", "outlets", "click"], world: ["score", "papers", "ind", "cnn"], ai: ["days", "outlets", "articles"] };
 
-// 선정 기록의 사안마다 센 숫자를 채운다. 반환: { filled, problems }
+// 선정 기록의 사안마다 센 숫자를 채운다. missing 은 보도량이 분야 상위 다섯인데 기록에 없는 사안이다. 빌드는
+// 기록에 적힌 것만 보므로 빠뜨린 큰 사안은 여기서만 드러난다. 반환: { filled, problems, missing }
 export function fillSelection(selection, result) {
   const problems = [];
   const filled = {};
@@ -167,7 +168,9 @@ export function fillSelection(selection, result) {
       return { topic, ...Object.fromEntries(RECORDED[field].map((k) => [k, same[0]?.[k]])), ...rest };
     });
   }
-  return { filled, problems };
+  const missing = Object.keys(filled).flatMap((field) => result[field].slice(0, 5)
+    .flatMap((t, i) => (filled[field].some((e) => e.topic === t.topic) ? [] : [`${field} ${i + 1}위 "${t.topic}"`])));
+  return { filled, problems, missing };
 }
 
 const MARK = { front: "F", yna: "Y", click: "C", paper: "P", independent: "I", cnn: "N", aimedia: "A" };
@@ -210,12 +213,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const text = (sets) => `{\n${Object.entries(sets).map(([f, l]) => ` "${f}": ${block(l)}`).join(",\n")}\n}`;
   console.log(text(result));
   if (fill) {
-    const { filled, problems } = fillSelection(JSON.parse(readFileSync(fill, "utf8")), result);
+    const { filled, problems, missing } = fillSelection(JSON.parse(readFileSync(fill, "utf8")), result);
     if (problems.length) {
       console.error(`${fill} 를 채우지 않았다:\n  ${problems.join("\n  ")}`);
       process.exit(1);
     }
     writeFileSync(fill, text(filled) + "\n");
     console.error(`${fill} 에 숫자를 채웠다.`);
+    if (missing.length) console.error(`경고: 보도량 상위 다섯인데 기록에 없다. 뺀 이유(out)와 함께 적고 다시 채운다:\n  ${missing.join("\n  ")}`);
   }
 }
