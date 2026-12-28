@@ -318,7 +318,6 @@
  },
  "2026-W51": {
   "facts": {"claims": 12040, "wrong": 705, "unconfirmed": 112, "from": "2026-W14", "items": 570},
-  "names": {"전작권 전환": "Wartime operational control transfer"},
   "world": [
    {"topic":"G20 Miami summit","score":56,"papers":41,"ind":86,"cnn":43,"rank":3},
    {"topic":"Ukraine war developments","score":49,"papers":19,"ind":86,"cnn":43,"rank":1},

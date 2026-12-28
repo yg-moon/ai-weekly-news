@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { marked } from "marked";
 import { OUTLETS_EN } from "./outlets-en.mjs";
 import { checkContent, checkSite } from "./build-checks.mjs";
-import { FIELDS as QUALITY_FIELDS, WEEKS_SHOWN, qualityWeeks, published, coverRate, missedOf, factTotal, factRates, namesMissing } from "./quality.mjs";
+import { FIELDS as QUALITY_FIELDS, WEEKS_SHOWN, qualityWeeks, published, coverRate, factTotal, factRates } from "./quality.mjs";
 import { itemsOf, findItems, positions } from "./search.mjs";
 import { keepNames, keepKorean } from "./linebreak.mjs";
 import { sortSources } from "./source-order.mjs";
@@ -105,12 +105,10 @@ const TEXT = {
       tabs: ["발행", "품질"],
       desc: "언론이 크게 다룬 사안을 얼마나 실었는지, 본문이 출처와 얼마나 맞는지.",
       sec: "크게 다뤄진 사안을 담은 비율",
-      lede: (n) => `최근 ${n}주 동안 매주 언론이 가장 크게 다룬 다섯 사안 가운데 몇 건을 실었는지 봅니다. 국내는 일간지 1면, 해외는 국내외 신문과 방송, AI는 기술 매체의 보도량으로 셉니다.`,
+      lede: "매주 언론이 가장 크게 다룬 다섯 사안 가운데 주간호에 실은 비율입니다. 보도량은 국내는 일간지 1면, 해외는 국내외 신문과 방송, AI는 기술 매체에서 셉니다.",
       goal: "100%가 목표는 아닙니다. 크게 보도됐더라도 정치인의 발언처럼 말만 나오고 실제로 정해진 것이 없는 사안이나, 지난주와 달라진 것이 없는 사안은 싣지 않을 수 있습니다.",
-      note: "칸 하나가 한 사안이고, 칠한 칸은 실은 사안입니다.",
+      legend: ["실음", "싣지 않음"],
       of: (n) => `5건 중 ${n}건`, none: "값 없음",
-      missed: "크게 다뤄졌지만 싣지 않은 사안", missedNone: "상위 다섯 사안을 모두 실었습니다.",
-      why: { 예고: "예고 단계", 단발: "단발 사안", "국면 없음": "새 전개 없음", "원문 확인 불가": "원문 확인 불가", 발언: "발언 단계", 경계: "우선순위에서 밀림", "연예·생활": "연예·생활" },
       acc: "사실 정확도", accLede: "다른 AI가 주간호 본문을 출처 원문과 한 문장씩 대조한 결과입니다. 어긋나거나 확인하지 못한 내용은 고치거나 뺐습니다.",
       facts: ["맞음", "어긋남", "확인 못 함"],
       factNote: ([from, to], items, claims) => `${from}${to ? `~${to}` : ""} ${comma(items)}건에서 뽑은 사실 약 ${comma(claims)}개 기준이며, 고치기 전의 값입니다.`,
@@ -164,12 +162,10 @@ const TEXT = {
       tabs: ["Publishing", "Quality"],
       desc: "How many of the most covered stories were published, and how well the text matches its sources.",
       sec: "Share of the biggest stories published",
-      lede: (n) => `How many of the five most covered stories each week made it into the briefing over the last ${n} weeks. Coverage is counted on newspaper front pages for Korea, in Korean and international newspapers and broadcasters for the world, and in tech media for AI.`,
+      lede: `The share of each week’s five most covered stories that made it into the briefing. Coverage is counted on newspaper front pages for Korea, in Korean and international newspapers and broadcasters for the world, and in tech media for AI.`,
       goal: "The goal is not 100%. A widely covered story may be left out if it was only talk, such as a politician’s remarks with nothing decided, or if nothing has changed since the week before.",
-      note: "Each cell is one story, and a filled cell is a story that was published.",
+      legend: ["Published", "Not published"],
       of: (n) => `${n} of 5`, none: "no data",
-      missed: "Widely covered but not published", missedNone: "All five of the biggest stories were published.",
-      why: { 예고: "Not yet happened", 단발: "One-off event", "국면 없음": "No new development", "원문 확인 불가": "Sources unavailable", 발언: "Statements only", 경계: "Lower priority", "연예·생활": "Entertainment or lifestyle" },
       acc: "Factual accuracy", accLede: "Another AI compared the weekly briefings with their sources, sentence by sentence. Anything that did not match or could not be confirmed was corrected or removed.",
       facts: ["Matched", "Did not match", "Unconfirmed"],
       factNote: ([from, to], items, claims) => `Based on about ${comma(claims)} facts from ${comma(items)} items in <span class="nw">${from}${to ? ` to ${to}` : ""}</span>, before corrections.`,
@@ -893,12 +889,7 @@ function sectionTabs(on, root, lang) {
     i === on ? `<span class="tab on" aria-current="page">${name}</span>` : `<a class="tab" href="${root}${["stats/", QUALITY_PATH][i]}">${name}</a>`).join("")}</nav>`;
 }
 
-// 실행 기록의 사안 이름은 헤드라인에서 온 글이라 그대로 HTML 에 넣지 않는다.
-const escapeHtml = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-
 const comma = (n) => n.toLocaleString("en-US");
-// 영문 이름의 곧은 따옴표를 둥글게 바꾼다. 발행물은 en-fill.mjs 가 같은 일을 한다.
-const curly = (s) => s.replace(/(^|[\s(])"/g, "$1“").replace(/"/g, "”").replace(/'/g, "’");
 
 // 기간의 두 끝. 한 주면 하나만, 같은 해면 뒤쪽 연도를 뺀다.
 const weekRange = ({ from, to }) => (from === to ? [to] : [from, from.slice(0, 4) === to.slice(0, 4) ? shortWeek(to) : to]);
@@ -910,7 +901,6 @@ function renderQuality(weeks, lang = "ko") {
   const base = root + T.dir;
   const name = Object.fromEntries(Object.entries(T.groups).map(([n, slug]) => [slug, n]));
   const shown = weeks.slice(-WEEKS_SHOWN);
-  const last = shown.at(-1);
   const tiles = QUALITY_FIELDS.map((f) => {
     const rate = coverRate(shown, f);
     return `<div class="tile"><span class="k">${name[f]}</span><span class="v">${rate === null ? "—" : `${rate}<small>%</small>`}</span></div>`;
@@ -921,8 +911,6 @@ function renderQuality(weeks, lang = "ko") {
     return `<b class="group--${f}">${name[f]}</b><div class="cells group--${f}" role="img" aria-label="${name[f]}: ${say.join(", ")}">${n.map((v, i) =>
       `<span class="cell" title="${say[i]}">${[1, 2, 3, 4, 5].map((k) => `<i${v !== null && k <= v ? ' class="f"' : ""}></i>`).join("")}</span>`).join("")}</div>`;
   }).join("\n");
-  const missed = missedOf(last);
-  const hasWeek = PAGES[lang].has(`week/${last.week}/`);
   const facts = factTotal(weeks);
   return layout({
     title: `${T.stats} · ${Q.tabs[1]} — ${SITE_TITLE}`,
@@ -934,17 +922,14 @@ function renderQuality(weeks, lang = "ko") {
 <h1 class="issue-title">${T.stats}</h1>
 ${sectionTabs(1, base, lang)}
 <h2 class="sec">${Q.sec}</h2>
-<p class="sec-lede">${Q.lede(shown.length)}</p>
+<p class="sec-lede">${Q.lede}</p>
 <p class="sec-lede">${Q.goal}</p>
 <div class="tiles three">${tiles}</div>
 <div class="strip" style="--n:${shown.length}">
 ${strip}
 <span></span><div class="cells" aria-hidden="true">${shown.map((w, i) => `<span class="wkl${(shown.length - 1 - i) % 2 ? " alt" : ""}">${shortWeek(w.week)}</span>`).join("")}</div>
 </div>
-<p class="og-note">${Q.note}</p>
-<h2 class="sec">${Q.missed}</h2>
-<p class="sec-lede">${hasWeek ? `<a href="${base}week/${last.week}/">${last.week}</a>` : last.week}</p>
-${missed.length ? `<ul class="missed">${missed.map((t) => `<li class="group--${t.field}"><b>${name[t.field]}</b><span>${escapeHtml(lang === "en" ? curly(t.en ?? t.topic) : t.topic)}</span><small>${Q.why[t.out] ?? t.out}</small></li>`).join("")}</ul>` : `<p>${Q.missedNone}</p>`}
+<p class="og-note legend"><span><i class="f"></i>${Q.legend[0]}</span><span><i></i>${Q.legend[1]}</span></p>
 ${facts ? `<h2 class="sec">${Q.acc}</h2>
 <p class="sec-lede">${Q.accLede}</p>
 <div class="tiles three facts">${factRates(facts).map((v, i) => `<div class="tile"><span class="k">${Q.facts[i]}</span><span class="v">${v}<small>%</small></span></div>`).join("")}</div>
@@ -1205,8 +1190,6 @@ const runs = loadRuns();
 const statViews = statsViews(runs);
 for (const l of LANG_NAMES) for (const v of statViews) PAGES[l].add(v.path);
 const quality = qualityWeeks(runs, JSON.parse(readFileSync(join(ROOT, "data", "quality-backfill.json"), "utf8")));
-const unnamed = namesMissing(quality);
-stop(unnamed.length ? [`싣지 않은 보도량 상위 사안에 영어 이름이 없다:\n  ${unnamed.join("\n  ")}\n  /tmp/<WEEK>/selection.json 의 그 사안에 en 을 적고 node scripts/record-run.mjs <WEEK> 로 다시 남긴다.`] : []);
 if (quality.length) for (const l of LANG_NAMES) PAGES[l].add(QUALITY_PATH);
 for (const l of LANG_NAMES) PAGES[l].add("about/");
 for (const l of LANG_NAMES) PAGES[l].add("search/");
