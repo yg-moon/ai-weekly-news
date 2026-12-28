@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { topFive, qualityWeeks, published, coverRate, missedOf, factTotal, factRates, namesMissing } from "./quality.mjs";
+import { topFive, qualityWeeks, published, coverRate, factTotal, factRates } from "./quality.mjs";
 
 const list = (f) => [1, 2, 3, 4, 5].map((rank) => ({ topic: `t${rank}`, rank, ...f(6 - rank) }));
 const korea = list((n) => ({ outlets: n, days: n, click: [0, 0] }));
@@ -34,7 +34,7 @@ test("다시 센 값이 있으면 실행 기록 대신 쓰고, 국내는 기록 
   const runs = [run("2026-W43"), run("2026-W42"), run("2026-W41"), run("2026-Q4")];
   const weeks = qualityWeeks(runs, { "2026-W42": { world: [...world, out], facts } });
   assert.deepEqual(weeks.map((w) => w.week), ["2026-W42", "2026-W43"]);
-  assert.deepEqual(missedOf(weeks[0]).map((t) => [t.field, t.topic]), [["world", "큰 일"]]);
+  assert.deepEqual(weeks[0].top.world.filter((t) => !t.rank).map((t) => t.topic), ["큰 일"]);
   assert.equal(published(weeks[0].top.korea), 5);
   assert.deepEqual([weeks[0].facts, weeks[1].facts], [facts, undefined]);
 });
@@ -53,12 +53,6 @@ test("사실 정확도는 전체 가운데 비율로 내고 셋을 더하면 100
   assert.deepEqual(factRates({ claims: 240, wrong: 0, unconfirmed: 0 }), ["100.0", "0.0", "0.0"]);
   const thirds = factRates({ claims: 3, wrong: 1, unconfirmed: 1 });
   assert.equal(Math.round(thirds.reduce((a, b) => a + Number(b), 0) * 10), 1000);
-});
-
-test("W52 부터 싣지 않은 상위 사안에 영어 이름이 없으면 찾아낸다", () => {
-  const miss = (en) => ({ world: [...world, { topic: "큰 일", score: 99, papers: 99, out: "단발", ...en }] });
-  assert.deepEqual(namesMissing(qualityWeeks([run("2026-W51", miss()), run("2026-W52", miss())])), ['2026-W52: world "큰 일"']);
-  assert.deepEqual(namesMissing(qualityWeeks([run("2026-W52", miss({ en: "Big story" }))])), []);
 });
 
 // 다시 대조한 결과가 데이터와 문서 두 곳에 있다. 다시 대조해 숫자를 바꾸며 문서를 빠뜨렸다(2026-12-25).
