@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { articleKey, sortSources, tier } from "./source-order.mjs";
+import { articleKey, sortSources, tier, unbalanced } from "./source-order.mjs";
 
 const names = (list, lang) => sortSources(list.map((n) => [n, ["https://example.com/"]]), lang).map(([n]) => n);
 
@@ -24,4 +24,11 @@ test("같은 매체의 기사는 먼저 나온 것이 앞이고, 알 수 없으�
   const unknown = ["https://www.bbc.com/news/articles/c2", late];
   assert.equal(articleKey(unknown[0]), null);
   assert.deepEqual(sorted(unknown), unknown);
+});
+
+test("국내 항목의 보수·진보 신문 수가 다르면 찾아낸다", () => {
+  const item = (n, ...names) => `### ${n}. 사안\n\n- **출처**: ${names.map((x) => `[${x}](https://example.com)`).join(" / ")}\n`;
+  const body = (...items) => `\n## 국내\n\n${items.join("\n")}\n## 해외\n\n${item(1, "조선일보", "CNN")}`;
+  assert.deepEqual(unbalanced(body(item(1, "조선일보", "한겨레", "연합뉴스"), item(2, "한국일보", "KBS"), item(3, "동아일보", "동아일보", "경향신문"))), []);
+  assert.deepEqual(unbalanced(body(item(1, "한겨레", "한국일보"), item(2, "조선일보", "중앙일보", "경향신문"))), ['"1. 사안" 보수 0곳, 진보 1곳', '"2. 사안" 보수 2곳, 진보 1곳']);
 });

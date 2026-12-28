@@ -35,6 +35,21 @@ for (const line of section.split("\n")) {
   }
 }
 
+// 국내 출처의 균형. 보수와 진보 신문을 같은 수로 인용한다(RUNBOOK_WEEKLY 7절). 다른 매체는 어느 쪽으로도 세지 않는다.
+const CAMPS = { 보수: ["조선일보", "중앙일보", "동아일보"], 진보: ["한겨레", "경향신문"] };
+export const BALANCE_FROM = "2026-W53";
+
+// 국내 항목마다 두 쪽의 신문 수가 다르면 그 제목과 수를 돌려준다. 같은 신문의 기사 여러 건은 한 곳이다.
+export function unbalanced(body) {
+  const korea = body.split(/^## /m).find((s) => s.startsWith("국내")) ?? "";
+  return korea.split(/^### /m).slice(1).flatMap((it) => {
+    const line = it.match(/^- \*\*출처\*\*.*$/m)?.[0] ?? "";
+    const names = new Set([...line.matchAll(/\[([^\]]+)\]\(/g)].map((m) => m[1]));
+    const [a, b] = Object.values(CAMPS).map((c) => c.filter((n) => names.has(n)).length);
+    return a === b ? [] : [`"${it.split("\n")[0].trim()}" 보수 ${a}곳, 진보 ${b}곳`];
+  });
+}
+
 export const baseName = (n) => n.replace(/\s*\(Wikipedia\)$/, "");
 const KO = Object.fromEntries(Object.entries(OUTLETS_EN).map(([ko, en]) => [en, ko]));
 
