@@ -39,16 +39,21 @@ for (const line of section.split("\n")) {
 const CAMPS = { 보수: ["조선일보", "중앙일보", "동아일보"], 진보: ["한겨레", "경향신문"] };
 export const BALANCE_FROM = "2026-W53";
 
-// 국내 항목마다 두 쪽의 신문 수가 다르면 그 제목과 수를 돌려준다. 같은 신문의 기사 여러 건은 한 곳이다.
-export function unbalanced(body) {
+// 국내 항목마다 두 쪽에서 인용한 신문을 돌려준다. 같은 신문의 기사 여러 건은 한 곳이다.
+export function camps(body) {
   const korea = body.split(/^## /m).find((s) => s.startsWith("국내")) ?? "";
-  return korea.split(/^### /m).slice(1).flatMap((it) => {
+  return korea.split(/^### /m).slice(1).map((it) => {
     const line = it.match(/^- \*\*출처\*\*.*$/m)?.[0] ?? "";
     const names = new Set([...line.matchAll(/\[([^\]]+)\]\(/g)].map((m) => m[1]));
-    const [a, b] = Object.values(CAMPS).map((c) => c.filter((n) => names.has(n)).length);
-    return a === b ? [] : [`"${it.split("\n")[0].trim()}" 보수 ${a}곳, 진보 ${b}곳`];
+    const [right, left] = Object.values(CAMPS).map((c) => c.filter((n) => names.has(n)));
+    return { title: it.split("\n")[0].trim(), right, left };
   });
 }
+
+// 두 쪽의 신문 수가 다른 항목의 제목과 수.
+export const unbalanced = (body) =>
+  camps(body).filter((i) => i.right.length !== i.left.length)
+    .map((i) => `"${i.title}" 보수 ${i.right.length}곳, 진보 ${i.left.length}곳`);
 
 export const baseName = (n) => n.replace(/\s*\(Wikipedia\)$/, "");
 const KO = Object.fromEntries(Object.entries(OUTLETS_EN).map(([ko, en]) => [en, ko]));
