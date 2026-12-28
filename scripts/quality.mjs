@@ -7,6 +7,7 @@ export const QUALITY_FROM = "2026-W42";
 const EN_FROM = "2026-W52";
 export const WEEKS_SHOWN = 13;
 export const FIELDS = ["korea", "world", "ai"];
+const ITEMS_PER_WEEK = 15;
 
 // 보도량이 큰 순서. 국내는 1면 신문 수, 해외는 세 곳의 보도 비율, AI 는 기사 수다.
 const SIZE = {
@@ -43,10 +44,17 @@ export function qualityWeeks(runs, backfill = {}) {
     });
 }
 
-// 사실 정확도에 보일 검사. 가장 최근 주의 것과, 여러 호를 한꺼번에 대조한 것(label 이 있다)이다. 새것이 앞에 온다.
-export function factChecks(weeks) {
+// 사실 검사를 모두 더한 것. 한꺼번에 대조한 지난 호(from 과 items 가 있다)와 그 뒤 매주의 검사를 합친다.
+// 검사하지 못한 주는 건수에도 넣지 않는다. 최근 13주가 아니라 받은 주를 모두 센다.
+export function factTotal(weeks) {
   const got = weeks.filter((w) => w.facts);
-  return got.filter((w, i) => i === got.length - 1 || w.facts.label).reverse();
+  if (!got.length) return null;
+  const sum = (f) => got.reduce((a, w) => a + f(w.facts), 0);
+  return {
+    from: got[0].facts.from ?? got[0].week, to: got.at(-1).week,
+    items: sum((f) => f.items ?? ITEMS_PER_WEEK),
+    claims: sum((f) => f.claims), wrong: sum((f) => f.wrong), unconfirmed: sum((f) => f.unconfirmed),
+  };
 }
 
 // 전체 사실 가운데 맞음·어긋남·확인 못 함의 비율(%, 소수 첫째 자리). 맞음은 나머지로 내서 셋을 더하면 100 이 된다.
@@ -54,15 +62,6 @@ export function factRates({ claims, wrong, unconfirmed }) {
   const tenth = (n) => Math.round((1000 * n) / claims);
   const w = tenth(wrong), u = tenth(unconfirmed);
   return [1000 - w - u, w, u].map((n) => (n / 10).toFixed(1));
-}
-
-// 해외 비율이 가장 낮고 그 까닭에 계속되는 전쟁이 있을 때 { missed, same } 를 준다. W51 까지는 새 전개가 없으면
-// 보도량이 커도 뺐고, 그렇게 뺀 해외 사안(국면 없음)은 모두 전쟁이었다. W52 부터는 1·2위를 뺄 수 없다.
-export function worldGap(weeks) {
-  const [korea, world, ai] = FIELDS.map((f) => coverRate(weeks, f));
-  const missed = weeks.filter((w) => w.week < EN_FROM).flatMap((w) => missedOf(w).filter((t) => t.field === "world"));
-  const same = missed.filter((t) => t.out === "국면 없음").length;
-  return same && world < Math.min(korea, ai) ? { missed: missed.length, same } : null;
 }
 
 export const published = (top) => (top ? top.filter((t) => t.rank).length : null);

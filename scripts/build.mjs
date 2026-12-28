@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { marked } from "marked";
 import { OUTLETS_EN } from "./outlets-en.mjs";
 import { checkContent, checkSite } from "./build-checks.mjs";
-import { FIELDS as QUALITY_FIELDS, WEEKS_SHOWN, qualityWeeks, published, coverRate, missedOf, factChecks, factRates, worldGap, namesMissing } from "./quality.mjs";
+import { FIELDS as QUALITY_FIELDS, WEEKS_SHOWN, qualityWeeks, published, coverRate, missedOf, factTotal, factRates, namesMissing } from "./quality.mjs";
 import { itemsOf, findItems, positions } from "./search.mjs";
 import { keepNames, keepKorean } from "./linebreak.mjs";
 import { sortSources } from "./source-order.mjs";
@@ -105,17 +105,15 @@ const TEXT = {
       tabs: ["발행", "품질"],
       desc: "언론이 크게 다룬 사안을 얼마나 실었는지, 본문이 출처와 얼마나 맞는지.",
       sec: "크게 다뤄진 사안을 담은 비율",
-      lede: "언론이 가장 크게 다룬 다섯 사안 가운데 몇 건을 실었는지 봅니다. 국내는 일간지 1면, 해외는 국내외 신문과 방송, AI는 기술 매체의 보도량으로 셉니다.",
+      lede: (n) => `최근 ${n}주 동안 매주 언론이 가장 크게 다룬 다섯 사안 가운데 몇 건을 실었는지 봅니다. 국내는 일간지 1면, 해외는 국내외 신문과 방송, AI는 기술 매체의 보도량으로 셉니다.`,
       goal: "100%가 목표는 아닙니다. 크게 보도됐더라도 정치인의 발언처럼 말만 나오고 실제로 정해진 것이 없는 사안이나, 지난주와 달라진 것이 없는 사안은 싣지 않을 수 있습니다.",
-      note: (n) => `최근 ${n}주. 칸 하나가 한 사안이고, 칠한 칸은 실은 사안입니다.`,
+      note: "칸 하나가 한 사안이고, 칠한 칸은 실은 사안입니다.",
       of: (n) => `5건 중 ${n}건`, none: "값 없음",
       missed: "크게 다뤄졌지만 싣지 않은 사안", missedNone: "상위 다섯 사안을 모두 실었습니다.",
-      why: { 예고: "예고 단계", 단발: "단발 사안", "국면 없음": "새 전개 없음", "원문 확인 불가": "원문 확인 불가", 발언: "발언 단계", 경계: "확정 전이거나 겹침", "연예·생활": "연예·생활" },
-      acc: "사실 정확도", accLede: "다른 AI가 본문을 출처 원문과 한 문장씩 대조한 결과입니다. 어긋난 곳은 고쳤습니다.",
+      why: { 예고: "예고 단계", 단발: "단발 사안", "국면 없음": "새 전개 없음", "원문 확인 불가": "원문 확인 불가", 발언: "발언 단계", 경계: "우선순위에서 밀림", "연예·생활": "연예·생활" },
+      acc: "사실 정확도", accLede: "다른 AI가 주간호 본문을 출처 원문과 한 문장씩 대조한 결과입니다. 어긋나거나 확인하지 못한 내용은 고치거나 뺐습니다.",
       facts: ["맞음", "어긋남", "확인 못 함"],
-      scope: (week) => `${week} 전체 15건`,
-      factNote: (scope, { claims, about }) => `${scope}에서 뽑은 사실 ${about ? "약 " : ""}${comma(claims)}개 기준이며, 고치기 전의 값입니다.`,
-      gap: ({ missed, same }) => `해외가 낮은 가장 큰 이유는 계속되는 전쟁입니다. W51까지 싣지 않은 ${missed}건 가운데 ${same}건이 이란·가자·우크라이나 전쟁 소식으로, 지난주와 달라진 것이 없다고 보아 뺐습니다. W52부터는 계속되는 전쟁이어도 그 주 해외 보도량 1·2위면 싣습니다.`,
+      factNote: ([from, to], items, claims) => `${from}${to ? `~${to}` : ""} ${comma(items)}건에서 뽑은 사실 약 ${comma(claims)}개 기준이며, 고치기 전의 값입니다.`,
     },
   },
   en: {
@@ -166,17 +164,15 @@ const TEXT = {
       tabs: ["Publishing", "Quality"],
       desc: "How many of the most covered stories were published, and how well the text matches its sources.",
       sec: "Share of the biggest stories published",
-      lede: "How many of the five most covered stories each week made it into the briefing. Coverage is counted on newspaper front pages for Korea, in Korean and international newspapers and broadcasters for the world, and in tech media for AI.",
+      lede: (n) => `How many of the five most covered stories each week made it into the briefing over the last ${n} weeks. Coverage is counted on newspaper front pages for Korea, in Korean and international newspapers and broadcasters for the world, and in tech media for AI.`,
       goal: "The goal is not 100%. A widely covered story may be left out if it was only talk, such as a politician’s remarks with nothing decided, or if nothing has changed since the week before.",
-      note: (n) => `Last ${n} weeks. Each cell is one story, and a filled cell is a story that was published.`,
+      note: "Each cell is one story, and a filled cell is a story that was published.",
       of: (n) => `${n} of 5`, none: "no data",
       missed: "Widely covered but not published", missedNone: "All five of the biggest stories were published.",
-      why: { 예고: "Not yet happened", 단발: "One-off event", "국면 없음": "No new development", "원문 확인 불가": "Sources unavailable", 발언: "Statements only", 경계: "Unsettled or overlapping", "연예·생활": "Entertainment or lifestyle" },
-      acc: "Factual accuracy", accLede: "Another AI compared the text with its sources, sentence by sentence. Anything that did not match was corrected.",
+      why: { 예고: "Not yet happened", 단발: "One-off event", "국면 없음": "No new development", "원문 확인 불가": "Sources unavailable", 발언: "Statements only", 경계: "Lower priority", "연예·생활": "Entertainment or lifestyle" },
+      acc: "Factual accuracy", accLede: "Another AI compared the weekly briefings with their sources, sentence by sentence. Anything that did not match or could not be confirmed was corrected or removed.",
       facts: ["Matched", "Did not match", "Unconfirmed"],
-      scope: (week) => `all 15 items in ${week}`,
-      factNote: (scope, { claims, about }) => `Based on ${about ? "about " : ""}${comma(claims)} facts from ${scope}, before corrections.`,
-      gap: ({ missed, same }) => `World is the lowest mainly because of ongoing wars. Of the ${missed} world stories left out through W51, ${same} were about the wars in Iran, Gaza and Ukraine, and were dropped because nothing had changed since the week before. From W52, the two most covered world stories are published even when they are about an ongoing war.`,
+      factNote: ([from, to], items, claims) => `Based on about ${comma(claims)} facts from ${comma(items)} items in <span class="nw">${from}${to ? ` to ${to}` : ""}</span>, before corrections.`,
     },
   },
 };
@@ -904,6 +900,9 @@ const comma = (n) => n.toLocaleString("en-US");
 // 영문 이름의 곧은 따옴표를 둥글게 바꾼다. 발행물은 en-fill.mjs 가 같은 일을 한다.
 const curly = (s) => s.replace(/(^|[\s(])"/g, "$1“").replace(/"/g, "”").replace(/'/g, "’");
 
+// 기간의 두 끝. 한 주면 하나만, 같은 해면 뒤쪽 연도를 뺀다.
+const weekRange = ({ from, to }) => (from === to ? [to] : [from, from.slice(0, 4) === to.slice(0, 4) ? shortWeek(to) : to]);
+
 // 품질. 셈은 scripts/quality.mjs 가 한다.
 function renderQuality(weeks, lang = "ko") {
   const T = TEXT[lang], Q = T.ql;
@@ -924,7 +923,7 @@ function renderQuality(weeks, lang = "ko") {
   }).join("\n");
   const missed = missedOf(last);
   const hasWeek = PAGES[lang].has(`week/${last.week}/`);
-  const checks = factChecks(shown), gap = worldGap(shown);
+  const facts = factTotal(weeks);
   return layout({
     title: `${T.stats} · ${Q.tabs[1]} — ${SITE_TITLE}`,
     description: Q.desc,
@@ -935,22 +934,21 @@ function renderQuality(weeks, lang = "ko") {
 <h1 class="issue-title">${T.stats}</h1>
 ${sectionTabs(1, base, lang)}
 <h2 class="sec">${Q.sec}</h2>
-<p class="sec-lede">${Q.lede}</p>
+<p class="sec-lede">${Q.lede(shown.length)}</p>
 <p class="sec-lede">${Q.goal}</p>
 <div class="tiles three">${tiles}</div>
 <div class="strip" style="--n:${shown.length}">
 ${strip}
 <span></span><div class="cells" aria-hidden="true">${shown.map((w, i) => `<span class="wkl${(shown.length - 1 - i) % 2 ? " alt" : ""}">${shortWeek(w.week)}</span>`).join("")}</div>
 </div>
-<p class="og-note">${Q.note(shown.length)}</p>
-${gap ? `<p class="sec-lede after-note">${Q.gap(gap)}</p>` : ""}
+<p class="og-note">${Q.note}</p>
 <h2 class="sec">${Q.missed}</h2>
 <p class="sec-lede">${hasWeek ? `<a href="${base}week/${last.week}/">${last.week}</a>` : last.week}</p>
 ${missed.length ? `<ul class="missed">${missed.map((t) => `<li class="group--${t.field}"><b>${name[t.field]}</b><span>${escapeHtml(lang === "en" ? curly(t.en ?? t.topic) : t.topic)}</span><small>${Q.why[t.out] ?? t.out}</small></li>`).join("")}</ul>` : `<p>${Q.missedNone}</p>`}
-${checks.length ? `<h2 class="sec">${Q.acc}</h2>
+${facts ? `<h2 class="sec">${Q.acc}</h2>
 <p class="sec-lede">${Q.accLede}</p>
-${checks.map((w) => `<div class="tiles three facts">${factRates(w.facts).map((v, i) => `<div class="tile"><span class="k">${Q.facts[i]}</span><span class="v">${v}<small>%</small></span></div>`).join("")}</div>
-<p class="og-note">${Q.factNote(w.facts.label?.[lang] ?? Q.scope(w.week), w.facts)}</p>${w.facts.why ? `\n<p class="sec-lede after-note">${w.facts.why[lang]}</p>` : ""}`).join("\n")}` : ""}`,
+<div class="tiles three facts">${factRates(facts).map((v, i) => `<div class="tile"><span class="k">${Q.facts[i]}</span><span class="v">${v}<small>%</small></span></div>`).join("")}</div>
+<p class="og-note">${Q.factNote(weekRange(facts), facts.items, Math.round(facts.claims / 10) * 10)}</p>` : ""}`,
   });
 }
 
