@@ -348,11 +348,11 @@ figure.chart svg { display:block; width:100%; height:auto; overflow:visible; }
 .cell { display:flex; flex-direction:column-reverse; gap:2px; }
 .cell i { height:9px; border-radius:2px; background:var(--sunken); box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--line) 45%,transparent); }
 .cell i.f { background:var(--accent); box-shadow:none; }
+.legend { display:flex; gap:1rem; margin-top:.75rem; }
+.legend span { display:flex; align-items:center; gap:.35rem; }
+.legend i { width:14px; height:9px; border-radius:2px; background:var(--sunken); box-shadow:inset 0 0 0 1px var(--line); }
+.legend i.f { background:var(--muted); box-shadow:none; }
 .wkl { justify-self:center; font-size:.68rem; color:var(--muted); white-space:nowrap; }
-.missed { list-style:none; margin:0; padding:0; }
-.missed li { display:flex; align-items:baseline; gap:.6rem; padding:.55rem 0; border-top:1px solid var(--line); font-size:.92rem; }
-.missed b { flex:none; min-width:2.4rem; color:var(--accent); font-size:.82rem; }
-.missed small { flex:none; max-width:40%; margin-left:auto; color:var(--muted); font-size:.82rem; text-align:right; }
 /* 사실 정확도의 숫자 칸. 근거를 적은 줄을 칸에 붙인다. */
 .tiles.facts { margin-bottom:.75rem; }
 .tiles.facts + .og-note { margin-top:0; }
