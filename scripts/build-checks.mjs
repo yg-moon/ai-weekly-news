@@ -7,6 +7,7 @@ import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { marked } from "marked";
 import { gluedWords, sentencesOf, wordCount } from "./en-text.mjs";
+import { BALANCE_FROM, unbalanced } from "./source-order.mjs";
 import { OUTLETS_EN } from "./outlets-en.mjs";
 
 // 날짜 칸("9월 21일–26일 (월–토)", "6월 29일–7월 3일 (월–금)", "Sep 21–26 (Mon–Sat)", "Mar 31–Apr 2 (Tue–Thu)")을
@@ -119,6 +120,9 @@ export function checkContent({ SETS, TEXT, KINDS, CONTENT, placeOf }) {
   const unsafe = [...Object.values(sets), ...KIND_NAMES.map((k) => SETS.en[k])].flat()
     .flatMap((p) => unsafeMarkup(p.body).map((m) => `${p.lang === "en" ? "en/" : ""}${p.kind}/${p.id} "${m}"`));
   if (unsafe.length) errors.push(`원고에 HTML 태그, 그림, 허용하지 않은 링크가 있다:\n  ${unsafe.join("\n  ")}\n  원고는 글과 http(s) 링크만 담는다. 기사에서 따라온 것인지 본다.`);
+
+  const oneSided = sets.week.filter((d) => d.id >= BALANCE_FROM).flatMap((d) => unbalanced(d.body).map((m) => `week/${d.id} ${m}`));
+  if (oneSided.length) errors.push(`국내 항목의 보수·진보 신문 수가 다르다:\n  ${oneSided.join("\n  ")}\n  모자란 쪽의 기사를 찾아 대조해 더한다. 없으면 양쪽을 다 빼고 다른 매체로 대조한다(RUNBOOK_WEEKLY 7절).`);
 
   // 다른 항목을 번호로 가리키면 빌드를 멈춘다. "(국내 2번)" 은 분기호가 항목을 떼어
   // 다시 묶으면 가리킬 곳이 없다. 2026-W31~W38 에서 16곳이 나와 모두 고쳤다.
