@@ -64,10 +64,11 @@ export function changedPages(before, after) {
   return { pages, same, removed: [...old].filter((f) => !have.has(f)).map(urlOf) };
 }
 
-const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".xml": "application/xml" };
+const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".xml": "application/xml", ".woff2": "font/woff2" };
 export const serve = (dir) => new Promise((ok) => {
   const s = createServer((req, res) => {
-    let p = decodeURIComponent(new URL(req.url, "http://x").pathname);
+    // 404.html 은 어느 깊이에서나 열려 /ai-weekly-news/ 로 시작하는 주소를 쓴다.
+    let p = decodeURIComponent(new URL(req.url, "http://x").pathname).replace(/^\/ai-weekly-news(?=\/)/, "");
     if (p.endsWith("/")) p += "index.html";
     const f = join(dir, p);
     // 본문이 비면 크롬이 오류로 멈춘다.
@@ -87,6 +88,7 @@ export async function openPage(browser, base, path, { width, height = 900 }) {
   const page = await browser.newPage({ viewport: { width, height }, isMobile: width < 500, hasTouch: width < 500 });
   await page.route((url) => !url.href.startsWith(base), (r) => r.abort());
   const res = await page.goto(base + path, { waitUntil: "load" });
+  await page.evaluate(() => document.fonts.ready); // 글꼴이 바뀌는 도중에 재거나 찍지 않는다
   return { page, status: res?.status() };
 }
 

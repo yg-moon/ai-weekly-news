@@ -20,6 +20,7 @@
 //   끝 항목이 지금 읽는 항목인지
 // - 어절 안 줄바꿈: 한국어 주간호·분기호에서 여는 괄호 앞, 닫는 괄호와 조사 사이, 가운뎃점 앞, 물결표 앞뒤, %·㎞ 같은 단위의 앞과 조사 사이에서 줄이 바뀌는지
 // - 보정 span·말줄임: 줄바꿈 보정 span(.nw)이 inline 인지, 줄 수를 자르는 글이 그 줄 수 안에 드는지
+// - 글꼴: 모든 페이지가 사이트의 글꼴 파일을 받아 쓰는지. 이 컴퓨터에 설치된 글꼴로는 통과하지 않는다
 // 걸린 것이 있으면 종료 코드 1 로 끝난다. --shots <폴더> 를 주면 주요 페이지 스크린샷을 남긴다.
 
 import { existsSync, mkdirSync, readdirSync, statSync } from "node:fs";
@@ -272,6 +273,15 @@ each(ALL, [390, 1280], async (page, path, width) => {
     return out;
   });
   return found.map((f) => `${path || "/"} ${width}px: ${f}`);
+});
+
+// 9. 글꼴. 이름만 적고 파일을 보내지 않아, 설치한 사람에게만 Pretendard 로 보였다(2026-12-29).
+each(ALL, [390], async (page, path) => {
+  const { family, loaded } = await page.evaluate(() => ({
+    family: getComputedStyle(document.body).fontFamily.split(",")[0].replace(/"/g, ""),
+    loaded: [...document.fonts].filter((f) => f.status === "loaded").map((f) => f.family.replace(/"/g, "")),
+  }));
+  return loaded.includes(family) ? [] : [`글꼴 ${path || "/"}: ${family} 파일을 받지 못했다`];
 });
 
 await runChecks();

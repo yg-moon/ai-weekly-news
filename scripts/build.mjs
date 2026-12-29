@@ -468,6 +468,7 @@ ${path === null ? "" : `<meta property="og:url" content="${SITE_URL}${T.dir}${pa
 <script defer src="https://cloud.umami.is/script.js" data-website-id="${UMAMI_ID}" data-domains="yg-moon.github.io"></script>
 ${hreflang}
 ${THEME_SCRIPT}
+<link rel="stylesheet" href="${root}fonts/fonts.css">
 <style>${CSS}</style>
 ${LANG_SCRIPT}
 </head>
