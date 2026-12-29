@@ -1,58 +1,101 @@
-// exp11 의 점수를 data/ 에서 다시 계산한다: node experiments/exp11-importance-ranking/score.mjs
+// exp11 의 표를 data/ 에서 다시 계산한다.
+//   node experiments/exp11-importance-ranking/score.mjs            # 점수
+//   node experiments/exp11-importance-ranking/score.mjs --changes  # 고른 방법으로 다시 매기면 들어오고 빠지는 사안
 import fs from "node:fs";
 
-const read = f => JSON.parse(fs.readFileSync(new URL(`data/${f}.json`, import.meta.url)));
-const candidates = read("candidates"), ballots = read("ballots"), yearend = read("yearend");
-const FIELDS = ["국내", "해외", "AI"], QUARTERS = ["2026-Q2", "2026-Q3", "2026-Q4"];
-const BLIND = ["심사1", "심사2", "심사3"], SEEN = "심사(보도량 봄)";
-const mean = a => a.reduce((s, x) => s + x, 0) / a.length;
-const show = (name, rows) => console.log(name.padEnd(24), String(Math.round(100 * mean(rows))).padStart(3), " ", FIELDS.map((f, i) => `${f} ${Math.round(100 * rows[i])}`).join(" · "));
+const read = (f) => JSON.parse(fs.readFileSync(new URL(`data/${f}.json`, import.meta.url)));
+const C = read("candidates"), B = read("ballots"), Y = read("yearend");
+const FIELDS = ["국내", "해외", "AI"];
+const IDS = [...new Set(Object.keys(C).map((k) => k.split(" ")[0]))];
+const WEEKS = IDS.filter((i) => i.includes("-W")), QUARTERS = IDS.filter((i) => i.includes("-Q"));
+const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
+// 보도량이 더 큰 후보의 수. 같은 사안끼리는 place 가 평균 자리라 이것으로 선을 가른다.
+for (const list of Object.values(C)) for (const t of list) t.above = list.filter((x) => x.place < t.place).length;
 
-// 주간호: 보도량을 보지 않은 심사 셋이 고른 다섯과 겹친 비율
-const weeks = [...new Set(Object.keys(ballots).filter(k => k.includes("-W")).map(k => k.split(" ")[0]))];
-const overlap = (key, five) => mean(BLIND.map(j => ballots[key][j].slice(0, 5).filter(t => five.includes(t)).length / 5));
-const published = key => candidates[key].filter(t => t.rank).sort((a, b) => a.rank - b.rank).map(t => t.topic);
-console.log("주간호: 겹친 비율(%)");
-show("발행한 다섯", FIELDS.map(f => mean(weeks.map(w => overlap(`${w} ${f}`, published(`${w} ${f}`))))));
-show("보도량 상위 다섯", FIELDS.map(f => mean(weeks.map(w => overlap(`${w} ${f}`, [...candidates[`${w} ${f}`]].sort((a, b) => b.share - a.share).slice(0, 5).map(t => t.topic))))));
-show("새 방식(심사 하나)", FIELDS.map(f => mean(weeks.map(w => overlap(`${w} ${f}`, ballots[`${w} ${f}`][SEEN].slice(0, 5))))));
+// ---------- 점수: 결산에 여러 번 실린 사안일수록, 앞자리일수록 크게 쳐서 가장 좋은 순서를 100 으로 (nDCG@5) ----------
 
-// 분기호·연간호: 연말 결산에 실린 횟수를 무게로, 앞 순위일수록 크게 쳐서 가장 좋은 순서를 1로 놓은 값(nDCG@5)
-const dcg = a => a.slice(0, 5).reduce((s, x, i) => s + x / Math.log2(i + 2), 0);
-const score = (key, order) => {
-  const [id, field] = key.split(" "), count = {};
-  for (const l of yearend[field]) for (const [e, t] of l.topics) if (e === id) count[t] = (count[t] || 0) + 1;
-  return dcg(order.map(t => count[t] || 0)) / dcg(Object.values(count).sort((a, b) => b - a));
+const dcg = (a) => a.slice(0, 5).reduce((s, x, i) => s + x / Math.log2(i + 2), 0);
+const best = (key) => {
+  const [id, field] = key.split(" ");
+  if (id.includes("-W")) return dcg(C[key].map((t) => t.listed).sort((a, b) => b - a));
+  const n = {};
+  for (const l of Y[field]) for (const [e, t] of l.topics) if (e === id) n[t] = (n[t] ?? 0) + 1;
+  return dcg(Object.values(n).sort((a, b) => b - a));
 };
-// 인과 없이 되풀이된 날씨는 싣지 않는다는 규칙(DECISIONS 분기호)을 새 방식에도 적용한다
-const noHeat = l => l.filter(t => !/폭염|최고기온/.test(t));
-const byField = make => FIELDS.map(f => mean(QUARTERS.map(q => score(`${q} ${f}`, make(`${q} ${f}`)))));
-const sorted = (key, by) => [...candidates[key]].sort((a, b) => by(b) - by(a)).map(t => t.topic);
-console.log("\n분기호: 연말 결산과 맞는 정도(100점 만점)");
-show("발행한 순위", byField(published));
-show("보도량 합", byField(k => sorted(k, t => t.share)));
-show("새 방식(심사 하나)", byField(k => noHeat(ballots[k][SEEN])));
-for (const q of QUARTERS) for (const f of FIELDS) { const k = `${q} ${f}`; console.log(`  ${k}: ${Math.round(100 * score(k, published(k)))} → ${Math.round(100 * score(k, noHeat(ballots[k][SEEN])))}`); }
-
-// 연간호: 심사 순서(1번 10점…10번 1점)의 평균에, 사안을 다른 기준으로 매긴 순서(1번 10점…)를 더한다
-const part = (f, [e, t]) => candidates[`${e} ${f}`].find(c => c.topic === t);
-const newRank = (k, t) => ballots[k][SEEN].indexOf(t) + 1;
-const fold = (f, t, rankOf) => { const best = {}; for (const [e, n] of t.parts) { const r = rankOf(`${e} ${f}`, n); if (r >= 1 && r <= 5) best[e] = Math.max(best[e] || 0, 6 - r); } return Object.values(best).reduce((s, x) => s + x, 0); };
-const points = (f, t) => t.parts.reduce((s, p) => s + part(f, p).points, 0);
-const share = (f, t) => t.parts.reduce((s, p) => s + part(f, p).share, 0);
-const pubRank = (k, n) => candidates[k].find(c => c.topic === n).rank;
-const judged = (k, js, t) => mean(js.map(j => { const i = ballots[k][j].indexOf(t); return i < 0 ? 0 : 10 - i; }));
-const year = (f, js, second) => {
-  const k = `2026 ${f}`, rows = candidates[k].map(t => ({ t: t.topic, j: js.length ? judged(k, js, t.topic) : 0, q: second ? second(f, t) : 0 }));
-  for (const r of rows) r.o = second ? Math.max(0, 11 - (rows.filter(x => x.q > r.q).length + (rows.filter(x => x.q === r.q).length + 1) / 2)) : 0;
-  return rows.sort((a, b) => (b.j + b.o) - (a.j + a.o) || b.j - a.j || b.q - a.q).map(r => r.t);
+const scores = (ids, order) => FIELDS.map((f) => {
+  const keys = ids.map((i) => `${i} ${f}`).filter((k) => best(k) > 0);
+  return 100 * mean(keys.map((k) => dcg(order(k).map((t) => t.listed)) / best(k)));
+});
+// 실은 사안 가운데 조건에 맞는 것의 비율
+const share = (ids, order, test) => {
+  const all = ids.flatMap((i) => FIELDS.flatMap((f) => order(`${i} ${f}`).slice(0, 5)));
+  return (100 * all.filter(test).length) / all.length;
 };
-const row = (name, js, second) => show(name, FIELDS.map(f => score(`2026 ${f}`, year(f, js, second))));
-console.log("\n연간호: 연말 결산과 맞는 정도(100점 만점)");
-row("옛 방식(분기호 순위 합)", [], (f, t) => fold(f, t, pubRank) + share(f, t) / 1e4);
-row("보도량 합", [], share);
-row("심사 셋만", BLIND, null);
-row("심사 셋 + 옛 분기 순위", BLIND, (f, t) => fold(f, t, pubRank));
-row("심사 셋 + 새 분기 순위", BLIND, (f, t) => fold(f, t, newRank));
-row("새 방식(심사 셋 + 주간 점수)", BLIND, points);
-for (const j of [...BLIND, SEEN]) row(`  ${j} 하나 + 주간 점수`, [j], points);
+// 두 방법이 고른 다섯이 겹치는 비율
+const overlap = (ids, a, b) => 100 * mean(ids.flatMap((i) => FIELDS.map((f) => {
+  const [x, y] = [a, b].map((o) => o(`${i} ${f}`).slice(0, 5).map((t) => t.topic));
+  return x.filter((t) => y.includes(t)).length / 5;
+})));
+const pairs = (list) => list.flatMap((a, i) => list.slice(i + 1).map((b) => [a, b]));
+
+// ---------- 순서를 정하는 방법 ----------
+
+const published = (k) => C[k].filter((t) => t.rank).sort((a, b) => a.rank - b.rank);
+const covered = (k) => [...C[k]].sort((a, b) => a.place - b.place);
+// 심사(judges)의 순서와 보도량 순서를 weight : 1-weight 로 합치고, 보도량 within 위 밖은 뺀다. scripts/judge.mjs 의 blend 와 같다.
+const blend = (judges, weight, within = 99) => (k) => {
+  const points = (n) => Math.max(0, 11 - n);
+  const spots = (t) => judges.map((j) => { const i = B[k][j].indexOf(t.topic); return i < 0 ? 99 : i + 1; });
+  return C[k]
+    .map((t) => ({ ...t, judged: mean(spots(t).map(points)), spot: mean(spots(t)) }))
+    .map((t) => ({ ...t, total: Math.round(1e6 * (weight * t.judged + (1 - weight) * points(t.place))) }))
+    .filter((t) => t.above < within)
+    .sort((a, b) => b.total - a.total || b.judged - a.judged || a.spot - b.spot);
+};
+
+const NEW = ["보임1", "보임2", "숨김1", "숨김2"], HIDDEN = ["숨김1", "숨김2"], SEEN = ["보임1", "보임2"];
+const OLD = ["옛 질문 숨김1", "옛 질문 숨김2", "옛 질문 숨김3"];
+const size = (year) => (year ? 3 : 1);
+// 심사를 하나씩(연간호는 셋씩) 바꿔 가며 잰 값들
+const groups = (list, n) => (n === 1 ? list.map((j) => [j]) : list.flatMap((_, i) => (list.length > n ? [list.filter((_, k) => k !== i)] : i ? [] : [list])));
+
+function report(name, ids, picked) {
+  const year = ids[0].length === 4;
+  const row = (label, list) => {
+    const got = list.map((o) => scores(ids, o)), all = got.map(mean);
+    const range = all.length > 1 ? ` (${Math.round(Math.min(...all))}~${Math.round(Math.max(...all))})` : "";
+    const avg = (test) => Math.round(mean(list.map((o) => share(ids, o, test))));
+    const same = list.length > 1 ? ` · 심사끼리 겹침 ${Math.round(mean(pairs(list).map(([a, b]) => overlap(ids, a, b))))}%` : "";
+    console.log(`  ${label}\n    ${Math.round(mean(all))}${range}  ${FIELDS.map((f, i) => `${f} ${Math.round(mean(got.map((g) => g[i])))}`).join(" · ")}   결산에 없음 ${avg((t) => !t.listed)}% · 보도량 ${picked.within}위 밖 ${avg((t) => t.above >= picked.within)}% · 발행과 겹침 ${Math.round(mean(list.map((o) => overlap(ids, o, published))))}%${same}`);
+  };
+  const by = (judges, weight, within) => groups(judges, size(year)).map((js) => blend(js, weight, within));
+  console.log(`\n${name}`);
+  row(year ? "옛 방식(분기호 순위의 합)" : "발행한 순위", [published]);
+  row("보도량만", [covered]);
+  row("심사만, 옛 질문(되돌리기 어려운가)", by(OLD, 1));
+  row("심사만, 새 질문(떠올릴 일인가)", by(NEW, 1));
+  row(`합침 ${picked.weight}, 보도량 ${picked.within}위 안 (고름)`, by(NEW, picked.weight, picked.within));
+  if (!year) {
+    row("그 가운데 보도량을 숨긴 심사", by(HIDDEN, picked.weight, picked.within));
+    row("그 가운데 보도량을 보인 심사", by(SEEN, picked.weight, picked.within));
+  }
+  console.log("  비율(심사의 몫)과 선을 바꾸면");
+  const withins = [picked.within - 3, picked.within, picked.within + 4, 99];
+  console.log(`    ${"".padEnd(6)}${withins.map((n) => (n === 99 ? "선 없음" : `${n}위`).padEnd(8)).join("")}`);
+  for (const w of [0.3, 0.5, 0.6, 0.7, 0.8, 1]) console.log(`    ${String(w).padEnd(6)}${withins.map((n) => String(Math.round(mean(by(NEW, w, n).map((o) => mean(scores(ids, o)))))).padEnd(10)).join("")}`);
+}
+
+const WEEK = { weight: 0.5, within: 8 }, LONG = { weight: 0.7, within: 15 };
+if (!process.argv.includes("--changes")) {
+  console.log("연말 결산과 맞는 정도(100점 만점). 괄호는 심사를 바꿔 가며 잰 범위");
+  report("주간호 W42~W52", WEEKS, WEEK);
+  report("분기호 2026-Q2~Q4", QUARTERS, LONG);
+  report("연간호 2026", ["2026"], LONG);
+} else {
+  for (const id of IDS) for (const f of FIELDS) {
+    const k = `${id} ${f}`, { weight, within } = id.includes("-W") ? WEEK : LONG;
+    const now = blend(NEW, weight, within)(k).slice(0, 5), was = published(k);
+    const names = (l) => l.map((t) => t.topic).join(" / ") || "없음";
+    console.log(`${k}\n  순서: ${names(now)}\n  들어옴: ${names(now.filter((t) => !was.some((x) => x.topic === t.topic)))}\n  빠짐: ${names(was.filter((t) => !now.some((x) => x.topic === t.topic)))}`);
+  }
+}

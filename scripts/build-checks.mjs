@@ -8,8 +8,9 @@ import { join } from "node:path";
 import { marked } from "marked";
 import { parseDefs, readLists, recountProblems } from "./count-topics.mjs";
 import { gluedWords, sentencesOf, wordCount } from "./en-text.mjs";
-import { FIELDS, GATES, MUST_OUTS, OFF, isRef, isWeekRef, itemsOf, missingItems, mustHave, pick, pickYear, refsOf, toWeekRefs, unpublished } from "./judge.mjs";
+import { FIELDS, GATES, MUST_OUTS, OFF, QUIET, blend, byCover, coverOf, isRef, isWeekRef, itemsOf, missingItems, mustHave, pick, refsOf, toWeekRefs, unpublished, weekCounts } from "./judge.mjs";
 import { OUTLETS_EN } from "./outlets-en.mjs";
+import { bySize } from "./quality.mjs";
 
 // 날짜 칸("9월 21일–26일 (월–토)", "6월 29일–7월 3일 (월–금)", "Sep 21–26 (Mon–Sat)", "Mar 31–Apr 2 (Tue–Thu)")을
 // 읽어 문제를 낸다. 연도는 주차에서 정하고, 주 경계를 넘는 1월·12월은 그 주에 가까운 해로 본다.
@@ -326,24 +327,26 @@ const JUDGE_WEEK = "2026-W53";
 const filled = (s) => typeof s === "string" && s.trim() !== "";
 const at = (e) => (e.rank ? `rank ${e.rank} ` : "") + `"${e.topic}"`;
 
-// 심사 순서와 이유, 순위. 후보마다 심사 순서(judge)와 이유(why)가 있고, 앞 다섯이 심사로 정한 순서(want)와 같아야 한다.
-// 다르게 둔 사안에는 over 에 이유가 있어야 한다. size 는 심사한 수다(연간호 3).
-function judgeProblems(where, list, size, want) {
+// 심사 순서와 이유, 순위. 후보마다 심사 순서(judge)와 이유(why)가 있고, 앞 다섯이 심사와 보도량을 합친 순서와 같아야 한다.
+// 다르게 둔 사안에는 over 에 이유가 있어야 한다. size 는 심사한 수(연간호 3), mix 는 그때의 비율과 선, cmp 는 보도량 비교다.
+function judgeProblems(where, list, size, mix, cmp, must = []) {
   const out = [];
   const judged = list.filter((e) => e.judge !== undefined);
   for (const e of list) {
     if (e.judge === undefined && !GATES.includes(e.out)) out.push(`${where} "${e.topic}" 에 심사 순서(judge)가 없다`);
     if (e.judge !== undefined && ([e.judge].flat().length !== size || [e.why].flat().length !== size || ![e.why].flat().every(filled))) out.push(`${where} "${e.topic}" 의 심사 순서와 이유(why)가 ${size}개씩 있지 않다`);
-    if (e.out && ![...GATES, OFF].includes(e.out)) out.push(`${where} "${e.topic}" 를 "${e.out}" 로 뺐다. 뺄 수 있는 이유는 ${GATES.join(", ")} 뿐이고, 나머지는 심사 순서로 "${OFF}" 가 된다`);
+    if (e.out && ![...GATES, OFF, QUIET].includes(e.out)) out.push(`${where} "${e.topic}" 를 "${e.out}" 로 뺐다. 뺄 수 있는 이유는 ${GATES.join(", ")} 뿐이고, 나머지는 judge.mjs 가 "${OFF}" 나 "${QUIET}" 으로 적는다`);
   }
   if (out.length) return out;
   for (let i = 0; i < size; i++) {
     const order = judged.map((e) => [e.judge].flat()[i]).sort((a, b) => a - b);
     if (order.some((n, k) => n !== k + 1)) return [`${where} 의 심사 순서가 1부터 빠짐없이 이어지지 않는다`];
   }
-  const five = want(list);
-  for (const e of list.filter((e) => e.rank))
-    if (five[e.rank - 1] !== e && !filled(e.over)) out.push(`${where} ${at(e)} 가 심사로 정한 순서와 다른데 over 에 이유가 없다. 그 자리는 "${five[e.rank - 1]?.topic}" 다`);
+  const order = blend(list, mix, cmp), five = pick(order, must);
+  for (const e of list) {
+    if (e.rank && five[e.rank - 1] !== e && !filled(e.over)) out.push(`${where} ${at(e)} 가 심사와 보도량으로 정한 순서와 다른데 over 에 이유가 없다. 그 자리는 "${five[e.rank - 1]?.topic}" 다`);
+    if ([OFF, QUIET].includes(e.out) && order.includes(e) !== (e.out === OFF)) out.push(`${where} "${e.topic}" 의 out 이 "${e.out}" 인데 보도량 ${mix.within}위 ${e.out === OFF ? "밖" : "안"}이다`);
+  }
   return out;
 }
 
@@ -365,7 +368,8 @@ export function changedTopics(table, previous) {
   return out;
 }
 
-export function badRankings(runs, quarters, weeks, placeOf, years = []) {
+export function badRankings(runs, quarters, weeks, placeOf, years = [], recount = {}) {
+  const counts = weekCounts(runs, recount);
   const docs = Object.fromEntries([...weeks, ...quarters].map((d) => [d.id, d.body]));
   return runs
     .filter((r) => /^\d{4}(-Q[1-4])?$/.test(r.week) && (r.ranking || (typeof r.published === "string" && new Date(r.published) >= new Date(RANKING_FROM))))
@@ -407,7 +411,10 @@ export function badRankings(runs, quarters, weeks, placeOf, years = []) {
       if (out.length) return out;
       out.push(...unpublished(t, docs).map((x) => `${r.week}: ${x}`));
       if (out.length) return out;
-      if (judged) for (const f of FIELDS) out.push(...judgeProblems(`${r.week}: ${f}`, t[f], year ? 3 : 1, year ? (list) => pickYear(list, (e) => toWeekRefs(e.refs, docs)) : pick));
+      if (judged) for (const f of FIELDS) {
+        const off = t[f].filter((e) => e.judge !== undefined && e.cover !== coverOf(e.refs, docs, counts));
+        out.push(...(off.length ? off.map((e) => `${r.week}: ${f} "${e.topic}" 의 보도량(cover) ${e.cover} 이 주간호 기록에서 센 ${coverOf(e.refs, docs, counts)} 와 다르다. judge.mjs apply 를 다시 돌린다`) : judgeProblems(`${r.week}: ${f}`, t[f], year ? 3 : 1, r.judge, byCover)));
+      }
       if (!year && doc?.meta.through && (r.editions ?? 1) > 1 && new Date(r.published) >= new Date(PREVIOUS_FROM))
         out.push(...(r.previous ? changedTopics(t, r.previous).map((x) => `${r.week}: ${x}`) : [`${r.week}: previous(지난 판의 순위 표)가 없다. record-run 을 --add 로 돌린다`]));
       // 몇 주 떨어져 다시 실린 사안을 놓치지 않게, 분기호는 주간호의 분야별 1·2번을, 연간호는 분기호의 모든 항목을 표에 둔다.
@@ -422,12 +429,12 @@ export function badRankings(runs, quarters, weeks, placeOf, years = []) {
     .sort();
 }
 
-// 심사를 누가 했는지. 따로 띄운 에이전트(agent)이거나, 띄우지 못해 세션이 직접 했다(self).
-const badJudge = (r) => (["agent", "self"].includes(r.judge?.by) ? [] : [`${r.week}: judge(심사를 누가 했는지)가 없다. judge.mjs apply 를 돌리고 다시 기록한다`]);
+// 심사를 누가 했고(따로 띄운 agent, 띄우지 못해 세션이 직접 한 self) 보도량과 어떻게 합쳤는지(weight, within).
+const badJudge = (r) => (["agent", "self"].includes(r.judge?.by) && r.judge.weight >= 0 && r.judge.weight <= 1 && r.judge.within >= 5 ? [] : [`${r.week}: judge(심사한 쪽과 합친 방법)가 없다. judge.mjs apply 를 돌리고 다시 기록한다`]);
 
 // 선정 기록이 없거나 모자란 주간호. 런북 4절이 분야마다 후보 전부를 보도량과 함께 적게 한다. 선정 기록은
 // 2026-10-08 에 정했으므로 그 뒤 첫 호인 2026-W41 부터 모양을 본다. W53 부터는 순서를 심사에 맡기므로, 후보마다
-// 심사 순서와 이유가 있고 앞 다섯이 그 순서와 같은지 본다. 앞선 호의 순서는 발행 때의 규칙으로 이미 봤다.
+// 심사 순서와 이유가 있고 앞 다섯이 심사와 보도량을 합친 순서와 같은지 본다. 앞선 호의 순서는 발행 때의 규칙으로 이미 봤다.
 const SELECTION_FROM = "2026-W41";
 // 해외 보도량을 국내 신문·The Independent·CNN 의 보도 비율로, AI 보도량을 기사 수로 바꾼 첫 호(2026-12-23, exp8).
 const COVERAGE_FROM = "2026-W52";
@@ -437,7 +444,8 @@ export function badSelections(runs) {
     .flatMap((r) => {
       if (!r.selection) return [`${r.week}: selection 이 없다`];
       const judged = r.week >= JUDGE_WEEK;
-      return (judged ? badJudge(r) : []).concat(FIELDS.flatMap((f) => {
+      const unjudged = judged ? badJudge(r) : [];
+      return unjudged.length ? unjudged : FIELDS.flatMap((f) => {
         const list = r.selection[f];
         if (!Array.isArray(list) || !list.length) return [`${r.week}: ${f} 가 비었다`];
         const where = `${r.week}: ${f}`;
@@ -459,11 +467,11 @@ export function badSelections(runs) {
         // 매체 보도 없는 AI 발표는 막지 않고, 실을 이유와 그 사안을 다룬 다른 매체를 over 에 남긴다(2026-10-11, exp2).
         const silent = f === "ai" ? list.filter((t) => t.rank && t.outlets === 0 && !filled(t.over)).map((t) => `${where} ${at(t)} 는 aimedia 0곳이라 over 가 있어야 한다`) : [];
         if (!judged) return silent;
-        // 국내 클릭 1위(2026-11-24)와 해외 보도량 1·2위(2026-12-23)는 심사 순서와 관계없이 싣는다. 허용된 이유로만 뺀다.
+        // 국내 클릭 1위(2026-11-24)와 해외 보도량 1·2위(2026-12-23)는 순서와 관계없이 싣는다. 허용된 이유로만 뺀다.
         const must = mustHave(f, list);
         const gone = must.filter((t) => GATES.includes(t.out)).map((t) => `${where} ${f === "korea" ? "클릭 1위" : "보도량 1·2위"} "${t.topic}" 를 "${t.out}" 로 뺐다. 빼도 되는 이유는 ${MUST_OUTS.join(", ")} 뿐이다`);
-        return gone.length ? silent.concat(gone) : silent.concat(judgeProblems(where, list, 1, (l) => pick(l, must)));
-      }));
+        return gone.length ? silent.concat(gone) : silent.concat(judgeProblems(where, list, 1, r.judge, bySize(f), must));
+      });
     })
     .sort();
 }
@@ -497,7 +505,7 @@ export function incomplete(SETS, groups) {
 }
 
 // 만든 사이트 검사. SITE 에 페이지를 다 쓴 뒤에 부른다.
-export function checkSite({ SETS, TEXT, KINDS, SITE, CSS, runs, statViews, placeOf }) {
+export function checkSite({ SETS, TEXT, KINDS, SITE, CSS, runs, recount, statViews, placeOf }) {
   const KIND_NAMES = Object.keys(KINDS);
   const LANG_NAMES = Object.keys(TEXT);
   const errors = [];
@@ -510,7 +518,7 @@ export function checkSite({ SETS, TEXT, KINDS, SITE, CSS, runs, statViews, place
   if (noSel.length) errors.push(`선정 기록이 모자란 주간호:\n  ${noSel.join("\n  ")}\n  주간 런북 4절대로 /tmp/<WEEK>/selection.json 을 고치고 node scripts/record-run.mjs <WEEK> 로 다시 남긴다.`);
   const noList = badArchives(runs);
   if (noList.length) errors.push(`보관한 헤드라인 목록이 선정 기록과 맞지 않다:\n  ${noList.join("\n  ")}\n  사안 정의를 고쳤으면 count-topics --fill 부터 다시 하고 node scripts/record-run.mjs <WEEK> 로 다시 남긴다.`);
-  const noRank = badRankings(runs, SETS.ko.quarter ?? [], SETS.ko.week ?? [], placeOf, SETS.ko.year ?? []);
+  const noRank = badRankings(runs, SETS.ko.quarter ?? [], SETS.ko.week ?? [], placeOf, SETS.ko.year ?? [], recount);
   if (noRank.length) errors.push(`분기호·연간호 순위 표가 맞지 않다:\n  ${noRank.join("\n  ")}\n  분기 런북 3절(연간호는 연간 런북 3절)대로 /tmp/<ID>/ranking.json 을 고치고 처음과 같은 record-run 명령으로 다시 남긴다.`);
   const noFacts = badFacts(runs);
   if (noFacts.length) errors.push(`사실 검사 기록이 맞지 않다:\n  ${noFacts.join("\n  ")}\n  /tmp/<WEEK>/facts.json 을 고치고 처음과 같은 record-run 명령으로 다시 남긴다.`);

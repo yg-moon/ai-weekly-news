@@ -309,39 +309,49 @@ test("W41 부터 선정 기록의 형식을 본다", () => {
 // 분야마다 후보 여섯. judge 순서대로 앞 다섯이 실렸고, 보도량도 그 순서다.
 const judgedWeek = (over = {}) => {
   const mk = (f) => [1, 2, 3, 4, 5, 6].map((n) => ({ topic: `t${n}`, ...f(7 - n), judge: n, why: "이유", ...(n < 6 ? { rank: n } : { out: "순위 밖" }) }));
-  return { week: "2026-W53", judge: { by: "agent", count: 1 }, selection: {
+  return { week: "2026-W53", judge: { by: "agent", count: 1, weight: 0.5, within: 8 }, selection: {
     korea: mk((n) => ({ days: n, outlets: n, click: [n, n] })), world: mk((n) => ({ score: n * 10, papers: n * 10 })), ai: mk((n) => ({ articles: n * 3, outlets: n, days: 1 })), ...over } };
 };
 
-test("W53 부터 후보마다 심사 순서와 이유가 있고, 앞 다섯이 그 순서와 같아야 한다", () => {
+test("W53 부터 후보마다 심사 순서와 이유가 있고, 앞 다섯이 심사와 보도량을 합친 순서와 같아야 한다", () => {
   const base = judgedWeek().selection;
   const sel = (field, change) => badSelections([judgedWeek({ [field]: base[field].map(change) })]).join("\n");
   assert.deepEqual(badSelections([judgedWeek()]), []);
-  assert.deepEqual(badSelections([{ ...judgedWeek(), judge: undefined }]), ["2026-W53: judge(심사를 누가 했는지)가 없다. judge.mjs apply 를 돌리고 다시 기록한다"]);
+  assert.deepEqual(badSelections([{ ...judgedWeek(), judge: undefined }]), ["2026-W53: judge(심사한 쪽과 합친 방법)가 없다. judge.mjs apply 를 돌리고 다시 기록한다"]);
+  assert.match(badSelections([{ ...judgedWeek(), judge: { by: "agent", count: 1 } }]).join(), /judge\(심사한 쪽과 합친 방법\)가 없다/);
   assert.match(sel("ai", ({ judge, ...t }) => (t.topic === "t6" ? t : { ...t, judge })), /ai "t6" 에 심사 순서\(judge\)가 없다/);
   assert.match(sel("ai", (t) => (t.topic === "t2" ? { ...t, why: " " } : t)), /ai "t2" 의 심사 순서와 이유\(why\)가 1개씩/);
   assert.match(sel("ai", (t) => (t.topic === "t6" ? { ...t, judge: 9 } : t)), /ai 의 심사 순서가 1부터 빠짐없이/);
   // 허용된 이유가 아니면 뺄 수 없다. 심사 전에 "단발" 로 빼던 것을 막는다.
   assert.match(sel("ai", (t) => (t.topic === "t6" ? { ...t, out: "단발" } : t)), /ai "t6" 를 "단발" 로 뺐다/);
-  // 심사 순서와 다르게 실으려면 over 가 있어야 한다.
+  // 순서를 정한 방법은 기록에 남은 값으로 본다. 심사 6위의 보도량이 가장 크면, 보도량만 볼 때 그 사안이 첫 자리다.
+  const loud = base.ai.map((t) => (t.topic === "t6" ? { ...t, articles: 99 } : t));
+  assert.match(badSelections([{ ...judgedWeek({ ai: loud }), judge: { by: "agent", count: 1, weight: 0, within: 8 } }]).join(), /ai rank 1 "t1" 가 심사와 보도량으로 정한 순서와 다른데 over 에 이유가 없다. 그 자리는 "t6" 다/);
+  // 보도량 5위 안만 실을 때, 심사 1위여도 보도량이 가장 적으면 실을 수 없다.
+  const quiet = (out) => badSelections([{ ...judgedWeek({ ai: base.ai.map((t) => (t.topic === "t1" ? { ...t, articles: 1, rank: undefined, out } : { ...t, rank: t.judge - 1, out: undefined })) }), judge: { by: "agent", count: 1, weight: 1, within: 5 } }]).filter((x) => x.includes(": ai ")).join();
+  assert.equal(quiet("보도량 적음"), "");
+  assert.match(quiet("순위 밖"), /ai "t1" 의 out 이 "순위 밖" 인데 보도량 5위 밖이다/);
+  assert.match(sel("ai", (t) => (t.topic === "t6" ? { ...t, out: "보도량 적음" } : t)), /ai "t6" 의 out 이 "보도량 적음" 인데 보도량 8위 안이다/);
+  // 정한 순서와 다르게 실으려면 over 가 있어야 한다.
   const swap = (more) => (t) => (t.rank === 4 ? { ...t, rank: 5, ...more } : t.rank === 5 ? { ...t, rank: 4, ...more } : t);
-  assert.match(sel("ai", swap({})), /ai rank 5 "t4" 가 심사로 정한 순서와 다른데 over 에 이유가 없다. 그 자리는 "t5" 다/);
+  assert.match(sel("ai", swap({})), /ai rank 5 "t4" 가 심사와 보도량으로 정한 순서와 다른데 over 에 이유가 없다. 그 자리는 "t5" 다/);
   assert.equal(sel("ai", swap({ over: "심사표의 제목이 틀려 순서를 바로잡았다" })), "");
   // 게이트로 뺀 사안은 자리를 차지하지 않고, 심사 전에 뺐으면 심사 순서가 없어도 된다.
   const gated = base.ai.map((t) => (t.topic === "t1" ? { ...t, rank: undefined, out: "중복" } : { ...t, rank: t.judge - 1, out: undefined })).concat({ topic: "t0", articles: 9, outlets: 1, days: 1, out: "예고" });
   assert.deepEqual(badSelections([judgedWeek({ ai: gated })]), []);
 });
 
-test("W53 부터 국내 클릭 1위와 해외 보도량 1·2위는 심사 순서가 낮아도 싣는다", () => {
+test("W53 부터 국내 클릭 1위와 해외 보도량 1·2위는 순서가 낮아도 싣는다", () => {
   const base = judgedWeek().selection;
-  // 심사 6위인 사안의 보도량이 가장 크다. 실린 다섯이 심사 순서 그대로면 걸린다.
+  // 심사 6위인 사안의 클릭이나 보도량이 가장 크다. 실린 다섯이 심사 순서 그대로면 걸린다.
   const big = { korea: { click: [7, 15] }, world: { score: 90, papers: 90 } };
+  const check = (field) => badSelections([{ ...judgedWeek(field), judge: { by: "agent", count: 1, weight: 1, within: 8 } }]);
   for (const f of ["korea", "world"]) {
     const list = base[f].map((t) => (t.topic === "t6" ? { ...t, ...big[f] } : t));
-    assert.match(badSelections([judgedWeek({ [f]: list })]).join(), new RegExp(`${f} rank 5 "t5" 가 심사로 정한 순서와 다른데 over 에 이유가 없다. 그 자리는 "t6"`));
+    assert.match(check({ [f]: list }).join(), new RegExp(`${f} rank 5 "t5" 가 심사와 보도량으로 정한 순서와 다른데 over 에 이유가 없다. 그 자리는 "t6"`));
     const put = list.map((t) => (t.topic === "t6" ? { ...t, rank: 5, out: undefined } : t.topic === "t5" ? { ...t, rank: undefined, out: "순위 밖" } : t));
-    assert.deepEqual(badSelections([judgedWeek({ [f]: put })]), []);
-    const out = (why) => badSelections([judgedWeek({ [f]: list.map((t) => (t.topic === "t6" ? { ...t, out: why } : t)) })]).join();
+    assert.deepEqual(check({ [f]: put }), []);
+    const out = (why) => check({ [f]: list.map((t) => (t.topic === "t6" ? { ...t, out: why } : t)) }).join();
     assert.match(out("예고"), /"t6" 를 "예고" 로 뺐다. 빼도 되는 이유는 중복, 원문 확인 불가, 연예·생활 뿐이다/);
     assert.equal(out("중복"), "");
   }
@@ -383,18 +393,21 @@ test("사실 검사 기록: 없으면 넘어가고, 있으면 수가 맞는지 �
 const F = ["korea", "world", "ai"], NAMES = ["국내", "해외", "AI"];
 const ABCDE = ["A", "B", "C", "D", "E"];
 const bare = (id) => ({ kind: "week", id, meta: {}, body: NAMES.map((g) => `## ${g}\n\n${[1, 2, 3, 4, 5].map((n) => `### ${n}. 항목\n`).join("\n")}`).join("\n") });
+// 다섯 항목의 보도량이 모두 같은 주. 한 주에 실린 사안마다 20 이다.
+const even = (...ids) => ids.map((week) => ({ week, selection: Object.fromEntries(F.map((f) => [f, [1, 2, 3, 4, 5].map((n) => ({ topic: `${n}`, rank: n, days: 1, outlets: 1 }))])) }));
 const linked = (kind, id, meta, item) => ({ kind, id, meta, body: F.map((f, fi) => `## ${NAMES[fi]}\n\n${[1, 2, 3, 4, 5].map((n) => `### ${n}. 항목\n\n- **근거**: ${item(f, n).map((r) => `[x](../../${r.includes("-Q") ? "quarter" : "week"}/${r.replace("#", "/#")})`).join(" / ")}\n`).join("\n")}`).join("\n") });
 
-test("분기호 순위 표: 근거가 본문과 같고, 분야별 1·2번 항목이 있고, 앞 다섯이 심사 순서와 같아야 한다", () => {
+test("분기호 순위 표: 근거가 본문과 같고, 분야별 1·2번 항목이 있고, 앞 다섯이 심사와 보도량을 합친 순서와 같아야 한다", () => {
   const weeks = ["2026-W40", "2026-W41", "2026-W42", "2026-W43"].map(bare);
+  const cover = { A: 60, B: 40, C: 20, D: 20, E: 20, G: 20 };
   const plan = { A: ["W40-1", "W41-1", "W42-1"], B: ["W40-2", "W41-2"], C: ["W42-2"], D: ["W40-3"], E: ["W41-3"], G: ["W42-4"] };
   const refs = (f, t) => plan[t].map((x) => `2026-${x.split("-")[0]}#${f}-${x.split("-")[1]}`);
   const quarter = (order, through) => linked("quarter", "2026-Q4", { through }, (f, n) => refs(f, order[n - 1]));
   // 심사 순서는 A~E, 그다음이 G 다. more 는 사안마다 바꿀 칸이다.
   const table = (order, more = {}) => Object.fromEntries(F.map((f) => [f, Object.keys(plan).map((t, i) => ({
-    topic: t, line: "누가 무엇을 해서 무엇이 이어졌다", refs: refs(f, t), ...(order.includes(t) ? { rank: order.indexOf(t) + 1 } : { out: "순위 밖" }), judge: i + 1, why: "이유", ...(more[t] ?? {}) }))]));
-  const check = ({ order = ABCDE, ranking = table(order), through = "2026-W42", published = "2027-01-04T08:00:00+09:00", judge = { by: "agent", count: 1 }, ...more } = {}) =>
-    badRankings([{ week: "2026-Q4", published, judge, ...(ranking ? { ranking } : {}), ...more }], [quarter(order, through)], weeks, placeOf);
+    topic: t, line: "누가 무엇을 해서 무엇이 이어졌다", refs: refs(f, t), ...(order.includes(t) ? { rank: order.indexOf(t) + 1 } : { out: "순위 밖" }), judge: i + 1, why: "이유", cover: cover[t], ...(more[t] ?? {}) }))]));
+  const check = ({ order = ABCDE, ranking = table(order), through = "2026-W42", published = "2027-01-04T08:00:00+09:00", judge = { by: "agent", count: 1, weight: 0.7, within: 15 }, ...more } = {}) =>
+    badRankings([{ week: "2026-Q4", published, judge, ...(ranking ? { ranking } : {}), ...more }, ...even("2026-W40", "2026-W41", "2026-W42")], [quarter(order, through)], weeks, placeOf);
 
   assert.deepEqual(check(), []);
   // 표를 남기기로 정하기 전 실행은 표가 없어도 되고, 있으면 본다.
@@ -403,18 +416,20 @@ test("분기호 순위 표: 근거가 본문과 같고, 분야별 1·2번 항목
   assert.match(check({ ranking: table(ABCDE, { A: { why: "" } }), published: "2026-10-04T08:00:00+09:00" }).join(), /"A" 의 심사 순서와 이유/);
   assert.deepEqual(badRankings([{ week: "2026-W50", published: "2026-12-14T07:00:00+09:00" }], [], weeks, placeOf), []);
   // 심사 규칙이 생기기 전의 표는 순서를 보지 않는다. 뒤의 표는 심사 순서와 심사한 쪽이 있어야 한다.
-  const plain = Object.fromEntries(Object.entries(table(ABCDE)).map(([f, l]) => [f, l.map(({ judge, why, ...e }) => e)]));
+  const plain = Object.fromEntries(Object.entries(table(ABCDE)).map(([f, l]) => [f, l.map(({ judge, why, cover, ...e }) => e)]));
   assert.deepEqual(check({ ranking: plain, judge: null, published: "2026-12-28T08:00:00+09:00" }), []);
   assert.match(check({ ranking: plain }).join("\n"), /korea "A" 에 심사 순서\(judge\)가 없다/);
-  assert.match(check({ judge: null }).join("\n"), /judge\(심사를 누가 했는지\)가 없다/);
+  assert.match(check({ judge: null }).join("\n"), /judge\(심사한 쪽과 합친 방법\)가 없다/);
   // 표의 근거가 분기호 본문의 그 번호 항목과 다르다.
   const wrong = table(ABCDE);
   wrong.ai[4].refs = ["2026-W41#ai-4"];
   assert.match(check({ ranking: wrong }).join("\n"), /ai rank 5 "E" 의 refs 가 본문 ai-5 의 근거와 다르다/);
-  // 심사 순서와 다르게 두면 over 가 있어야 한다. 몇 칸을 옮겼는지는 보지 않는다.
+  // 정한 순서와 다르게 두면 over 가 있어야 한다. 몇 칸을 옮겼는지는 보지 않는다.
   const sunk = ["B", "C", "D", "E", "A"];
   assert.equal(check({ order: sunk }).length, 15);
   assert.deepEqual(check({ order: sunk, ranking: table(sunk, Object.fromEntries(ABCDE.map((t) => [t, { over: "사용자 지시" }]))) }), []);
+  // 보도량이 주간호 기록에서 센 값과 달라도 걸린다.
+  assert.match(check({ ranking: table(ABCDE, { G: { cover: 90 } }) }).join("\n"), /korea "G" 의 보도량\(cover\) 90 이 주간호 기록에서 센 20 와 다르다/);
   // 빼는 이유는 심사에서 밀린 것뿐이다. 여러 주에 걸친 후보는 한 문장이 있어야 한다.
   assert.match(check({ ranking: table(ABCDE, { G: { out: "한 주짜리" } }) }).join("\n"), /"G" 를 "한 주짜리" 로 뺐다/);
   assert.match(check({ ranking: table(ABCDE, { G: { out: "원문 확인 불가: 출처가 열리지 않는다" } }) }).join("\n"), /원문이 안 열리는 것은 빼는 이유가 아니다/);
@@ -429,26 +444,27 @@ test("분기호 순위 표: 근거가 본문과 같고, 분야별 1·2번 항목
   assert.deepEqual(check({ through: "2026-W43" }), ["korea-1", "korea-2", "world-1", "world-2", "ai-1", "ai-2"].map((x) => `2026-Q4: 2026-W43#${x} 가 순위 표에 없다. 어느 사안의 refs 에 넣거나 후보로 더해 다시 심사한다`).sort());
 });
 
-test("연간호 순위 표: 분기호 항목이 모두 있고, 심사 셋과 주간호 점수로 정한 순서와 같아야 한다", () => {
+test("연간호 순위 표: 분기호 항목이 모두 있고, 심사 셋과 보도량으로 정한 순서와 같아야 한다", () => {
   const weeks = ["2026-W38", "2026-W40", "2026-W41"].map(bare);
   const quarters = [linked("quarter", "2026-Q3", {}, (f, n) => [`2026-W38#${f}-${n}`]), linked("quarter", "2026-Q4", {}, (f, n) => [`2026-W40#${f}-${n}`])];
   // 후보 n 은 두 분기의 n 번 항목이고, X 는 분기호에 없던 주간호 사안이다.
-  const list = (f) => [1, 2, 3, 4, 5].map((n) => ({ topic: `t${n}`, refs: [`2026-Q3#${f}-${n}`, `2026-Q4#${f}-${n}`], rank: n, judge: [n, n, n], why: ["가", "나", "다"] }))
-    .concat({ topic: "X", refs: [`2026-W41#${f}-5`], out: "순위 밖", judge: [6, 6, 6], why: ["가", "나", "다"] });
+  const list = (f) => [1, 2, 3, 4, 5].map((n) => ({ topic: `t${n}`, refs: [`2026-Q3#${f}-${n}`, `2026-Q4#${f}-${n}`], rank: n, cover: 40, judge: [n, n, n], why: ["가", "나", "다"] }))
+    .concat({ topic: "X", refs: [`2026-W41#${f}-5`], out: "순위 밖", cover: 20, judge: [6, 6, 6], why: ["가", "나", "다"] });
+  const counts = even("2026-W38", "2026-W40", "2026-W41"), judge = { by: "agent", count: 3, weight: 0.7, within: 15 };
   const T = (change = (e) => e) => Object.fromEntries(F.map((f) => [f, list(f).map(change)]));
   const year = linked("year", "2026", {}, (f, n) => [`2026-Q3#${f}-${n}`, `2026-Q4#${f}-${n}`, `2026-W41#${f}-${n}`]);
-  const check = (ranking) => badRankings([{ week: "2026", published: "2027-01-04T10:00:00+09:00", judge: { by: "agent", count: 3 }, ranking }], quarters, weeks, placeOf, [year]).join("\n");
+  const check = (ranking) => badRankings([{ week: "2026", published: "2027-01-04T10:00:00+09:00", judge, ranking }, ...counts], quarters, weeks, placeOf, [year]).join("\n");
   assert.equal(check(T()), "");
   assert.equal(check(undefined), "2026: ranking 이 없다");
   // 본문이 뒷이야기로 더 건 주간호는 표에 없어도 되지만, 표에 있는 근거는 본문에 있어야 한다.
-  assert.equal(check(T((e) => (e.topic === "t2" ? { ...e, refs: [...e.refs, e.refs[0].replace(/^.*#/, "2026-W41#")] } : e))), "");
+  assert.equal(check(T((e) => (e.topic === "t1" ? { ...e, cover: 60, refs: [...e.refs, e.refs[0].replace(/^.*#/, "2026-W41#")] } : e))), "");
   assert.match(check(T((e) => (e.topic === "t2" ? { ...e, refs: [e.refs[0]] } : e))), /korea rank 2 "t2" 의 refs 가 본문 korea-2 의 근거와 다르다/);
   // 심사가 셋이어야 한다.
   assert.match(check(T((e) => ({ ...e, judge: 1, why: "이유" }))), /심사 순서와 이유\(why\)가 3개씩 있지 않다/);
   // 셋이 모두 다섯째로 본 사안이 첫 자리에 있으면 걸린다.
-  assert.match(check(T((e) => (e.topic === "t1" ? { ...e, judge: [5, 5, 5] } : e.topic === "t5" ? { ...e, judge: [1, 1, 1] } : e))), /심사로 정한 순서와 다른데/);
+  assert.match(check(T((e) => (e.topic === "t1" ? { ...e, judge: [5, 5, 5] } : e.topic === "t5" ? { ...e, judge: [1, 1, 1] } : e))), /심사와 보도량으로 정한 순서와 다른데/);
   // 분기호에 실린 사안은 모두 후보다.
-  assert.match(badRankings([{ week: "2026", published: "2027-01-04T10:00:00+09:00", judge: { by: "agent" }, ranking: T() }], [...quarters, linked("quarter", "2026-Q2", {}, (f, n) => [`2026-W40#${f}-${n}`])], weeks, placeOf, [year]).join("\n"), /2026-Q2#korea-1 가 순위 표에 없다/);
+  assert.match(badRankings([{ week: "2026", published: "2027-01-04T10:00:00+09:00", judge, ranking: T() }, ...counts], [...quarters, linked("quarter", "2026-Q2", {}, (f, n) => [`2026-W40#${f}-${n}`])], weeks, placeOf, [year]).join("\n"), /2026-Q2#korea-1 가 순위 표에 없다/);
 });
 
 test("진행 중 분기호: 지난 판과 묶음이 달라졌는데 이유가 없으면 막는다. 순서는 보지 않는다", () => {

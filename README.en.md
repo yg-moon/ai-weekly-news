@@ -15,7 +15,7 @@ The past week's news in five stories each: Korea, World, and AI. Weekly briefing
 ## Principles
 
 - **Read a full week of headline lists.** Each briefing starts from the full headline lists of major outlets and headline sources.
-- **Put the most important first.** Stories are ordered by how hard they are to undo and how widely and deeply they affect people. How many days and outlets carried a story is counted for reference.
+- **Carry the biggest stories of the time.** Picks weigh how prominently outlets covered a story and whether it will still be remembered later.
 - **Check against the original articles.** Figures, dates, and quotes are checked against the source articles.
 - **Write only what was known that week.** The same rule holds when a past briefing is written or corrected later, and every correction is kept in git.
 
@@ -30,7 +30,7 @@ The past week's news in five stories each: Korea, World, and AI. Weekly briefing
 ![Publishing pipeline](docs/images/pipeline.en.png)
 
 - **An agent publishes to set standards.** A person designs the procedures and quality standards as documents. Every Monday a Claude Code routine reads them and runs everything from collection to deployment. The routine prompt only points to the docs, so changing the procedure means editing the docs.
-- **Code measures, AI judges.** Scripts collect headlines and count how widely each story was covered. The AI orders the stories with those counts at hand and writes the items. The AI that orders and the AI that writes run separately. When the AI first found candidates through search, it missed the biggest story of the week twice in a row.
+- **Code measures, AI judges.** Scripts collect headlines and count how widely each story was covered. The AI judges which stories will be remembered and writes the items. The AI that judges and the AI that writes run separately. When the AI first found candidates through search, it missed the biggest story of the week twice in a row.
 - **The build handles the mechanical checks.** Deployment stops when evidence links, date formats, English–Korean consistency, or the selection records don't check out. Every change goes through a pull request, merged after tests, a build, and a screenshot comparison of the pages it changes.
 - **Decisions are recorded with their reasons.** Each decision lists its reasons and the options rejected. Contested ones are measured in an experiment first. When a foreign outlet blocked collection, for example, candidate replacements were compared by how well they reproduced past rankings.
 - **It stays small.** A static site whose only build dependency is a Markdown converter.
