@@ -15,7 +15,7 @@ The past week's news in five stories each: Korea, World, and AI. Weekly briefing
 ## Principles
 
 - **Read a full week of headline lists.** Each briefing starts from the full headline lists of major outlets and headline sources.
-- **Rank by coverage.** How many days and how many outlets carried a story measures how big it was.
+- **Put the most important first.** Stories are ordered by how hard they are to undo and how widely and deeply they affect people. How many days and outlets carried a story is counted for reference.
 - **Check against the original articles.** Figures, dates, and quotes are checked against the source articles.
 - **Write only what was known that week.** The same rule holds when a past briefing is written or corrected later, and every correction is kept in git.
 
@@ -30,8 +30,8 @@ The past week's news in five stories each: Korea, World, and AI. Weekly briefing
 ![Publishing pipeline](docs/images/pipeline.en.png)
 
 - **An agent publishes to set standards.** A person designs the procedures and quality standards as documents. Every Monday a Claude Code routine reads them and runs everything from collection to deployment. The routine prompt only points to the docs, so changing the procedure means editing the docs.
-- **Code measures, AI judges.** Scripts collect headlines and count how widely each story was covered. The AI ranks the stories from those counts and writes the items. When the AI first found candidates through search, it missed the biggest story of the week twice in a row.
-- **The build handles the mechanical checks.** Deployment stops when evidence links, date formats, English–Korean consistency, or the quarterly ranking rules don't check out. Every change goes through a pull request, merged after tests, a build, and a screenshot comparison of the pages it changes.
+- **Code measures, AI judges.** Scripts collect headlines and count how widely each story was covered. The AI orders the stories with those counts at hand and writes the items. The AI that orders and the AI that writes run separately. When the AI first found candidates through search, it missed the biggest story of the week twice in a row.
+- **The build handles the mechanical checks.** Deployment stops when evidence links, date formats, English–Korean consistency, or the selection records don't check out. Every change goes through a pull request, merged after tests, a build, and a screenshot comparison of the pages it changes.
 - **Decisions are recorded with their reasons.** Each decision lists its reasons and the options rejected. Contested ones are measured in an experiment first. When a foreign outlet blocked collection, for example, candidate replacements were compared by how well they reproduced past rankings.
 - **It stays small.** A static site whose only build dependency is a Markdown converter.
 
@@ -50,6 +50,7 @@ content/        manuscripts (week/ · quarter/ · en/ for English)
 data/
   runs/         run records: cost · time · selection evidence
   topics/       weekly story definitions for counting
+  headlines/    weekly headline lists for recounting
 docs/           design documents and runbooks (Korean)
 experiments/    experiments behind design decisions (Korean)
 scripts/        collection · counting · build · check scripts

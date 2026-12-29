@@ -16,8 +16,10 @@
 //
 // 읽은 헤드라인은 2절이 /tmp/<WEEK>/ 에 받아 둔 여섯 목록의 항목 수다. 이 세션이 시작되기
 // 전에 만들어진 목록은 다른 주차의 것일 수 있어 세지 않는다.
-// 선정 기록은 4절이 /tmp/<WEEK>/selection.json 에 적은 것을 selection 으로 담는다(주간호만).
+// 선정 기록은 4절이 /tmp/<WEEK>/selection.json 에 적은 것을 selection 으로 담는다(주간호만). 보도량을 센 헤드라인
+// 목록은 data/headlines/<WEEK>.md.gz 로 묶는다. 사안 정의(data/topics/<WEEK>.json)로 언제든 다시 셀 수 있다.
 // 순위 표는 분기 런북 3절과 연간 런북 3절이 /tmp/<ID>/ranking.json 에 적은 것을 ranking 으로 담는다.
+// 후보의 순서를 누가 심사했는지는 judge.mjs 가 /tmp/<ID>/judge.json 에 적은 것을 judge 로 담는다.
 // 사실 검사는 14절이 /tmp/<WEEK>/facts.json 에 적은 것을 facts 로 담는다(주간호만). agents 에 적은 하위 에이전트가
 // 쓴 비용을 따로 세어 cost_usd 로 바꿔 넣는다. 전체 비용에도 그대로 들어 있다.
 // 화면 확인은 14절이 /tmp/<ID>/screens.json 에 적은 것을 screens 로 담는다. --add 면 이번 판의 확인이다.
@@ -26,6 +28,7 @@ import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, existsSy
 import { join, dirname, basename } from "node:path";
 import { homedir } from "node:os";
 import { execFileSync } from "node:child_process";
+import { packLists, parseDefs } from "./count-topics.mjs";
 
 // 달러 / 100만 토큰: 입력, 출력, 캐시 읽기. 캐시 쓰기는 5분이 입력의 1.25배, 1시간이 2배다.
 // Opus 5.5 와 Sonnet 5 는 세션 조회 값과 맞춰 확인했다. 같은 계열은 최신 모델을 앞에 둔다.
@@ -174,6 +177,21 @@ if (!quarterly && existsSync(selFile)) {
   }
 }
 
+// 보도량을 센 목록을 묶어 남긴다. 이 세션이 받은 목록이 아니면(headlines 가 비었으면) 묶지 않는다.
+const defsFile = `data/topics/${week}.json`;
+const listsFile = `data/headlines/${week}.md.gz`;
+if (!quarterly && headlines !== null) {
+  if (existsSync(defsFile)) {
+    mkdirSync("data/headlines", { recursive: true });
+    writeFileSync(listsFile, packLists(`/tmp/${week}`, parseDefs(readFileSync(defsFile, "utf8"))));
+    console.log(listsFile);
+  } else console.error(`경고: ${defsFile} 가 없어 헤드라인 목록을 남기지 않는다. 주간 런북 4절의 사안 정의를 이 이름으로 저장한다.`);
+}
+
+// 순서를 심사한 쪽. {"by": "agent"|"self", "count": 1}. 없으면 넣지 않고, 빌드가 막는다.
+const judgeFile = `/tmp/${week}/judge.json`;
+const judge = existsSync(judgeFile) ? JSON.parse(readFileSync(judgeFile, "utf8")) : undefined;
+
 // ---------- 사실 검사 ----------
 
 // 14절이 적은 검사 결과. {"claims": 240, "wrong": 3, "unconfirmed": 5, "agents": ["<하위 에이전트 ID>"]}.
@@ -195,8 +213,7 @@ if (!quarterly && existsSync(factsFile)) {
 // ---------- 분기호와 연간호의 순위 표 ----------
 
 // 분기 런북 3절이 적은 분야별 후보와 순위. 없으면 넣지 않고, 빌드가 막는다(2026-12-11 뒤 분기호).
-// 연간호의 표는 빌드가 보지 않으므로, 없으면 여기서 알린다.
-// --add 면 이번 판의 표이고, 지난 판의 표는 previous 로 남긴다. 빌드가 둘을 견준다.
+// --add 면 이번 판의 표이고, 지난 판의 표는 previous 로 남긴다. 빌드가 둘의 묶음을 견준다.
 let ranking;
 const rankFile = `/tmp/${week}/ranking.json`;
 if (existsSync(rankFile)) {
@@ -205,7 +222,7 @@ if (existsSync(rankFile)) {
   } catch (e) {
     fail(`${rankFile} 를 읽을 수 없다 (${e.message})`);
   }
-} else if (/^\d{4}$/.test(week)) console.error(`경고: ${rankFile} 가 없어 연간호의 순위 표를 남기지 않는다. 연간 런북 3절을 본다.`);
+} else if (quarterly) console.error(`경고: ${rankFile} 가 없어 순위 표를 남기지 않는다. 분기 런북 3절(연간호는 연간 런북 3절)을 본다.`);
 
 // ---------- 화면 확인 ----------
 
@@ -243,6 +260,7 @@ const run = {
   ...(selection ? { selection } : {}),
   ...(facts ? { facts } : {}),
   ...(ranking ? { ranking } : {}),
+  ...(judge ? { judge } : {}),
   ...(screens ? { screens } : {}),
 };
 
@@ -268,9 +286,12 @@ if (old) {
   run.started = old.started;
   run.cost_usd = Math.round((old.cost_usd + run.cost_usd) * 100) / 100;
   for (const k of Object.keys(tokens)) run.tokens[k] += old.tokens?.[k] ?? 0;
-  if (old.ranking) run.previous = old.ranking;
+  // 지난 표의 이유와 심사 순서는 그 판의 커밋에 있다. 견주는 데 쓰는 칸만 남긴다.
+  if (old.ranking) run.previous = Object.fromEntries(Object.entries(old.ranking).map(([f, list]) => [f, list.map(({ topic, refs, rank, out }) => ({ topic, refs, rank, out }))]));
 }
 mkdirSync("data/runs", { recursive: true });
 writeFileSync(out, JSON.stringify(run, null, 2) + "\n");
 console.log(`data/runs/${week}.json  (대화 기록 ${basename(main)})`);
-console.log(JSON.stringify(run));
+// 후보마다의 근거까지 찍으면 수만 자라 읽는 세션의 컨텍스트만 쓴다. 파일에 있다.
+const { selection: _s, ranking: _r, previous: _p, ...brief } = run;
+console.log(JSON.stringify(brief));

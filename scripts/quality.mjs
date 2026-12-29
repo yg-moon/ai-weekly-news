@@ -15,18 +15,21 @@ const SIZE = {
   ai: (t) => [t.articles, t.outlets, t.days],
 };
 
+// 보도량이 큰 쪽이 앞에 오는 비교. 같으면 0.
+export const bySize = (field) => (a, b) => {
+  const x = SIZE[field](a), y = SIZE[field](b);
+  const i = x.findIndex((v, k) => v !== y[k]);
+  return i < 0 ? 0 : y[i] - x[i];
+};
+
 // 한 분야의 상위 다섯. 다른 분야나 다른 항목으로 실린 사안(중복)은 자리를 차지하지 않는다.
 // 값이 같으면 실린 사안이 먼저다. 지금 방식으로 센 값이 없으면 null.
 export function topFive(field, list) {
-  const size = SIZE[field];
+  const size = SIZE[field], cmp = bySize(field);
   const rest = (list ?? []).filter((t) => t.out !== "중복");
   if (rest.length < 5 || rest.some((t) => typeof size(t)[0] !== "number")) return null;
   return [...rest]
-    .sort((a, b) => {
-      const x = size(a), y = size(b);
-      const i = x.findIndex((v, k) => v !== y[k]);
-      return i < 0 ? Boolean(b.rank) - Boolean(a.rank) : y[i] - x[i];
-    })
+    .sort((a, b) => cmp(a, b) || Boolean(b.rank) - Boolean(a.rank))
     .slice(0, 5);
 }
 
