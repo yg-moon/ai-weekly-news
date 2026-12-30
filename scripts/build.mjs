@@ -1190,7 +1190,8 @@ const PAGES = Object.fromEntries(LANG_NAMES.map((l) => [l, new Set([
 const runs = loadRuns();
 const statViews = statsViews(runs);
 for (const l of LANG_NAMES) for (const v of statViews) PAGES[l].add(v.path);
-const quality = qualityWeeks(runs, JSON.parse(readFileSync(join(ROOT, "data", "quality-backfill.json"), "utf8")));
+const recount = JSON.parse(readFileSync(join(ROOT, "data", "quality-backfill.json"), "utf8"));
+const quality = qualityWeeks(runs, recount);
 if (quality.length) for (const l of LANG_NAMES) PAGES[l].add(QUALITY_PATH);
 for (const l of LANG_NAMES) PAGES[l].add("about/");
 for (const l of LANG_NAMES) PAGES[l].add("search/");
@@ -1302,7 +1303,7 @@ ${LANG_NAMES.flatMap((l) => [...PAGES[l]].filter((p) => p !== "search/").sort().
 );
 
 // 사이트 검사(scripts/build-checks.mjs).
-stop(checkSite({ SETS, TEXT, KINDS, SITE, CSS, runs, statViews, placeOf }));
+stop(checkSite({ SETS, TEXT, KINDS, SITE, CSS, runs, recount, statViews, placeOf }));
 
 // 마지막 업데이트 시각은 사이트 전체에 하나다. 배포되는 파일이 바뀐 커밋의 시각을 쓴다.
 // 배포 때는 LIVE_VERSION_URL 로 지금 배포본의 지문을 읽어, 같으면 그 시각을 이어 쓴다.

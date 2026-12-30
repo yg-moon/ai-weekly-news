@@ -3,7 +3,10 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseHeadlines, parseDefs, countTopics, fillSelection, formatDetail } from "./count-topics.mjs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { parseHeadlines, parseDefs, countTopics, fillSelection, formatDetail, packLists, readLists, recountProblems, sampleTitles } from "./count-topics.mjs";
 
 const head = (src) => `\n${"=".repeat(70)}\n# ${src}\n${"=".repeat(70)}\n`;
 
@@ -132,12 +135,10 @@ test("국내: 1면 날·곳, 연합은 따로 건수, 클릭은 [날, 곳]", () 
   assert.deepEqual(k, { topic: "DMZ 지뢰", days: 2, outlets: 2, click: [2, 2], yna: 1, articles: 4 });
 });
 
-test("정의의 exclude 와 --exclude 가 걸린 제목을 뺀다", () => {
+test("정의의 exclude 가 걸린 제목을 뺀다", () => {
   const defs = parseDefs(JSON.stringify([{ field: "korea", topic: "DMZ 지뢰", pattern: "지뢰", exclude: "^\\[포토\\]" }]));
   const [k] = countTopics(items, defs).result.korea;
   assert.deepEqual([k.days, k.outlets, k.articles], [2, 2, 3]);
-  const [g] = countTopics(items, defs, { exclude: "최소 4발" }).result.korea;
-  assert.deepEqual([g.days, g.outlets, g.articles], [1, 2, 2]);
 });
 
 const KYIV = parseDefs(JSON.stringify([{ field: "world", topic: "키이우 공습", pattern: "Kyiv|키이우" }]));
@@ -186,18 +187,38 @@ test("실험 형식의 TSV 정의를 국내 사안으로 읽는다", () => {
   assert.throws(() => parseDefs('[{"field":"econ","topic":"x","pattern":"y"}]'), /field/);
 });
 
-test("선정 기록 채우기: 숫자만 갈아 넣고 판단은 그대로 둔다", () => {
-  const result = { korea: [{ topic: "지뢰", days: 2, outlets: 2, click: [2, 2], yna: 1, articles: 5 }], world: [], ai: [] };
-  const { filled, problems } = fillSelection({ korea: [{ topic: "지뢰", days: 9, rank: 1, over: "이유" }] }, result);
+test("선정 기록 채우기: 정의한 사안을 모두 넣고 숫자와 대표 제목을 채운다. 판단은 그대로 둔다", () => {
+  const counted = countTopics(items, parseDefs(JSON.stringify([{ field: "korea", topic: "지뢰", pattern: "지뢰", exclude: "포토" }, { field: "ai", topic: "소라", pattern: "sora" }])));
+  const { filled, problems } = fillSelection({ korea: [{ topic: "지뢰", days: 9, titles: ["옛 제목"], out: "중복" }] }, counted);
   assert.deepEqual(problems, []);
-  assert.deepEqual(filled, { korea: [{ topic: "지뢰", days: 2, outlets: 2, click: [2, 2], rank: 1, over: "이유" }] });
-  assert.equal(fillSelection({ korea: [{ topic: "지뢰 폭발", rank: 1 }] }, result).problems.length, 1);
-  assert.equal(fillSelection({ korea: [{ topic: "지뢰", rank: 1 }] }, { ...result, korea: [...result.korea, ...result.korea] }).problems.length, 1);
-  assert.equal(fillSelection({ 국내: [] }, result).problems.length, 1);
+  assert.deepEqual(filled.korea, [{ topic: "지뢰", days: 2, outlets: 2, click: [2, 2], titles: ["軍 “DMZ 폭발, 北 지뢰 가능성 매우 높다”", "합참 “DMZ 사고, 북 지뢰 가능성 매우 높아”", "北 지뢰 도발, 폭발 지점에 최소 4발 묻었다"], out: "중복" }]);
+  assert.deepEqual(filled.ai.map((t) => [t.topic, t.articles, t.out]), [["소라", 4, undefined]]);
+  // 정의에 없는 이름, 같은 이름 둘, 틀린 분야 이름은 채우지 않고 알린다.
+  assert.equal(fillSelection({ korea: [{ topic: "지뢰 폭발" }] }, counted).problems.length, 1);
+  assert.equal(fillSelection({}, { ...counted, result: { ...counted.result, korea: [...counted.result.korea, ...counted.result.korea] } }).problems.length, 2);
+  assert.equal(fillSelection({ 국내: [] }, counted).problems.length, 1);
 });
 
-test("선정 기록: 보도량 상위 다섯인데 기록에 없는 사안을 알린다", () => {
-  const world = ["가", "나", "다", "라", "마", "바"].map((topic, i) => ({ topic, score: 60 - i * 10 }));
-  const { missing } = fillSelection({ world: world.filter((t) => !["다", "바"].includes(t.topic)).map(({ topic }) => ({ topic })) }, { world });
-  assert.deepEqual(missing, ['world 3위 "다"']);
+test("대표 제목은 보도량을 세는 종류를 먼저 보고 그 주에 흩어지게 뽑는다", () => {
+  const front = [1, 2, 3, 4, 5].map((n) => ({ kind: "front", day: `2026-09-0${n}`, title: `면 ${n}` }));
+  assert.deepEqual(sampleTitles("korea", [...front].reverse()), ["면 1", "면 3", "면 5"]);
+  assert.deepEqual(sampleTitles("korea", [{ kind: "click", day: "2026-09-01", title: "클릭" }, front[0]]), ["면 1", "클릭"]);
+  assert.deepEqual(sampleTitles("ai", front), []);
+});
+
+test("보관한 목록으로 다시 세면 같은 값이 나온다. 신문 모든 면은 걸린 제목과 (날짜, 신문)만 남긴다", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "lists-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  for (const [name, text] of Object.entries({ front: FRONT, domestic: DOMESTIC, world: WORLD, papers: PAPERS, cnn: CNN, aimedia: AIMEDIA })) writeFileSync(join(dir, `${name}.md`), text);
+  writeFileSync(join(dir, "sheet-1.md"), "# 심사표\n");
+  const defs = [...KYIV, { field: "korea", topic: "지뢰", pattern: "지뢰" }, { field: "ai", topic: "소라", pattern: "sora" }];
+  const file = join(dir, "2026-W40.md.gz");
+  writeFileSync(file, packLists(dir, defs));
+  const kept = readLists(file);
+  assert.deepEqual(countTopics(kept, defs).result, countTopics(readLists(dir), defs).result);
+  assert.deepEqual(kept.filter((i) => i.kind === "paper").map((i) => i.title), ["키이우에 또 드론… 4명 숨져", "러 드론, 키이우 지하철역 덮쳐", "네팔 홍수로 수십 명 사망", "우크라 “키이우 방공망 바닥”", "부동산 대책 발표"]);
+  const { filled } = fillSelection({}, countTopics(kept, defs));
+  assert.deepEqual(recountProblems(filled, kept, defs), []);
+  filled.ai[0].articles = 9;
+  assert.equal(recountProblems({ ...filled, world: [{ topic: "없는 사안", score: 1 }] }, kept, defs).length, 2);
 });

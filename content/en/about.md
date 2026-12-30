@@ -12,7 +12,7 @@ Weekly briefings are gathered into **quarterly reviews**, and quarterly reviews 
 
 It starts by **reading a full week of headline lists from major media**. The sources are 15 major news outlets for Korea, Wikipedia’s current events page and major international media for the world, and company announcements and tech media for AI.
 
-Stories are ranked by **how big the coverage was that week**. The count is how many days and how many outlets the same story ran in. The ones that are harder to undo or affect more people come first.
+The picks are **the biggest stories of that week**. The order weighs how prominently outlets covered a story and whether it will still be remembered later. What was picked or left out, and why, is kept on GitHub.
 
 **Only what could be known that week** is written. Outcomes that came out later are not added. The same rule holds when a past briefing is written or corrected later, and every correction is kept on GitHub.
 

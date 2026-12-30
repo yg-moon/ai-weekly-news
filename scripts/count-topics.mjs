@@ -1,15 +1,18 @@
 // 사안별 보도량을 센다. 사안 묶기는 사람이 정규식으로 하고, 세기는 이 도구가 한다.
 // 정기 발행과 백필이 같은 셈을 쓰게 한다. RUNBOOK_WEEKLY 2절·4절 참고.
 //
-//   node scripts/count-topics.mjs /tmp/<WEEK> <사안정의.json> [--detail] [--exclude <정규식>] [--fill <selection.json>]
+//   node scripts/count-topics.mjs /tmp/<WEEK> <사안정의.json> [--detail] [--fill <selection.json>]
+//   node scripts/count-topics.mjs data/headlines/<WEEK>.md.gz data/topics/<WEEK>.json --detail   # 지난 호를 다시 셀 때
 //
-// 입력 폴더는 collect-headlines 출력(front.md, papers.md, domestic.md, world.md, cnn.md, aimedia.md)이다.
+// 입력은 collect-headlines 출력(front.md, papers.md, domestic.md, world.md, cnn.md, aimedia.md)이 든 폴더이거나,
+// 발행한 호의 목록을 보관한 파일(data/headlines, record-run 이 만든다)이다.
 // 사안 정의는 JSON 배열이다. pattern·exclude 는 제목에 거는 정규식(대소문자 무시)이다.
 //   [{ "field": "korea|world|ai", "topic": "사안 이름", "pattern": "정규식", "exclude": "선택" }]
 // .tsv 도 받는다(사안<TAB>정규식[<TAB>제외], 분야는 korea). 실험 data 의 topics.tsv 형식이다.
 //
-// 출력(stdout)은 분야별 목록이다. 큰 순서로 정렬한다. --fill 은 selection.json 의 사안마다 이 숫자를 채워 넣는다.
-// 사안 이름이 정의와 같아야 하고, 없는 이름이 있으면 파일을 고치지 않고 멈춘다. rank·out·over 는 건드리지 않는다.
+// 출력(stdout)은 분야별 목록이다. 큰 순서로 정렬한다. --fill 은 정의한 사안마다 이 숫자와 대표 제목(titles)을
+// selection.json 에 채운다. 파일이나 사안이 없으면 만든다. 정의에 없는 이름이 있으면 고치지 않고 멈춘다.
+// 나머지 칸(out, judge, rank 등)은 건드리지 않는다.
 // korea  days·outlets = 1면(front)에 실린 날 수·신문 수. 창은 수집기가 정해 front.md 에 담은 그대로다.
 //        click = [날, 곳] 네이버 랭킹(domestic). yna = 신문 없는 날 연합 주요뉴스에 걸린 건수(참고).
 //        articles = 1면 기사 수(참고).
@@ -20,11 +23,12 @@
 //        국내 신문은 한국어, 나머지는 영어 제목이라 정의의 pattern 에 두 언어를 함께 적는다.
 // ai     articles = aimedia 기사 수 — AI 보도량 그 자체다. 같으면 매체 수(outlets), 날 수(days)로 가른다.
 // --detail 은 사안마다 걸린 제목을 stderr 로 낸다(F 1면, Y 연합, C 클릭, P 신문 모든 면, I Independent, N CNN, A 매체).
-// 오탐은 정의의 exclude 나 --exclude(모든 사안에 적용)로 뺀다.
+// 오탐은 정의의 exclude 로 뺀다.
 
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { gunzipSync, gzipSync } from "node:zlib";
 
 // 헤드라인 파일 하나를 항목 목록으로 바꾼다. 파일 안의 "# <소스>" 머리가 소스를 정하고,
 // 없으면 fallback(파일 이름)을 쓴다. 항목: { source, kind, day, outlet, title, urls }
@@ -92,14 +96,21 @@ export function parseDefs(text, name = "") {
   return defs;
 }
 
+// 목록이 든 폴더나 보관 파일(.md.gz)을 항목 목록으로 읽는다. 폴더의 다른 문서(심사표, 원고)에는 항목이 없다.
+export function readLists(path) {
+  if (path.endsWith(".gz")) return parseHeadlines(gunzipSync(readFileSync(path)).toString("utf8"), "");
+  return readdirSync(path)
+    .filter((f) => f.endsWith(".md"))
+    .flatMap((f) => parseHeadlines(readFileSync(join(path, f), "utf8"), f.replace(/\.md$/, "")));
+}
+
 const KINDS = { korea: ["front", "yna", "click"], world: ["paper", "independent", "cnn"], ai: ["aimedia"] };
 const size = (field, t) =>
   field === "korea" ? [t.outlets, t.days, t.click[1], t.click[0]] : field === "world" ? [t.score, t.papers] : [t.articles, t.outlets, t.days];
 const unit = (i) => `${i.day}\t${i.outlet}`;
 
 // 사안마다 센다. 반환: { result: { korea, world, ai }, hits: [{ field, topic, items }] }
-export function countTopics(items, defs, { exclude } = {}) {
-  const global = exclude ? new RegExp(exclude, "i") : null;
+export function countTopics(items, defs) {
   const result = { korea: [], world: [], ai: [] };
   const units = Object.fromEntries(KINDS.world.map((k) => [k, new Set(items.filter((i) => i.kind === k).map(unit)).size]));
   const hits = [];
@@ -111,7 +122,7 @@ export function countTopics(items, defs, { exclude } = {}) {
     // 1면 제목에 호환 한자(李 U+F9E1)가 섞여 정의의 李 와 어긋난다(2026-10-11). NFKC 로 맞춰 견준다.
     const hit = items.filter((i) => {
       const t = i.title.normalize("NFKC");
-      if (!KINDS[d.field].includes(i.kind) || !re.test(t) || ex?.test(t) || global?.test(t)) return false;
+      if (!KINDS[d.field].includes(i.kind) || !re.test(t) || ex?.test(t)) return false;
       const key = `${i.kind}\t${i.day}\t${i.outlet}\t${i.title}`;
       return !seen.has(key) && seen.add(key);
     });
@@ -148,29 +159,65 @@ export function countTopics(items, defs, { exclude } = {}) {
 }
 
 // 선정 기록에 담는 숫자. 나머지(yna, 국내 articles)는 참고로만 낸다.
-const RECORDED = { korea: ["days", "outlets", "click"], world: ["score", "papers", "ind", "cnn"], ai: ["days", "outlets", "articles"] };
+export const RECORDED = { korea: ["days", "outlets", "click"], world: ["score", "papers", "ind", "cnn"], ai: ["days", "outlets", "articles"] };
 
-// 선정 기록의 사안마다 센 숫자를 채운다. missing 은 보도량이 분야 상위 다섯인데 기록에 없는 사안이다. 빌드는
-// 기록에 적힌 것만 보므로 빠뜨린 큰 사안은 여기서만 드러난다. 반환: { filled, problems, missing }
-export function fillSelection(selection, result) {
-  const problems = [];
+// 사안을 대표하는 제목 셋. 보도량을 세는 종류를 KINDS 순서로 보고, 그 주에 고르게 흩어지게 뽑는다.
+export function sampleTitles(field, items, n = 3) {
+  const out = [];
+  for (const kind of KINDS[field]) {
+    const left = [...new Set(items.filter((i) => i.kind === kind).sort((a, b) => a.day.localeCompare(b.day)).map((i) => i.title))].filter((t) => !out.includes(t));
+    const k = Math.min(n - out.length, left.length);
+    for (let i = 0; i < k; i++) out.push(left[k === 1 ? 0 : Math.round((i * (left.length - 1)) / (k - 1))]);
+  }
+  return out;
+}
+
+// 선정 기록에 정의한 사안을 모두 넣고, 사안마다 센 숫자와 대표 제목을 채운다. 반환: { filled, problems }
+export function fillSelection(selection, { result, hits }) {
+  const problems = Object.keys(selection).filter((f) => !RECORDED[f] || !Array.isArray(selection[f])).map((f) => `분야 이름이나 모양이 다르다: ${f}`);
   const filled = {};
-  for (const [field, list] of Object.entries(selection)) {
-    if (!RECORDED[field] || !Array.isArray(list)) {
-      problems.push(`분야 이름이나 모양이 다르다: ${field}`);
-      continue;
-    }
-    filled[field] = list.map((e) => {
+  for (const field of Object.keys(RECORDED)) {
+    const list = Array.isArray(selection[field]) ? selection[field] : [];
+    const fresh = result[field].filter((t) => !list.some((e) => e.topic === t.topic)).map(({ topic }) => ({ topic }));
+    filled[field] = [...list, ...fresh].map((e) => {
       const same = result[field].filter((t) => t.topic === e.topic);
       if (same.length !== 1) problems.push(`${field} "${e.topic}": 사안 정의에 ${same.length ? "같은 이름이 둘 이상이다" : "없다"}`);
-      const { topic, ...rest } = e;
+      const { topic, titles, ...rest } = e;
       for (const k of RECORDED[field]) delete rest[k];
-      return { topic, ...Object.fromEntries(RECORDED[field].map((k) => [k, same[0]?.[k]])), ...rest };
+      const found = hits.find((h) => h.field === field && h.topic === topic)?.items ?? [];
+      return { topic, ...Object.fromEntries(RECORDED[field].map((k) => [k, same[0]?.[k]])), titles: sampleTitles(field, found), ...rest };
     });
   }
-  const missing = Object.keys(filled).flatMap((field) => result[field].slice(0, 5)
-    .flatMap((t, i) => (filled[field].some((e) => e.topic === t.topic) ? [] : [`${field} ${i + 1}위 "${t.topic}"`])));
-  return { filled, problems, missing };
+  return { filled, problems };
+}
+
+// 발행한 호의 목록을 한 파일로 묶는다. 읽은 목록은 그대로 담는다. 신문 모든 면(papers)은 통독하지 않고 세기만 하므로
+// 사안에 걸린 제목과, 비율의 분모가 맞도록 (날짜, 신문)마다 첫 제목만 담는다. 다시 세면 같은 값이 나온다.
+const LISTS = ["domestic", "front", "papers", "world", "cnn", "tech", "ai", "aimedia"];
+export function packLists(dir, defs) {
+  const re = defs.filter((d) => d.field === "world").map((d) => [new RegExp(d.pattern, "i"), d.exclude ? new RegExp(d.exclude, "i") : null]);
+  const texts = LISTS.filter((name) => existsSync(join(dir, `${name}.md`))).map((name) => {
+    const text = readFileSync(join(dir, `${name}.md`), "utf8");
+    if (name !== "papers") return /^# \w+\s*$/m.test(text) ? text : `# ${name}\n${text}`;
+    const units = new Map();
+    for (const i of parseHeadlines(text, name)) {
+      const t = i.title.normalize("NFKC"), list = units.get(unit(i));
+      if (!list) units.set(unit(i), [i.title]);
+      else if (re.some(([p, ex]) => p.test(t) && !ex?.test(t))) list.push(i.title);
+    }
+    return `# papers\n${[...units].map(([u, titles]) => `\n### ${u.replace("\t", " · ")}\n${titles.map((t) => `- ${t}\n`).join("")}`).join("")}`;
+  });
+  return gzipSync(texts.join("\n"), { level: 9 });
+}
+
+// 보관한 목록으로 다시 센 값이 기록과 다른 사안.
+export function recountProblems(selection, items, defs) {
+  const { result } = countTopics(items, defs);
+  return Object.entries(RECORDED).flatMap(([field, keys]) => (selection[field] ?? []).flatMap((e) => {
+    const got = result[field].find((t) => t.topic === e.topic);
+    const show = (t) => JSON.stringify(keys.map((k) => t?.[k] ?? null));
+    return show(got) === show(e) ? [] : [`${field} "${e.topic}" 기록 ${show(e)}, 다시 센 값 ${got ? show(got) : "없음(사안 정의에 없다)"}`];
+  }));
 }
 
 const MARK = { front: "F", yna: "Y", click: "C", paper: "P", independent: "I", cnn: "N", aimedia: "A" };
@@ -188,38 +235,33 @@ export function formatDetail(hits) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
-  const ei = args.indexOf("--exclude");
-  const exclude = ei >= 0 ? args[ei + 1] : undefined;
   const fi = args.indexOf("--fill");
   const fill = fi >= 0 ? args[fi + 1] : undefined;
-  const [dir, defsFile] = args.filter((a, i) => !a.startsWith("--") && !(ei >= 0 && i === ei + 1) && !(fi >= 0 && i === fi + 1));
-  if (!dir || !defsFile || (fi >= 0 && !fill)) {
-    console.error("usage: node scripts/count-topics.mjs /tmp/<WEEK> <사안정의.json|.tsv> [--detail] [--exclude <정규식>] [--fill <selection.json>]");
+  const [from, defsFile] = args.filter((a, i) => !a.startsWith("--") && !(fi >= 0 && i === fi + 1));
+  if (!from || !defsFile || (fi >= 0 && !fill)) {
+    console.error("usage: node scripts/count-topics.mjs </tmp/<WEEK>|<보관 파일>.md.gz> <사안정의.json|.tsv> [--detail] [--fill <selection.json>]");
     process.exit(1);
   }
-  const items = readdirSync(dir)
-    .filter((f) => f.endsWith(".md"))
-    .flatMap((f) => parseHeadlines(readFileSync(join(dir, f), "utf8"), f.replace(/\.md$/, "")));
+  const items = readLists(from);
   const defs = parseDefs(readFileSync(defsFile, "utf8"), defsFile);
   // 셀 원천이 없으면 0 으로 나온다. 0 을 '보도 없음'으로 읽지 않게 알린다.
   const need = { front: "korea", click: "korea", paper: "world", independent: "world", cnn: "world", aimedia: "ai" };
   for (const [kind, field] of Object.entries(need))
     if (defs.some((d) => d.field === field) && !items.some((i) => i.kind === kind))
-      console.error(`경고: ${dir} 에 ${kind} 항목이 없다. ${field === "world" ? "해외 보도량이 나머지로만 계산된다" : `${field} 의 그 값은 0 으로 나온다`}.`);
-  const { result, hits } = countTopics(items, defs, { exclude });
-  if (args.includes("--detail")) console.error(formatDetail(hits));
+      console.error(`경고: ${from} 에 ${kind} 항목이 없다. ${field === "world" ? "해외 보도량이 나머지로만 계산된다" : `${field} 의 그 값은 0 으로 나온다`}.`);
+  const counted = countTopics(items, defs);
+  if (args.includes("--detail")) console.error(formatDetail(counted.hits));
   // 사안 하나를 한 줄로 낸다.
   const block = (list) => (list.length ? `[\n${list.map((t) => `  ${JSON.stringify(t)}`).join(",\n")}\n ]` : "[]");
   const text = (sets) => `{\n${Object.entries(sets).map(([f, l]) => ` "${f}": ${block(l)}`).join(",\n")}\n}`;
-  console.log(text(result));
+  console.log(text(counted.result));
   if (fill) {
-    const { filled, problems, missing } = fillSelection(JSON.parse(readFileSync(fill, "utf8")), result);
+    const { filled, problems } = fillSelection(existsSync(fill) ? JSON.parse(readFileSync(fill, "utf8")) : {}, counted);
     if (problems.length) {
       console.error(`${fill} 를 채우지 않았다:\n  ${problems.join("\n  ")}`);
       process.exit(1);
     }
     writeFileSync(fill, text(filled) + "\n");
-    console.error(`${fill} 에 숫자를 채웠다.`);
-    if (missing.length) console.error(`경고: 보도량 상위 다섯인데 기록에 없다. 뺀 이유(out)와 함께 적고 다시 채운다:\n  ${missing.join("\n  ")}`);
+    console.error(`${fill} 에 ${Object.entries(filled).map(([f, l]) => `${f} ${l.length}`).join(", ")}개 사안의 숫자와 대표 제목을 채웠다.`);
   }
 }

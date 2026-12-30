@@ -1,4 +1,50 @@
 {
+ "2026-W40": {
+  "korea": [
+   {"topic":"DMZ 폭발 북한 지뢰·미사일 발사","days":6,"outlets":10,"click":[6,10],"rank":1},
+   {"topic":"검찰청 폐지·중수청 공소청 출범","days":5,"outlets":10,"click":[3,3],"rank":2},
+   {"topic":"트럼프 대미투자 압박·알래스카 LNG","days":4,"outlets":10,"click":[2,4],"rank":5},
+   {"topic":"우크라이나와 외교 마찰·북한군 포로","days":3,"outlets":5,"click":[6,11],"rank":4},
+   {"topic":"하준경 정책실장 임명","days":1,"outlets":5,"click":[0,0],"out":"기록 없음"},
+   {"topic":"영화 '암살자(들)' 역사 왜곡 논란","days":4,"outlets":4,"click":[7,12],"rank":3},
+   {"topic":"조희대 국감 증인·대법관 제청 갈등","days":2,"outlets":3,"click":[5,4],"out":"기록 없음"},
+   {"topic":"조작기소 특검법 처리","days":2,"outlets":3,"click":[1,2],"out":"기록 없음"},
+   {"topic":"AI 데이터센터와 전력망","days":2,"outlets":3,"click":[1,1],"out":"기록 없음"},
+   {"topic":"세수 재추계","days":2,"outlets":2,"click":[0,0],"out":"기록 없음"},
+   {"topic":"지방교부금과 미래대응기금","days":2,"outlets":2,"click":[0,0],"out":"기록 없음"},
+   {"topic":"안세영 아시안게임 우승","days":1,"outlets":2,"click":[2,3],"out":"기록 없음"},
+   {"topic":"신한은행 고객 정보 유출","days":1,"outlets":1,"click":[2,2],"out":"기록 없음"}
+  ],
+  "world": [
+   {"topic":"이란 전쟁·호르무즈","score":57,"papers":0,"ind":86,"cnn":86,"out":"기록 없음"},
+   {"topic":"러시아-우크라이나 전쟁","score":52,"papers":0,"ind":100,"cnn":57,"out":"기록 없음"},
+   {"topic":"트럼프 정부 예산 광고 논란","score":48,"papers":0,"ind":86,"cnn":57,"out":"기록 없음"},
+   {"topic":"이스라엘과 가자·서안","score":43,"papers":0,"ind":86,"cnn":43,"out":"기록 없음"},
+   {"topic":"이스라엘행 여객기 부기장, 기장 공격","score":38,"papers":0,"ind":57,"cnn":57,"rank":1},
+   {"topic":"영국 페어퍼드 공군기지 테러 혐의 체포","score":29,"papers":0,"ind":29,"cnn":57,"out":"기록 없음"},
+   {"topic":"후티·사우디 충돌","score":29,"papers":0,"ind":71,"cnn":14,"out":"기록 없음"},
+   {"topic":"콩고 에볼라","score":24,"papers":0,"ind":71,"cnn":0,"out":"기록 없음"},
+   {"topic":"미·중 관세 인하 협의","score":19,"papers":0,"ind":43,"cnn":14,"out":"기록 없음"},
+   {"topic":"북한 핵보유국 연설·한반도","score":19,"papers":0,"ind":57,"cnn":0,"out":"기록 없음"},
+   {"topic":"미군 이라크 철수","score":14,"papers":0,"ind":29,"cnn":14,"rank":3},
+   {"topic":"에티오피아 내전","score":10,"papers":0,"ind":29,"cnn":0,"rank":5},
+   {"topic":"프랑스 고교생 시위","score":5,"papers":0,"ind":0,"cnn":14,"rank":2},
+   {"topic":"스페인 주거 시위","score":5,"papers":0,"ind":14,"cnn":0,"out":"기록 없음"},
+   {"topic":"G7 비축유 방출","score":0,"papers":0,"ind":0,"cnn":0,"rank":4}
+  ],
+  "ai": [
+   {"topic":"OpenAI Dots·GPT-6.1 Sol","articles":11,"outlets":2,"days":4,"rank":1},
+   {"topic":"OpenAI 새 모델 보류·안전 연구자 이탈","articles":7,"outlets":2,"days":5,"rank":2},
+   {"topic":"OpenAI 에이전트의 사이트 침입","articles":7,"outlets":2,"days":4,"out":"기록 없음"},
+   {"topic":"트럼프·빅테크 AI 안전 서약","articles":6,"outlets":2,"days":5,"rank":3},
+   {"topic":"메타 Muse 확장과 사생활 우려","articles":6,"outlets":2,"days":4,"out":"기록 없음"},
+   {"topic":"Anthropic 상장 서류","articles":3,"outlets":2,"days":1,"rank":4},
+   {"topic":"백악관 AI 챗봇","articles":3,"outlets":2,"days":1,"out":"기록 없음"},
+   {"topic":"Claude Sonnet 5.5","articles":2,"outlets":2,"days":1,"out":"기록 없음"},
+   {"topic":"OpenAI 투자 유치·상장 논의","articles":2,"outlets":2,"days":1,"out":"기록 없음"},
+   {"topic":"구글 Gemini 4 Argon","articles":1,"outlets":1,"days":1,"rank":5}
+  ]
+ },
  "2026-W42": {
   "world": [
    {"topic":"우크라이나 Starlink 제한, 에너지 휴전 붕괴","score":78,"papers":48,"ind":100,"cnn":86,"rank":3},

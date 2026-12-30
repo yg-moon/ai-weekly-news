@@ -1,6 +1,7 @@
 // 품질 페이지의 값. 언론이 크게 다룬 다섯 사안 가운데 몇 건을 실었는지 주마다 센다.
 // 값은 실행 기록의 selection 에서 나온다. 해외와 AI 를 지금 방식으로 세지 않던 W42~W51 은
-// 다시 센 값(data/quality-backfill.json)을 쓴다. 실행 기록은 발행 때의 값이라 고치지 않는다.
+// 다시 센 값(data/quality-backfill.json)을 쓴다. 실행 기록은 발행 때의 값이라 고치지 않는다. 선정 기록이 없던 W40 도
+// 그 파일에 있고, 분기호와 연간호의 보도량(judge.mjs)에만 쓴다.
 // 만든 방법은 experiments/exp8-quality-metrics 에 있다.
 
 export const QUALITY_FROM = "2026-W42";
@@ -15,18 +16,21 @@ const SIZE = {
   ai: (t) => [t.articles, t.outlets, t.days],
 };
 
+// 보도량이 큰 쪽이 앞에 오는 비교. 같으면 0.
+export const bySize = (field) => (a, b) => {
+  const x = SIZE[field](a), y = SIZE[field](b);
+  const i = x.findIndex((v, k) => v !== y[k]);
+  return i < 0 ? 0 : y[i] - x[i];
+};
+
 // 한 분야의 상위 다섯. 다른 분야나 다른 항목으로 실린 사안(중복)은 자리를 차지하지 않는다.
 // 값이 같으면 실린 사안이 먼저다. 지금 방식으로 센 값이 없으면 null.
 export function topFive(field, list) {
-  const size = SIZE[field];
+  const size = SIZE[field], cmp = bySize(field);
   const rest = (list ?? []).filter((t) => t.out !== "중복");
   if (rest.length < 5 || rest.some((t) => typeof size(t)[0] !== "number")) return null;
   return [...rest]
-    .sort((a, b) => {
-      const x = size(a), y = size(b);
-      const i = x.findIndex((v, k) => v !== y[k]);
-      return i < 0 ? Boolean(b.rank) - Boolean(a.rank) : y[i] - x[i];
-    })
+    .sort((a, b) => cmp(a, b) || Boolean(b.rank) - Boolean(a.rank))
     .slice(0, 5);
 }
 
