@@ -60,12 +60,16 @@ const blend = (judges, weight, within = 99, world = 0) => (k) => {
 
 const NEW = ["보임1", "보임2", "숨김1", "숨김2"], HIDDEN = ["숨김1", "숨김2"], SEEN = ["보임1", "보임2"];
 const OLD = ["옛 질문 숨김1", "옛 질문 숨김2", "옛 질문 숨김3"];
+// 분기호는 두 질문을 하나씩, 연간호는 둘씩 섞는다. scripts/judge.mjs 의 ASK 와 같다.
+const twos = (list) => list.flatMap((a, i) => list.slice(i + 1).map((b) => [a, b]));
+const even = (year) => (year ? twos(NEW).flatMap((a) => twos(OLD).map((b) => [...a, ...b])) : NEW.flatMap((a) => OLD.map((b) => [a, b])));
+const HALF = [...NEW, ...NEW, ...NEW, ...OLD, ...OLD, ...OLD, ...OLD];
 const size = (year) => (year ? 3 : 1);
 // 심사를 하나씩(연간호는 셋씩) 바꿔 가며 잰 값들
 const groups = (list, n) => (n === 1 ? list.map((j) => [j]) : list.flatMap((_, i) => (list.length > n ? [list.filter((_, k) => k !== i)] : i ? [] : [list])));
 
 function report(name, ids, picked) {
-  const year = ids[0].length === 4;
+  const year = ids[0].length === 4, long = !ids[0].includes("-W");
   const row = (label, list) => {
     const got = list.map((o) => scores(ids, o)), all = got.map(mean);
     const range = all.length > 1 ? ` (${Math.round(Math.min(...all))}~${Math.round(Math.max(...all))})` : "";
@@ -80,7 +84,12 @@ function report(name, ids, picked) {
   row("심사만, 옛 질문(되돌리기 어려운가)", by(OLD, 1));
   row("심사만, 새 질문(떠올릴 일인가)", by(NEW, 1));
   row(`합침 ${picked.weight}, 보도량 ${picked.within}위 안`, by(NEW, picked.weight, picked.within));
-  row(`그리고 해외 보도량 ${picked.world}위까지는 반드시 (고름)`, by(NEW, picked.weight, picked.within, picked.world));
+  row(`그리고 해외 보도량 ${picked.world}위까지는 반드시${long ? "" : " (고름)"}`, by(NEW, picked.weight, picked.within, picked.world));
+  if (long) {
+    const half = even(year).map((js) => blend(js, picked.weight, picked.within, picked.world));
+    row("그리고 두 질문을 반씩 (고름)", half);
+    if (!year) console.log(`    ${ids.map((i) => `${i.slice(5)} ${Math.round(mean(half.map((o) => mean(scores([i], o)))))}`).join(", ")}`);
+  }
   if (!year) {
     row("합침 가운데 보도량을 숨긴 심사", by(HIDDEN, picked.weight, picked.within));
     row("합침 가운데 보도량을 보인 심사", by(SEEN, picked.weight, picked.within));
@@ -105,7 +114,7 @@ if (!process.argv.includes("--changes")) {
 } else {
   for (const id of IDS) for (const f of FIELDS) {
     const k = `${id} ${f}`, { weight, within, world } = id.includes("-W") ? WEEK : LONG;
-    const now = blend(NEW, weight, within, world)(k).slice(0, 5), was = published(k);
+    const now = blend(id.includes("-W") ? NEW : HALF, weight, within, world)(k).slice(0, 5), was = published(k);
     const names = (l) => l.map((t) => t.topic).join(" / ") || "없음";
     console.log(`${k}\n  순서: ${names(now)}\n  들어옴: ${names(now.filter((t) => !was.some((x) => x.topic === t.topic)))}\n  빠짐: ${names(was.filter((t) => !now.some((x) => x.topic === t.topic)))}`);
   }

@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { bySize } from "./quality.mjs";
-import { applyBallots, blend, byCover, clashes, coverOf, itemAt, longLine, missingItems, mustHave, pick, readBallot, sheetText, sheetTopics, toWeekRefs, unpublished, weekCounts, weekLine } from "./judge.mjs";
+import { ASK, MIX, applyBallots, blend, byCover, clashes, coverOf, itemAt, longLine, missingItems, mustHave, pick, readBallot, sheetText, sheetTopics, toWeekRefs, unpublished, weekCounts, weekLine } from "./judge.mjs";
 
 const t = (topic, judge, more = {}) => ({ topic, judge, ...more });
 const names = (list) => list.map((x) => x.topic).join("");
@@ -23,6 +23,12 @@ test("심사와 보도량의 순서를 정한 비율로 합치고, 보도량이 
   assert.equal(order(0.5, 6, list.map((x) => (x.topic === "B" ? { ...x, out: "중복" } : x)).concat(e("H", undefined, 99, { out: "예고" }))), "CDAEF");
   // 심사가 여럿이면 저마다의 점수를 평균한다.
   assert.equal(names(blend([e("A", [1, 1, 3], 1), e("B", [2, 2, 1], 1), e("C", [3, 3, 2], 1)], { weight: 0.7, within: 15 }, byCover)), "ABC");
+});
+
+test("분기호와 연간호는 화제성과 중요도를 같은 수로 묻고, 한쪽만 높은 사안은 둘 다 높은 사안에 밀린다", () => {
+  for (const k of ["quarter", "year"]) assert.equal(ASK[k].filter((a) => a === "buzz").length * 2, ASK[k].length);
+  const list = [t("논란", [1, 9], { cover: 1 }), t("결정", [9, 1], { cover: 1 }), t("둘다", [2, 2], { cover: 1 }), ...[3, 4, 5, 6, 7, 8].map((n) => t(`${n}`, [n, n], { cover: 1 }))];
+  assert.equal(names(blend(list, MIX.long, byCover).slice(0, 3)), "둘다34");
 });
 
 test("앞 다섯을 고르고, 꼭 실을 사안은 맨 뒤와 바꾼다", () => {
@@ -103,7 +109,7 @@ const table = () => ({
   world: ["가", "나", "다", "라", "마", "바"].map((topic, i) => ({ topic, score: 10 * (i + 1), papers: 1 })),
   ai: ["가", "나", "다", "라", "마", "바"].map((topic, i) => ({ topic, articles: 1, outlets: 1, days: 1, ...(i ? {} : { out: "예고" }) })),
 });
-const sheet = (x, seed = "s") => sheetText({ id: "2026-W53", period: "한 주", file: "/tmp/b.json", table: x, seed, line: weekLine });
+const sheet = (x, seed = "s", ask = "buzz") => sheetText({ id: "2026-W53", period: "한 주", file: "/tmp/b.json", table: x, seed, line: weekLine, ask });
 
 test("심사표: 게이트로 뺀 사안은 없고, 늘 같은 순서로 섞이고, 번호로 이름을 되찾는다", () => {
   const topics = sheetTopics(sheet(table()));
@@ -112,6 +118,11 @@ test("심사표: 게이트로 뺀 사안은 없고, 늘 같은 순서로 섞이�
   assert.deepEqual([...topics.korea].sort(), ["가", "나", "다", "라", "마", "바"].sort());
   assert.equal(sheet(table()), sheet(table()));
   assert.notEqual(sheet(table()), sheet(table(), "다른 심사"));
+  // 질문만 다르고 후보와 답하는 법은 같다.
+  const [buzz, impact] = ["buzz", "impact"].map((ask) => sheet(table(), "s", ask));
+  assert.match(buzz, /질문: 시간이 지나 한 주를/);
+  assert.match(impact, /질문: 한 주가 끝난 시점에.*\n\n1\. 되돌리기 어려운가/);
+  assert.equal(buzz.split("## 답하는 법")[1].replace("가장 먼저 떠올릴", "가장 중요한"), impact.split("## 답하는 법")[1]);
 });
 
 test("답을 읽어 순위를 매긴다. 다시 돌려도 같고, 게이트를 더하면 다음 사안이 올라온다", () => {
