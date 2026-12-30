@@ -2,6 +2,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { bySize } from "./quality.mjs";
 import { applyBallots, blend, byCover, clashes, coverOf, itemAt, longLine, missingItems, mustHave, pick, readBallot, sheetText, sheetTopics, toWeekRefs, unpublished, weekCounts, weekLine } from "./judge.mjs";
 
 const t = (topic, judge, more = {}) => ({ topic, judge, ...more });
@@ -34,16 +35,21 @@ test("앞 다섯을 고르고, 꼭 실을 사안은 맨 뒤와 바꾼다", () =>
   assert.equal(names(pick(order, [out])), "ABCDZ");
 });
 
-test("꼭 실을 사안: 국내 클릭 1위, 해외 보도량 1·2위", () => {
+test("꼭 실을 사안: 국내 클릭 1위, 해외 보도량이 큰 사안", () => {
+  const must = (field, list, world = 2) => mustHave(field, list, { world }, bySize(field));
   const kor = [t("A", 1, { click: [3, 9] }), t("B", 2, { click: [7, 2] }), t("C", 3, { click: [7, 2] })];
-  assert.equal(names(mustHave("korea", kor)), "BC");
+  assert.equal(names(must("korea", kor)), "BC");
   // 1위를 허용된 이유로 뺐으면 2위가 그 자리를 잇지 않는다. 클릭이 없던 주에는 없다.
-  assert.equal(names(mustHave("korea", [{ ...kor[1], out: "연예·생활" }, kor[0]])), "");
-  assert.equal(names(mustHave("korea", [t("A", 1, { click: [0, 0] })])), "");
+  assert.equal(names(must("korea", [{ ...kor[1], out: "연예·생활" }, kor[0]])), "");
+  assert.equal(names(must("korea", [t("A", 1, { click: [0, 0] })])), "");
   const world = [t("A", 1, { score: 10, papers: 5 }), t("B", 3, { score: 40, papers: 5 }), t("C", 2, { score: 40, papers: 5 }), t("D", 4, { score: 90, papers: 9, out: "중복" })];
-  assert.equal(names(mustHave("world", world)), "CB");
-  assert.equal(names(mustHave("world", world.slice(0, 1).concat(world[3], t("E", 5, { score: 40, papers: 6 })))), "EA");
-  assert.deepEqual(mustHave("ai", world), []);
+  assert.equal(names(must("world", world)), "CB");
+  assert.equal(names(must("world", world.slice(0, 1).concat(world[3], t("E", 5, { score: 40, papers: 6 })))), "EA");
+  assert.deepEqual(must("ai", world), []);
+  // 분기호와 연간호에는 클릭이 없다. 해외는 셋까지이고, 보도량이 같으면 심사 평균이 앞선 쪽이다.
+  const long = [t("A", [4, 4, 4], { cover: 9 }), t("B", [3, 3, 3], { cover: 50 }), t("C", [1, 2, 9], { cover: 9 }), t("D", [2, 1, 1], { cover: 30 })];
+  assert.equal(names(mustHave("world", long, { world: 3 }, byCover)), "BDA");
+  assert.deepEqual(mustHave("korea", long, { world: 3 }, byCover), []);
 });
 
 const docs = {
@@ -114,7 +120,7 @@ test("답을 읽어 순위를 매긴다. 다시 돌려도 같고, 게이트를 �
   const ballot = Object.fromEntries(Object.entries(topics).map(([f, l]) => [f, [...l].sort().map((x) => ({ n: l.indexOf(x) + 1, why: `${x} 이유` }))]));
   const { votes, problems } = readBallot(ballot, topics);
   assert.deepEqual(problems, []);
-  const mix = { weight: 0.5, within: 5 };
+  const mix = { weight: 0.5, within: 5, world: 2 };
   const once = applyBallots(table(), [votes], { mix });
   assert.deepEqual(once.problems, []);
   const top = (r, f) => names(r.table[f].filter((e) => e.rank));
@@ -132,8 +138,11 @@ test("답을 읽어 순위를 매긴다. 다시 돌려도 같고, 게이트를 �
   const gone = applyBallots(once.table, [votes], { mix }).table;
   gone.korea.find((e) => e.topic === "바").out = "예고";
   assert.match(applyBallots(gone, [votes], { mix }).problems.join(), /클릭 1위라 "예고" 로 뺄 수 없다/);
-  // 분기호와 연간호는 사안마다 보도량(cover)을 적고, 꼭 실을 사안은 없다.
-  const long = applyBallots(table(), [votes, votes, votes], { mix: { weight: 1, within: 6 }, cover: (e) => e.topic.charCodeAt(0) }).table;
+  // 분기호와 연간호는 사안마다 보도량(cover)을 적는다. 해외는 보도량 셋째까지 순서와 관계없이 싣는다.
+  const longs = { ...table(), korea: table().korea.map(({ click, ...e }) => e) };
+  const long = applyBallots(longs, [votes, votes, votes], { mix: { weight: 1, within: 6, world: 3 }, cover: (e) => e.topic.charCodeAt(0) }).table;
+  assert.equal(names(long.world.filter((e) => e.rank)), "가나라마바");
+  assert.equal(long.world[4].over, "해외 보도량 3위 안이라 싣는다");
   assert.equal(names(long.korea.filter((e) => e.rank)), "가나다라마");
   assert.deepEqual([long.korea[0].judge, long.korea[0].cover], [[1, 1, 1], "가".charCodeAt(0)]);
   // 심사한 뒤에 더한 후보는 다시 심사해야 한다.

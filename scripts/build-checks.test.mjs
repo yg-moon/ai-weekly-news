@@ -309,7 +309,7 @@ test("W41 부터 선정 기록의 형식을 본다", () => {
 // 분야마다 후보 여섯. judge 순서대로 앞 다섯이 실렸고, 보도량도 그 순서다.
 const judgedWeek = (over = {}) => {
   const mk = (f) => [1, 2, 3, 4, 5, 6].map((n) => ({ topic: `t${n}`, ...f(7 - n), judge: n, why: "이유", ...(n < 6 ? { rank: n } : { out: "순위 밖" }) }));
-  return { week: "2026-W53", judge: { by: "agent", count: 1, weight: 0.5, within: 8 }, selection: {
+  return { week: "2026-W53", judge: { by: "agent", count: 1, weight: 0.5, within: 8, world: 2 }, selection: {
     korea: mk((n) => ({ days: n, outlets: n, click: [n, n] })), world: mk((n) => ({ score: n * 10, papers: n * 10 })), ai: mk((n) => ({ articles: n * 3, outlets: n, days: 1 })), ...over } };
 };
 
@@ -326,9 +326,9 @@ test("W53 부터 후보마다 심사 순서와 이유가 있고, 앞 다섯이 �
   assert.match(sel("ai", (t) => (t.topic === "t6" ? { ...t, out: "단발" } : t)), /ai "t6" 를 "단발" 로 뺐다/);
   // 순서를 정한 방법은 기록에 남은 값으로 본다. 심사 6위의 보도량이 가장 크면, 보도량만 볼 때 그 사안이 첫 자리다.
   const loud = base.ai.map((t) => (t.topic === "t6" ? { ...t, articles: 99 } : t));
-  assert.match(badSelections([{ ...judgedWeek({ ai: loud }), judge: { by: "agent", count: 1, weight: 0, within: 8 } }]).join(), /ai rank 1 "t1" 가 심사와 보도량으로 정한 순서와 다른데 over 에 이유가 없다. 그 자리는 "t6" 다/);
+  assert.match(badSelections([{ ...judgedWeek({ ai: loud }), judge: { by: "agent", count: 1, weight: 0, within: 8, world: 2 } }]).join(), /ai rank 1 "t1" 가 심사와 보도량으로 정한 순서와 다른데 over 에 이유가 없다. 그 자리는 "t6" 다/);
   // 보도량 5위 안만 실을 때, 심사 1위여도 보도량이 가장 적으면 실을 수 없다.
-  const quiet = (out) => badSelections([{ ...judgedWeek({ ai: base.ai.map((t) => (t.topic === "t1" ? { ...t, articles: 1, rank: undefined, out } : { ...t, rank: t.judge - 1, out: undefined })) }), judge: { by: "agent", count: 1, weight: 1, within: 5 } }]).filter((x) => x.includes(": ai ")).join();
+  const quiet = (out) => badSelections([{ ...judgedWeek({ ai: base.ai.map((t) => (t.topic === "t1" ? { ...t, articles: 1, rank: undefined, out } : { ...t, rank: t.judge - 1, out: undefined })) }), judge: { by: "agent", count: 1, weight: 1, within: 5, world: 2 } }]).filter((x) => x.includes(": ai ")).join();
   assert.equal(quiet("보도량 적음"), "");
   assert.match(quiet("순위 밖"), /ai "t1" 의 out 이 "순위 밖" 인데 보도량 5위 밖이다/);
   assert.match(sel("ai", (t) => (t.topic === "t6" ? { ...t, out: "보도량 적음" } : t)), /ai "t6" 의 out 이 "보도량 적음" 인데 보도량 8위 안이다/);
@@ -345,14 +345,14 @@ test("W53 부터 국내 클릭 1위와 해외 보도량 1·2위는 순서가 낮
   const base = judgedWeek().selection;
   // 심사 6위인 사안의 클릭이나 보도량이 가장 크다. 실린 다섯이 심사 순서 그대로면 걸린다.
   const big = { korea: { click: [7, 15] }, world: { score: 90, papers: 90 } };
-  const check = (field) => badSelections([{ ...judgedWeek(field), judge: { by: "agent", count: 1, weight: 1, within: 8 } }]);
+  const check = (field) => badSelections([{ ...judgedWeek(field), judge: { by: "agent", count: 1, weight: 1, within: 8, world: 2 } }]);
   for (const f of ["korea", "world"]) {
     const list = base[f].map((t) => (t.topic === "t6" ? { ...t, ...big[f] } : t));
     assert.match(check({ [f]: list }).join(), new RegExp(`${f} rank 5 "t5" 가 심사와 보도량으로 정한 순서와 다른데 over 에 이유가 없다. 그 자리는 "t6"`));
     const put = list.map((t) => (t.topic === "t6" ? { ...t, rank: 5, out: undefined } : t.topic === "t5" ? { ...t, rank: undefined, out: "순위 밖" } : t));
     assert.deepEqual(check({ [f]: put }), []);
     const out = (why) => check({ [f]: list.map((t) => (t.topic === "t6" ? { ...t, out: why } : t)) }).join();
-    assert.match(out("예고"), /"t6" 를 "예고" 로 뺐다. 빼도 되는 이유는 중복, 원문 확인 불가, 연예·생활 뿐이다/);
+    assert.match(out("예고"), /"t6" 는 .*(클릭 1위라|보도량 2위 안이라) "예고" 로 뺄 수 없다. 빼도 되는 이유는 중복, 원문 확인 불가, 연예·생활 뿐이다/);
     assert.equal(out("중복"), "");
   }
 });
@@ -406,7 +406,7 @@ test("분기호 순위 표: 근거가 본문과 같고, 분야별 1·2번 항목
   // 심사 순서는 A~E, 그다음이 G 다. more 는 사안마다 바꿀 칸이다.
   const table = (order, more = {}) => Object.fromEntries(F.map((f) => [f, Object.keys(plan).map((t, i) => ({
     topic: t, line: "누가 무엇을 해서 무엇이 이어졌다", refs: refs(f, t), ...(order.includes(t) ? { rank: order.indexOf(t) + 1 } : { out: "순위 밖" }), judge: i + 1, why: "이유", cover: cover[t], ...(more[t] ?? {}) }))]));
-  const check = ({ order = ABCDE, ranking = table(order), through = "2026-W42", published = "2027-01-04T08:00:00+09:00", judge = { by: "agent", count: 1, weight: 0.7, within: 15 }, ...more } = {}) =>
+  const check = ({ order = ABCDE, ranking = table(order), through = "2026-W42", published = "2027-01-04T08:00:00+09:00", judge = { by: "agent", count: 1, weight: 0.7, within: 15, world: 3 }, ...more } = {}) =>
     badRankings([{ week: "2026-Q4", published, judge, ...(ranking ? { ranking } : {}), ...more }, ...even("2026-W40", "2026-W41", "2026-W42")], [quarter(order, through)], weeks, placeOf);
 
   assert.deepEqual(check(), []);
@@ -428,6 +428,13 @@ test("분기호 순위 표: 근거가 본문과 같고, 분야별 1·2번 항목
   const sunk = ["B", "C", "D", "E", "A"];
   assert.equal(check({ order: sunk }).length, 15);
   assert.deepEqual(check({ order: sunk, ranking: table(sunk, Object.fromEntries(ABCDE.map((t) => [t, { over: "사용자 지시" }]))) }), []);
+  // 심사 6위인 A 의 보도량이 가장 크다. 해외에서만 순서와 관계없이 싣는다(2026-12-30).
+  const late = Object.fromEntries(["B", "C", "D", "E", "G", "A"].map((t, i) => [t, { judge: i + 1 }]));
+  const judge = { by: "agent", count: 1, weight: 1, within: 15, world: 3 }, order = ["B", "C", "D", "E", "G"];
+  assert.deepEqual(check({ judge, order, ranking: table(order, late) }), ['2026-Q4: world rank 5 "G" 가 심사와 보도량으로 정한 순서와 다른데 over 에 이유가 없다. 그 자리는 "A" 다']);
+  assert.ok(check({ judge, order: sunk, ranking: table(sunk, late) }).every((x) => !x.includes("world")));
+  assert.match(check({ judge, order, ranking: table(order, { ...late, A: { judge: 6, out: "예고" } }) }).join(), /world "A" 는 해외 보도량 3위 안이라 "예고" 로 뺄 수 없다/);
+  assert.match(check({ judge: { ...judge, world: undefined } }).join(), /judge\(심사한 쪽과 합친 방법\)가 없다/);
   // 보도량이 주간호 기록에서 센 값과 달라도 걸린다.
   assert.match(check({ ranking: table(ABCDE, { G: { cover: 90 } }) }).join("\n"), /korea "G" 의 보도량\(cover\) 90 이 주간호 기록에서 센 20 와 다르다/);
   // 빼는 이유는 심사에서 밀린 것뿐이다. 여러 주에 걸친 후보는 한 문장이 있어야 한다.
@@ -450,7 +457,7 @@ test("연간호 순위 표: 분기호 항목이 모두 있고, 심사 셋과 보
   // 후보 n 은 두 분기의 n 번 항목이고, X 는 분기호에 없던 주간호 사안이다.
   const list = (f) => [1, 2, 3, 4, 5].map((n) => ({ topic: `t${n}`, refs: [`2026-Q3#${f}-${n}`, `2026-Q4#${f}-${n}`], rank: n, cover: 40, judge: [n, n, n], why: ["가", "나", "다"] }))
     .concat({ topic: "X", refs: [`2026-W41#${f}-5`], out: "순위 밖", cover: 20, judge: [6, 6, 6], why: ["가", "나", "다"] });
-  const counts = even("2026-W38", "2026-W40", "2026-W41"), judge = { by: "agent", count: 3, weight: 0.7, within: 15 };
+  const counts = even("2026-W38", "2026-W40", "2026-W41"), judge = { by: "agent", count: 3, weight: 0.7, within: 15, world: 3 };
   const T = (change = (e) => e) => Object.fromEntries(F.map((f) => [f, list(f).map(change)]));
   const year = linked("year", "2026", {}, (f, n) => [`2026-Q3#${f}-${n}`, `2026-Q4#${f}-${n}`, `2026-W41#${f}-${n}`]);
   const check = (ranking) => badRankings([{ week: "2026", published: "2027-01-04T10:00:00+09:00", judge, ranking }, ...counts], quarters, weeks, placeOf, [year]).join("\n");

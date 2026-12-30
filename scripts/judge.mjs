@@ -23,28 +23,34 @@ const NAME = { korea: "국내", world: "해외", ai: "AI" };
 export const GATES = ["예고", "중복", "원문 확인 불가", "연예·생활"];
 export const OFF = "순위 밖";
 export const QUIET = "보도량 적음";
-// 국내 클릭 1위와 해외 보도량 1·2위는 이 이유로만 뺄 수 있다.
+// 꼭 실을 사안(mustHave)은 이 이유로만 뺄 수 있다.
 export const MUST_OUTS = ["중복", "원문 확인 불가", "연예·생활"];
 
-// 심사와 보도량을 합치는 방법. weight 는 심사의 몫이고 나머지가 보도량의 몫이다. within 은 실을 수 있는 보도량 순위다.
+// 심사와 보도량을 합치는 방법. weight 는 심사의 몫이고 나머지가 보도량의 몫이다. within 은 실을 수 있는 보도량 순위,
+// world 는 순서와 관계없이 싣는 해외 보도량 순위다. 분기호와 연간호는 셋까지다. 오래 이어진 전쟁을 심사가 뒤로 미뤘다.
 // 값은 exp11 에서 골랐다. 실험으로 바꿀 때는 여기만 고친다. 기록(judge)에 그때의 값이 남아 빌드가 지난 호를 그 값으로 본다.
-export const MIX = { week: { weight: 0.5, within: 8 }, long: { weight: 0.7, within: 15 } };
+export const MIX = { week: { weight: 0.5, within: 8, world: 2 }, long: { weight: 0.7, within: 15, world: 3 } };
 
 // ---------- 순위 ----------
 
-// 순서와 관계없이 싣는 사안: 국내는 클릭 1위(같으면 모두), 해외는 보도량 1·2위(같으면 심사 순서가 앞선 쪽).
-export function mustHave(field, list) {
+// 순서와 관계없이 싣는 사안: 해외는 보도량 world 위까지(같으면 심사 순서가 앞선 쪽), 국내는 클릭 1위(같으면 모두).
+// 클릭은 주간호에만 있다. cmp 는 보도량이 큰 쪽이 앞에 오는 비교다.
+export function mustHave(field, list, { world }, cmp) {
   const left = list.filter((t) => !MUST_OUTS.includes(t.out));
   if (field === "korea") {
+    if (!list.some((t) => t.click)) return [];
     const key = (t) => t.click[0] * 1000 + t.click[1];
     // 가장 큰 값은 뺀 사안까지 넣고 본다. 1위를 허용된 이유로 뺐으면 2위가 그 자리를 잇지 않는다.
     const top = Math.max(0, ...list.map(key));
     return top ? left.filter((t) => key(t) === top) : [];
   }
   if (field !== "world") return [];
-  const cmp = bySize("world");
-  return [...left].sort((a, b) => cmp(a, b) || (a.judge ?? 99) - (b.judge ?? 99)).slice(0, 2);
+  const judged = (t) => mean([t.judge ?? 99].flat());
+  return [...left].sort((a, b) => cmp(a, b) || judged(a) - judged(b)).slice(0, world);
 }
+
+// "~라 싣는다", "~라 뺄 수 없다" 앞에 붙는 이유.
+export const mustWhy = (field, { world }) => (field === "korea" ? "클릭 1위라" : `해외 보도량 ${world}위 안이라`);
 
 // 심사 순서와 보도량 순서를 합쳐 늘어놓는다. 각각 1위 10점, 10위 1점이고 그 뒤는 0점이다. 심사가 여럿이면 점수를 평균하고,
 // 보도량이 같은 사안은 평균 자리로 본다. 합이 같으면 심사가 앞에 둔 쪽이 먼저다. 보도량이 within 위 밖인 사안은 뺀다.
@@ -232,15 +238,15 @@ export function applyBallots(table, ballots, { mix, cover }) {
       if (cover) t.cover = cover(t);
       return got.some((g) => !g) ? t : { ...t, judge: many ? got.map((g) => g.n) : got[0].n, why: many ? got.map((g) => g.why) : got[0].why };
     });
-    const must = cover ? [] : mustHave(f, list);
-    const first = f === "korea" ? "클릭 1위" : "해외 보도량 1·2위";
-    for (const m of must) if (GATES.includes(m.out)) problems.push(`${f} "${m.topic}" 는 ${first}라 "${m.out}" 로 뺄 수 없다. 뺄 수 있는 이유는 ${MUST_OUTS.join(", ")} 뿐이다`);
+    const cmp = cover ? byCover : bySize(f);
+    const must = mustHave(f, list, mix, cmp), because = mustWhy(f, mix);
+    for (const m of must) if (GATES.includes(m.out)) problems.push(`${f} "${m.topic}" 는 ${because} "${m.out}" 로 뺄 수 없다. 뺄 수 있는 이유는 ${MUST_OUTS.join(", ")} 뿐이다`);
     if (problems.length) return [f, list];
-    const order = blend(list, mix, cover ? byCover : bySize(f));
+    const order = blend(list, mix, cmp);
     const plain = pick(order), top = pick(order, must);
     const rest = [...order, ...list.filter((t) => !order.includes(t))].filter((t) => !top.includes(t));
     return [f, [
-      ...top.map((t, i) => ({ ...t, rank: i + 1, ...(plain.includes(t) ? {} : { over: `${first}라 싣는다` }) })),
+      ...top.map((t, i) => ({ ...t, rank: i + 1, ...(plain.includes(t) ? {} : { over: `${because} 싣는다` }) })),
       ...rest.map((t) => (t.out ? t : { ...t, out: order.includes(t) ? OFF : QUIET })),
     ]];
   }));
