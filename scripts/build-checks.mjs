@@ -328,7 +328,7 @@ const filled = (s) => typeof s === "string" && s.trim() !== "";
 const at = (e) => (e.rank ? `rank ${e.rank} ` : "") + `"${e.topic}"`;
 
 // 심사 순서와 이유, 순위. 후보마다 심사 순서(judge)와 이유(why)가 있고, 앞 다섯이 심사와 보도량을 합친 순서와 같아야 한다.
-// 다르게 둔 사안에는 over 에 이유가 있어야 한다. size 는 심사한 수(연간호 3), mix 는 그때의 비율과 선, cmp 는 보도량 비교다.
+// 다르게 둔 사안에는 over 에 이유가 있어야 한다. size 는 심사한 수(judge.ask), mix 는 그때의 비율과 선, cmp 는 보도량 비교다.
 // 국내 클릭 1위(2026-11-24)와 해외 보도량이 가장 큰 사안(2026-12-23, 분기호와 연간호는 2026-12-30)은 순서와 관계없이 싣는다.
 function judgeProblems(where, list, size, mix, cmp, field) {
   const must = mustHave(field, list, mix, cmp);
@@ -417,7 +417,7 @@ export function badRankings(runs, quarters, weeks, placeOf, years = [], recount 
       if (out.length) return out;
       if (judged) for (const f of FIELDS) {
         const off = t[f].filter((e) => e.judge !== undefined && e.cover !== coverOf(e.refs, docs, counts));
-        out.push(...(off.length ? off.map((e) => `${r.week}: ${f} "${e.topic}" 의 보도량(cover) ${e.cover} 이 주간호 기록에서 센 ${coverOf(e.refs, docs, counts)} 와 다르다. judge.mjs apply 를 다시 돌린다`) : judgeProblems(`${r.week}: ${f}`, t[f], year ? 3 : 1, r.judge, byCover, f)));
+        out.push(...(off.length ? off.map((e) => `${r.week}: ${f} "${e.topic}" 의 보도량(cover) ${e.cover} 이 주간호 기록에서 센 ${coverOf(e.refs, docs, counts)} 와 다르다. judge.mjs apply 를 다시 돌린다`) : judgeProblems(`${r.week}: ${f}`, t[f], r.judge.ask.length, r.judge, byCover, f)));
       }
       if (!year && doc?.meta.through && (r.editions ?? 1) > 1 && new Date(r.published) >= new Date(PREVIOUS_FROM))
         out.push(...(r.previous ? changedTopics(t, r.previous).map((x) => `${r.week}: ${x}`) : [`${r.week}: previous(지난 판의 순위 표)가 없다. record-run 을 --add 로 돌린다`]));
@@ -433,8 +433,9 @@ export function badRankings(runs, quarters, weeks, placeOf, years = [], recount 
     .sort();
 }
 
-// 심사를 누가 했고(따로 띄운 agent, 띄우지 못해 세션이 직접 한 self) 보도량과 어떻게 합쳤는지(weight, within, world).
-const badJudge = (r) => (["agent", "self"].includes(r.judge?.by) && r.judge.weight >= 0 && r.judge.weight <= 1 && r.judge.within >= 5 && r.judge.world >= 2 ? [] : [`${r.week}: judge(심사한 쪽과 합친 방법)가 없다. judge.mjs apply 를 돌리고 다시 기록한다`]);
+// 심사를 누가 했고(따로 띄운 agent, 띄우지 못해 세션이 직접 한 self) 무엇을 물었고(ask, 분기호와 연간호) 보도량과 어떻게 합쳤는지(weight, within, world).
+const evenAsk = (ask) => Array.isArray(ask) && ask.length > 0 && ask.filter((a) => a === "buzz").length === ask.length / 2 && ask.filter((a) => a === "impact").length === ask.length / 2;
+const badJudge = (r) => ((r.week.includes("-W") || evenAsk(r.judge?.ask)) && ["agent", "self"].includes(r.judge?.by) && r.judge.weight >= 0 && r.judge.weight <= 1 && r.judge.within >= 5 && r.judge.world >= 2 ? [] : [`${r.week}: judge(심사한 쪽과 합친 방법)가 없다. judge.mjs apply 를 돌리고 다시 기록한다`]);
 
 // 선정 기록이 없거나 모자란 주간호. 런북 4절이 분야마다 후보 전부를 보도량과 함께 적게 한다. 선정 기록은
 // 2026-10-08 에 정했으므로 그 뒤 첫 호인 2026-W41 부터 모양을 본다. W53 부터는 순서를 심사에 맡기므로, 후보마다
